@@ -39,9 +39,13 @@ from sqlalchemy.dialects.postgresql import ARRAY, JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
 from .db import Base
-from .schema_checks import (  # shared verbatim with migrations 0007 and 0008
+from .schema_checks import (  # shared verbatim with migrations 0007, 0008, 0012 and 0013
+    ADMIN_AUDIT_SHAPE_CHECK,
     AUDIT_SHAPE_CHECK,
     BLUEPRINT_VALUES_CHECK,
+    DOCUMENT_DEDUP_WHERE,
+    DOCUMENT_STATUS_CHECK,
+    DOCUMENT_WITHDRAWAL_CHECK,
     EXAM_FIELDS_CHECK,
     EXAM_FINGERPRINT_CHECK,
     EXAM_ITEM_PURPOSE_CHECK,
@@ -149,14 +153,20 @@ class Source(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
     # --- added by revision 0005 (M6 harvesting; NULL for every legacy source) ---
     # A provider-managed source: created disabled by the operator CLI, never seeded.
-    provider: Mapped[str | None] = mapped_column(String(30), nullable=True)  # wikipedia
+    provider: Mapped[str | None] = mapped_column(String(30), nullable=True)  # wikipedia | openstax
     language: Mapped[str | None] = mapped_column(String(10), nullable=True)
     licence_url: Mapped[str | None] = mapped_column(Text, nullable=True)
+    # --- added by revision 0011 (WP-6): the allowlisted OpenStax book of an openstax source (else NULL).
+    # A BEFORE INSERT trigger stores every new openstax row disabled; only enable-source activates it.
+    provider_book: Mapped[str | None] = mapped_column(String(100), nullable=True)
 
     __table_args__ = (
         CheckConstraint(
-            "provider IS NULL OR (provider = 'wikipedia' AND language IS NOT NULL AND language ~ '^[a-z]{2,3}$'"
-            " AND licence_url IS NOT NULL)",
+            "(provider IS NULL AND provider_book IS NULL)"
+            " OR (provider = 'wikipedia' AND language IS NOT NULL AND language ~ '^[a-z]{2,3}$'"
+            " AND licence_url IS NOT NULL AND provider_book IS NULL)"
+            " OR (provider = 'openstax' AND language IS NOT NULL AND language = 'en' AND licence_url IS NOT NULL"
+            " AND provider_book IS NOT NULL AND provider_book ~ '^[a-z0-9]+(-[a-z0-9]+)*$')",
             name="provider",
         ),
         Index(None, "provider", "language", unique=True, postgresql_where=text("provider IS NOT NULL")),
@@ -164,7 +174,7 @@ class Source(Base):
 
 
 DOCUMENT_ORIGINS = ("class", "external", "web_cache")
-DOCUMENT_STATUSES = ("pending", "indexed", "failed", "stale")
+DOCUMENT_STATUSES = ("pending", "indexed", "failed", "stale", "withdrawn")
 DOCUMENT_KINDS = ("slides", "notes", "syllabus", "textbook", "article")
 
 
@@ -181,7 +191,7 @@ class Document(Base):
     __tablename__ = "documents"
     __table_args__ = (
         CheckConstraint("origin IN ('class', 'external', 'web_cache')", name="origin"),
-        CheckConstraint("status IN ('pending', 'indexed', 'failed', 'stale')", name="status"),
+        CheckConstraint(DOCUMENT_STATUS_CHECK, name="status"),
         CheckConstraint(
             "kind IS NULL OR kind IN ('slides', 'notes', 'syllabus', 'textbook', 'article')", name="kind"
         ),
@@ -199,14 +209,12 @@ class Document(Base):
         ),
         Index(None, "course_id"),
         # Course-scoped deduplication of stored class files. Legacy rows have no
-        # storage_key, so their (possibly non-canonical) hashes are not part of it.
-        Index(
-            None,
-            "course_id",
-            "content_hash",
-            unique=True,
-            postgresql_where=text("origin = 'class' AND storage_key IS NOT NULL"),
-        ),
+        # storage_key, so their (possibly non-canonical) hashes are not part of it;
+        # withdrawn rows (WP-10, revision 0013) have left it, so the file can be uploaded again.
+        Index(None, "course_id", "content_hash", unique=True, postgresql_where=text(DOCUMENT_DEDUP_WHERE)),
+        # WP-10: only a course's class upload can be withdrawn; withdrawal is final (trigger
+        # documents_withdrawal_final, revision 0013) and recorded on the row.
+        CheckConstraint(DOCUMENT_WITHDRAWAL_CHECK, name="withdrawal"),
         # M6: a harvested version is a fileless external document of a course and a source.
         CheckConstraint(
             "external_resource_id IS NULL OR (origin = 'external' AND course_id IS NOT NULL"
@@ -249,7 +257,7 @@ class Document(Base):
     licence: Mapped[str] = mapped_column(String(100), nullable=True)
     language: Mapped[str] = mapped_column(String(10), default="en")
     content_hash: Mapped[str] = mapped_column(String(64), nullable=True)
-    status: Mapped[str] = mapped_column(String(20), default="pending")  # pending | indexed | failed | stale
+    status: Mapped[str] = mapped_column(String(20), default="pending")  # pending | indexed | failed | stale | withdrawn
     fetched_at: Mapped[datetime] = mapped_column(DateTime, nullable=True)
     # Naive timestamp from the baseline schema, interpreted as UTC (see docs/document-ingestion.md).
     created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
@@ -265,6 +273,9 @@ class Document(Base):
     # --- added by revision 0005 (M6): the resource this harvested version belongs to ---
     # The key is composite (see __table_args__): the resource must belong to this document's course and source.
     external_resource_id: Mapped[uuid.UUID | None] = mapped_column(nullable=True)
+    # --- added by revision 0013 (WP-10): the withdrawal record of a withdrawn class upload ---
+    withdrawn_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    withdrawn_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"), nullable=True)
 
 
 JOB_KINDS = ("parse", "index")
@@ -592,7 +603,16 @@ class ExternalResource(Base):
         CheckConstraint("state IN ('accepted', 'duplicate', 'missing')", name="state"),
         CheckConstraint("page_id > 0", name="page_id"),
         CheckConstraint("content_sha256 IS NULL OR content_sha256 ~ '^[0-9a-f]{64}$'", name="content_sha256"),
+        CheckConstraint(
+            "last_revision_key IS NULL OR (last_revision_key ~ '^[0-9a-f]{40}$' AND last_revision_id IS NULL)",
+            name="last_revision_key",
+        ),
         CheckConstraint("missing_checks >= 0 AND ((missing_checks = 0) = (missing_since IS NULL))", name="missing"),
+        CheckConstraint(
+            "duplicate_content_sha256 IS NULL OR (state = 'accepted' AND duplicate_content_sha256 ~ '^[0-9a-f]{64}$'"
+            " AND duplicate_content_sha256 IS DISTINCT FROM content_sha256)",
+            name="duplicate_content_sha256",
+        ),
         UniqueConstraint("course_id", "source_id", "page_id"),
         UniqueConstraint("id", "course_id", "source_id", name="external_resources_id_course_id_source_id_key"),
         ForeignKeyConstraint(
@@ -633,6 +653,13 @@ class ExternalResource(Base):
     next_check_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now())
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now())
+    # Accepted resources only (revision 0010): the digest of the newest checked revision (last_revision_id) when
+    # its text duplicates content another accepted resource holds. content_sha256 stays the key of the visible
+    # version; the revision is reconsidered once nobody holds this digest (app/harvest/persist.py).
+    duplicate_content_sha256: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    # Revision 0011 (WP-6): a provider's non-numeric version identity (OpenStax: git blob SHA-1 of the module
+    # file), set instead of last_revision_id; never both.
+    last_revision_key: Mapped[str | None] = mapped_column(String(40), nullable=True)
 
 
 class ExternalDocumentVersion(Base):
@@ -640,7 +667,11 @@ class ExternalDocumentVersion(Base):
 
     __tablename__ = "external_document_versions"
     __table_args__ = (
-        CheckConstraint("version >= 1 AND page_id > 0 AND revision_id > 0", name="identity"),
+        CheckConstraint(
+            "version >= 1 AND page_id > 0 AND ((revision_id IS NOT NULL AND revision_id > 0 AND revision_key IS NULL)"
+            " OR (revision_id IS NULL AND revision_key IS NOT NULL AND revision_key ~ '^[0-9a-f]{40}$'))",
+            name="identity",
+        ),
         CheckConstraint("content_sha256 ~ '^[0-9a-f]{64}$'", name="content_sha256"),
         CheckConstraint(
             "(stale_reason IS NULL AND staled_at IS NULL AND stale_evidence IS NULL)"
@@ -658,7 +689,7 @@ class ExternalDocumentVersion(Base):
     )
     version: Mapped[int] = mapped_column(Integer, nullable=False)
     page_id: Mapped[int] = mapped_column(BigInteger, nullable=False)
-    revision_id: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    revision_id: Mapped[int | None] = mapped_column(BigInteger, nullable=True)  # Wikipedia revision id
     revision_timestamp: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     canonical_url: Mapped[str] = mapped_column(Text, nullable=False)
     revision_url: Mapped[str] = mapped_column(Text, nullable=False)
@@ -675,6 +706,9 @@ class ExternalDocumentVersion(Base):
     stale_evidence: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
     staled_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now())
+    # Revision 0011 (WP-6): OpenStax's version identity (git blob SHA-1 of the module file), set instead of
+    # revision_id; exactly one of the two is set.
+    revision_key: Mapped[str | None] = mapped_column(String(40), nullable=True)
 
 
 # --- The one index --------------------------------------------------------
@@ -1473,4 +1507,34 @@ class ExamIdempotencyKey(Base):
     request_fingerprint: Mapped[str] = mapped_column(String(64), nullable=False)
     course_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("courses.id"), nullable=False)
     resource_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now())
+
+
+# --- Revision 0012 (WP-9): admin audit events -----------------------------------------------------------------
+
+
+class AdminAuditEvent(Base):
+    """Append-only record of every committed admin mutation (app/admin/mutations.py; docs/admin-api.md).
+
+    Written in the same transaction as the change it records, never by an API client. actor_id is the
+    authenticated administrator whose users row was locked and re-checked in that transaction; a trigger
+    refuses a row whose actor is not an active admin, and refuses UPDATE, DELETE and TRUNCATE. entity_id and
+    operation_id (the run or job the action created) have no foreign key, so history survives the entity.
+    details holds ids, states and counts only.
+    """
+
+    __tablename__ = "admin_audit_events"
+    __table_args__ = (
+        CheckConstraint(ADMIN_AUDIT_SHAPE_CHECK, name="shape"),
+        Index("admin_audit_events_entity_idx", "entity_kind", "entity_id", "created_at"),
+        Index("admin_audit_events_actor_idx", "actor_id", "created_at"),
+    )
+
+    id: Mapped[uuid.UUID] = pk()
+    actor_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"), nullable=False)
+    action: Mapped[str] = mapped_column(String(40), nullable=False)
+    entity_kind: Mapped[str] = mapped_column(String(20), nullable=False)
+    entity_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False)
+    operation_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), nullable=True)
+    details: Mapped[dict] = mapped_column(JSONB, nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now())

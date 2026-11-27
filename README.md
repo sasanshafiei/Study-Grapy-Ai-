@@ -40,15 +40,30 @@ Then, in another terminal, create the tables with the Alembic migrations and
 check everything is wired:
 
 ```bash
-docker compose exec core-api alembic upgrade head
-docker compose exec core-api alembic current   # expect: 0009 (head) for this version
+docker compose run --rm migrate                  # alembic upgrade head, as the schema owner
+docker compose run --rm db-init                  # runtime roles and grants: explicit, after every migration
+docker compose up -d                             # restart the API and workers as studygraph_app
+docker compose run --rm migrate alembic current  # expect: 0013 (head) for this version
 docker compose exec core-api python -m app.ingestion.admin init-storage --database studygraph   # once
 
 curl localhost:8000/health        # core-api process liveness
 curl localhost:8000/health/db     # database connectivity and pgvector diagnostic
 curl --fail localhost:8000/health/ready  # core-api readiness for traffic
 curl localhost:8001/health        # mock ai-service up
+bash infra/dev/smoke.sh           # all of the above and more, read-only: identity, grants, workers, ports
 ```
+
+Order matters: `migrate` (schema owner) first, then `db-init`, then the runtime services. Until
+`db-init` has run on a volume, the API and workers cannot log in as `studygraph_app`; see
+[docs/database-security.md](docs/database-security.md). An existing database that holds data is
+upgraded as an explicit rollout: back it up first and follow the per-revision notes in
+[docs/database-migrations.md](docs/database-migrations.md). Never delete the volume to upgrade.
+
+Compose names the stack's containers and its database and upload volumes after the project: this
+folder's name unless `COMPOSE_PROJECT_NAME` is set. Two checkouts under one project name share one
+database, and `up` in either replaces the other's containers with its own code. Give the stack whose
+data you keep an explicit name in that checkout's untracked `.env` (see [.env.example](.env.example)
+and [docs/database-security.md](docs/database-security.md#development-docker-compose)).
 
 | Core API probe | Meaning |
 | --- | --- |
@@ -72,7 +87,14 @@ published on the host (the workers trust what it hands them); see
 proposed AI indexing interface is in
 [docs/ai-indexing-integration.md](docs/ai-indexing-integration.md).
 
-Interactive API docs: http://localhost:8000/docs and http://localhost:8001/docs
+Interactive API docs: http://localhost:8000/docs and http://localhost:8001/docs. Both services are
+published on `127.0.0.1` only, so they are reachable from this machine and not from other devices on
+the network.
+
+Browsers may call core-api cross-origin only from the exact origins in `CORS_ALLOWED_ORIGINS`
+(Compose allows the web dev server, `http://localhost:3000`; the default is same-origin only).
+Staging and production must list their https origins; see
+[docs/frontend-exam-adaptation.md](docs/frontend-exam-adaptation.md#browser-origins-and-readable-headers).
 
 The old `python init_db.py` step is deprecated and no longer creates tables. If
 your database was created with it, adopt it instead of re-running anything; see
@@ -89,7 +111,8 @@ apps/
 services/
   core-api/       FastAPI: auth, courses, docs, chat
                   proxy, quizzes, exams, admin ......... CE-1 (auth: CE-3)
-  worker/         Celery: parse, harvest, schedules .... CE-1
+  worker/         notes only; Celery workers run from
+                  the core-api code and image .......... CE-1
   ai-service/     retrieval, generation, mastery,
                   recommendations (MOCK for now) ....... AI-1, AI-2
 packages/
@@ -127,7 +150,11 @@ docs/decisions/   one short file per locked decision
    `exams` (manual professor exam builder, PDF/DOCX export)~~ done (M9-A1), see [docs/exam-api.md](docs/exam-api.md),
    [docs/exam-export.md](docs/exam-export.md) and [docs/frontend-exam-adaptation.md](docs/frontend-exam-adaptation.md)
    (off by default; AI-generated exam candidates are M9-A2 and wait for AI-1's protocol approval).
-3. Stand up the Celery worker and a first parse job.
-4. Build the external-source connectors (OpenStax, Wikipedia) and the harvester.
+3. ~~Stand up the Celery worker and a first parse job~~ Done (M3), see
+   [docs/document-processing.md](docs/document-processing.md). The index worker (M4) is off by default.
+4. ~~Build the external-source connectors (OpenStax, Wikipedia) and the harvester~~ Done (M6, WP-6), see
+   [docs/external-harvesting.md](docs/external-harvesting.md) (off by default; activation prerequisites,
+   licence terms and egress restrictions are listed there). Admin observability and audited mutations
+   (WP-4, WP-9): [docs/admin-api.md](docs/admin-api.md).
 
 See `CONTRIBUTING.md` for the branch/PR rules.

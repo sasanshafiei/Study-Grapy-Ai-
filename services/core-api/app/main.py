@@ -1,7 +1,6 @@
 from contextlib import asynccontextmanager
 
 from fastapi import Depends, FastAPI, Response
-from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session, sessionmaker
@@ -9,15 +8,16 @@ from sqlalchemy.orm import Session, sessionmaker
 from .celery_app import make_celery
 from .chat.client import AiChatClient
 from .config import Settings
+from .cors import ExactOriginCORS
 from .config import settings as default_settings
-from .database_compatibility import IncompatibleDatabase, check_database_compatibility
+from .database_compatibility import IncompatibleDatabase, check_database_compatibility, requires_unprivileged_role
 from .db import SessionLocal, create_engine_and_session_factory, get_db
 from .errors import ApiError, api_error_handler, unhandled_error_handler
 from .indexing.client import InvalidServiceUrl
 from .ingestion.dispatch import CeleryPublisher, Publisher
 from .limits import ConcurrencyLimiter, RateLimiter
 from .quiz.client import AiQuizClient
-from .routers import chat, courses, dashboard, documents, exam_questions, exams, quizzes
+from .routers import admin, chat, courses, dashboard, documents, exam_questions, exams, quizzes
 from .schemas.documents import ErrorBody
 from .schemas.openapi import STRING, enum, exact
 from .storage import LocalFileStorage
@@ -107,14 +107,10 @@ def create_app(
         settings.exam_export_rate_limit, settings.exam_export_rate_window_seconds, settings.exam_export_rate_max_users
     )
 
-    # Wide-open CORS for development so web + mobile can call freely.
-    # Tighten this before any public deployment.
-    app.add_middleware(
-        CORSMiddleware,
-        allow_origins=["*"],
-        allow_methods=["*"],
-        allow_headers=["*"],
-    )
+    # F12: exact-origin CORS for the allowlisted browser origins only (app/cors.py). With the
+    # empty default no CORS headers are sent; native and server clients are unaffected.
+    if settings.cors_allowed_origins:
+        app.add_middleware(ExactOriginCORS, allowed_origins=settings.cors_allowed_origins)
     app.add_exception_handler(ApiError, api_error_handler)
     app.add_exception_handler(Exception, unhandled_error_handler)  # JSON 500, details only in the log
     app.include_router(documents.router)
@@ -124,6 +120,7 @@ def create_app(
     app.include_router(dashboard.router)
     app.include_router(exam_questions.router)
     app.include_router(exams.router)
+    app.include_router(admin.router)
 
     @app.get("/health", responses={200: {"content": {"application/json": {"schema":
         exact(status=enum("ok"), service=enum("core-api"), env=STRING)}}}})
@@ -150,7 +147,9 @@ def create_app(
         """Core API readiness. Requires the application's PostgreSQL schema revision and pgvector in public."""
         try:
             db.execute(text("SET LOCAL statement_timeout = '2s'"))
-            check_database_compatibility(db.connection())
+            check_database_compatibility(
+                db.connection(), unprivileged=requires_unprivileged_role(settings.environment)
+            )
         except (IncompatibleDatabase, SQLAlchemyError):
             raise ApiError(503, "not_ready", "The database is not ready.", headers={"Cache-Control": "no-store"}) from None
         response.headers["Cache-Control"] = "no-store"
@@ -160,7 +159,3 @@ def create_app(
 
 
 app = create_app()
-
-# TODO (CE-1): add routers under app/routers/ for admin. Keep them thin — they validate input,
-# call the AI service or the DB, and shape the response. Authentication is
-# CE-3's app.auth.get_current_user.

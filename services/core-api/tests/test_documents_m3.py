@@ -151,6 +151,8 @@ def test_no_endpoint_exposes_parsed_content():
     paths = create_app().openapi()["paths"]
     assert {path: sorted(methods) for path, methods in paths.items()} == {
         "/api/v1/courses/{course_id}/documents": ["get", "post"],
+        # WP-10: withdrawal answers 204 with no body; it never reads or returns parsed content.
+        "/api/v1/documents/{document_id}": ["delete"],
         # M5: course list/create/join and topics (no document content), and chat, whose
         # snippets come from verified retrieval chunks, never from document_sections.
         "/api/v1/courses": ["get", "post"],
@@ -188,6 +190,15 @@ def test_no_endpoint_exposes_parsed_content():
         "/api/v1/courses/{course_id}/exams/{exam_id}/history": ["get"],
         "/api/v1/courses/{course_id}/exams/{exam_id}/export": ["get"],
         "/api/v1/courses/{course_id}/exams/{exam_id}/preview-file": ["get"],
+        # WP-4: read-only admin observability (active admins only). Ids, statuses, counts, timestamps and
+        # error codes; no endpoint reads document_sections or chunks.
+        "/api/v1/admin/overview": ["get"],
+        "/api/v1/admin/sources": ["get"],
+        "/api/v1/admin/jobs": ["get"],
+        # WP-9: audited admin mutations; responses carry ids, statuses and counts only.
+        "/api/v1/admin/sources/{source_id}/enabled": ["put"],
+        "/api/v1/admin/harvest-runs": ["post"],
+        "/api/v1/admin/jobs/{job_id}/retry": ["post"],
         "/health": ["get"],
         "/health/db": ["get"],
         "/health/ready": ["get"],

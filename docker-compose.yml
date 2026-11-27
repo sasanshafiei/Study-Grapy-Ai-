@@ -1,8 +1,25 @@
+# Project name (WP-13): Compose names this stack's containers, network and volumes (pgdata, uploads)
+# after the project, by default the checkout's folder name. Two checkouts under one project name share
+# the same database volume, and `up` in either recreates the containers with its own code. Give the
+# stack whose data you keep an explicit name in that checkout's untracked .env (COMPOSE_PROJECT_NAME,
+# see .env.example) and never run another checkout under that name.
+#
+# Host exposure: only core-api (8000) and ai-service (8001) are published, on loopback (127.0.0.1)
+# only. PostgreSQL and Redis are not published at all.
+#
+# Database identities (F05, docs/database-security.md). The API and every worker connect as
+# studygraph_app, a login in the unprivileged studygraph_ce_runtime group (row access only, no DDL,
+# not an owner). Only the `migrate` tool below connects as the schema owner, which in this development
+# stack is the image's bootstrap superuser `studygraph`. `up` never provisions roles: run the `db-init`
+# tool once per database volume (until then the runtime services cannot log in). Development credentials
+# only: staging and production get their own secrets and never use these defaults or db-init.
+x-runtime-database-url: &runtime-database-url postgresql+psycopg://studygraph_app:${STUDYGRAPH_APP_DB_PASSWORD:-studygraph-app-dev-only}@db:5432/studygraph
+
 # Shared by the M3 worker services below.
 x-ingestion-worker: &ingestion-worker
   build: ./services/core-api
   environment:
-    DATABASE_URL: postgresql+psycopg://studygraph:studygraph@db:5432/studygraph
+    DATABASE_URL: *runtime-database-url
     REDIS_URL: redis://redis:6379/0
     UPLOAD_DIR: /data/uploads
     ENVIRONMENT: development
@@ -22,8 +39,9 @@ services:
       POSTGRES_USER: studygraph
       POSTGRES_PASSWORD: studygraph
       POSTGRES_DB: studygraph
-    ports:
-      - "5432:5432"
+    # No host port (F05): every service reaches PostgreSQL as db:5432 on the Compose network. To use it
+    # from the host, publish it on loopback only, in an untracked docker-compose.override.yml:
+    #   services: { db: { ports: ["127.0.0.1:5432:5432"] } }
     volumes:
       - pgdata:/var/lib/postgresql/data
       - ./infra/postgres/init.sql:/docker-entrypoint-initdb.d/init.sql
@@ -32,6 +50,46 @@ services:
       interval: 5s
       timeout: 5s
       retries: 10
+
+  # Development role provisioning (F05). An explicit operator action, never started by `up`: it changes
+  # roles, grants and the studygraph_app password, so it runs only when you ask for it. Idempotent; as the
+  # bootstrap superuser over the Compose network only. Creates the unprivileged groups and the
+  # studygraph_app login (password from STUDYGRAPH_APP_DB_PASSWORD) and, once the schema is migrated,
+  # applies services/core-api/scripts/db_privileges.sql. Run it once per database volume and after every
+  # migration (docs/database-security.md):
+  #   docker compose run --rm migrate && docker compose run --rm db-init
+  db-init:
+    image: pgvector/pgvector:pg16
+    profiles: ["tools"]
+    command: ["sh", "/provision/dev-provision.sh"]
+    environment:
+      PGHOST: db
+      PGDATABASE: studygraph
+      PGUSER: studygraph
+      PGPASSWORD: studygraph
+      STUDYGRAPH_APP_DB_PASSWORD: ${STUDYGRAPH_APP_DB_PASSWORD:-studygraph-app-dev-only}
+    volumes:
+      - ./infra/postgres/dev-provision.sh:/provision/dev-provision.sh:ro
+      - ./services/core-api/scripts:/provision/scripts:ro
+    depends_on:
+      db:
+        condition: service_healthy
+
+  # Schema migrations (F05): the only service that connects as the schema owner. Never started by `up`:
+  #   docker compose run --rm migrate                    # alembic upgrade head
+  #   docker compose run --rm migrate alembic current
+  migrate:
+    build: ./services/core-api
+    profiles: ["tools"]
+    command: alembic upgrade head
+    environment:
+      DATABASE_URL: postgresql+psycopg://studygraph:studygraph@db:5432/studygraph
+      ENVIRONMENT: development
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      - ./services/core-api:/app
 
   redis:
     image: redis:7
@@ -45,18 +103,25 @@ services:
   core-api:
     build: ./services/core-api
     environment:
-      DATABASE_URL: postgresql+psycopg://studygraph:studygraph@db:5432/studygraph
+      DATABASE_URL: *runtime-database-url
       REDIS_URL: redis://redis:6379/0
       AI_SERVICE_URL: http://ai-service:8000
+      # Internal AI credential (>= 32 characters, from the untracked .env). Chat and quiz generation use
+      # it only while their flags are on; empty or short counts as "not configured" (they answer 503).
+      AI_SERVICE_TOKEN: ${AI_SERVICE_TOKEN:-}
       ENVIRONMENT: development
       UPLOAD_DIR: /data/uploads
+      # F12: exact browser origins (JSON array) allowed cross-origin; the CE-2 dev server (`npm run dev`).
+      CORS_ALLOWED_ORIGINS: '["http://localhost:3000"]'
       # M8: the deterministic dashboard is on; analytics and study telemetry stay off until approved.
       DASHBOARD_ENABLED: "true"
       ANALYTICS_ENABLED: "false"
       STUDY_EVENTS_ENABLED: "false"
       AI_RECOMMENDATIONS_ENABLED: "false"
+    # Loopback only: reachable from this machine (browser, the CE-2 dev server, curl), not from the
+    # network. Another device needs staging or an untracked override (docs/database-security.md).
     ports:
-      - "8000:8000"
+      - "127.0.0.1:8000:8000"
     healthcheck:
       test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/health/ready', timeout=4).close()"]
       interval: 15s
@@ -79,8 +144,9 @@ services:
       dockerfile: services/ai-service/Dockerfile
     environment:
       AI_SERVICE_TOKEN: ${AI_SERVICE_TOKEN:-}
+    # Loopback only, like core-api. core-api and the workers reach it as ai-service:8000.
     ports:
-      - "8001:8000"
+      - "127.0.0.1:8001:8000"
     volumes:
       - ./services/ai-service:/app
       - ./contracts/ai-service.openapi.yaml:/contracts/ai-service.openapi.yaml:ro
@@ -107,7 +173,7 @@ services:
     # both database-only (no upstream call): mastery recovery/dispatch and the
     # analytics releases / study-event retention.
     environment:
-      DATABASE_URL: postgresql+psycopg://studygraph:studygraph@db:5432/studygraph
+      DATABASE_URL: *runtime-database-url
       REDIS_URL: redis://redis:6379/0
       UPLOAD_DIR: /data/uploads
       ENVIRONMENT: development
@@ -129,9 +195,12 @@ services:
       celery -A app.worker worker -Q ingestion.index -c 2 -P prefork -n index@%h
       --without-mingle --without-gossip --without-heartbeat -l INFO
     environment:
-      DATABASE_URL: postgresql+psycopg://studygraph:studygraph@db:5432/studygraph
+      DATABASE_URL: *runtime-database-url
       REDIS_URL: redis://redis:6379/0
       AI_SERVICE_URL: http://ai-service:8000
+      # Required (>= 32 characters) only while INDEXING_ENABLED is true: the preflight refuses to start
+      # without it then. Empty is fine while the flag is off.
+      AI_SERVICE_TOKEN: ${AI_SERVICE_TOKEN:-}
       INDEXING_ENABLED: "false"
       ENVIRONMENT: development
     depends_on:
@@ -162,7 +231,7 @@ services:
       celery -A app.worker worker -Q harvest.run -c 1 -P prefork -n harvest@%h
       --without-mingle --without-gossip --without-heartbeat -l INFO
     environment:
-      DATABASE_URL: postgresql+psycopg://studygraph:studygraph@db:5432/studygraph
+      DATABASE_URL: *runtime-database-url
       REDIS_URL: redis://redis:6379/0
       HARVEST_ENABLED: "false"
       ENVIRONMENT: development
@@ -189,9 +258,11 @@ services:
       celery -A app.worker worker -Q mastery.deliver -c 2 -P prefork -n mastery@%h
       --without-mingle --without-gossip --without-heartbeat -l INFO
     environment:
-      DATABASE_URL: postgresql+psycopg://studygraph:studygraph@db:5432/studygraph
+      DATABASE_URL: *runtime-database-url
       REDIS_URL: redis://redis:6379/0
       AI_SERVICE_URL: http://ai-service:8000
+      # Required (>= 32 characters) only while MASTERY_DELIVERY_ENABLED is true, like worker-index.
+      AI_SERVICE_TOKEN: ${AI_SERVICE_TOKEN:-}
       MASTERY_DELIVERY_ENABLED: "false"
       ENVIRONMENT: development
     depends_on:

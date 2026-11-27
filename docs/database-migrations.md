@@ -22,32 +22,137 @@ error and creates nothing: tables created that way are invisible to Alembic.
 
 ## Ground rules
 
-- Run Alembic **inside the core-api container** (`docker compose exec core-api alembic ...`),
-  where docker-compose sets `DATABASE_URL` to the `db` service.
+- Run Alembic with the **`migrate` tool** (`docker compose run --rm migrate alembic ...`), the only
+  service whose `DATABASE_URL` is the schema owner. The API and workers connect as `studygraph_app`,
+  which cannot run DDL ([database-security.md](database-security.md)). After every migration, re-apply
+  the runtime grants (`docker compose run --rm db-init`).
 - Never create or alter tables by hand or with `create_all()`.
 - Never edit a revision that has been merged; add a new one.
 - Revisions are self-contained: they must not import `app.models` (the models keep
   changing; old revisions must not).
 
 If you run Compose with extra `-f` files (for example a local, untracked override),
-pass the same files to every command below.
+pass the same files to every command below. Run them from the checkout that owns the stack,
+so that they reach its project (`COMPOSE_PROJECT_NAME`, or the folder name by default) and its
+database volume; `docker compose ls` shows which projects exist
+([database-security.md](database-security.md#development-docker-compose)).
 
 ## Revision 0009 rollout
 
 Revision 0009 quarantines previously indexed documents and preserves their derived rows and job history. Plan the maintenance window, backup and legacy inventory before upgrading a populated database. Workers require revision 0009. Production indexing stays disabled pending role provisioning, real-provider verification and joint approval. [Index persistence and rollout](ai-indexing-integration.md#8-durable-postgresql-handoff-revision-0009)
 
+## Revision 0010 rollout
+
+Revision 0010 (WP-5 / F10) adds one nullable column, `external_resources.duplicate_content_sha256`,
+with a CHECK that allows it only on `accepted` resources, as a lowercase SHA-256 hex digest,
+never equal to the row's own `content_sha256`. It is metadata-only: no backfill, no table rewrite,
+no document or index change. It records the text digest of an accepted resource's newest checked
+revision when that text duplicates content another accepted resource holds. The resource keeps
+its visible version and its `content_sha256`, the revision is not fetched again while the text is
+held, and it is reconsidered as soon as nobody holds it (`app/harvest/persist.py`).
+
+- **Deploy order.** Run `alembic upgrade head` before starting the new core-api and workers.
+  `REQUIRED_SCHEMA_REVISION` is `0010`: until the database is there, `GET /health/ready` answers
+  503 `not_ready` and the worker preflight refuses to start. Code at 0009 does not know the
+  column, so roll the schema and the code forward together.
+- **Downgrade** to 0009 drops the column. Resources that had a recorded duplicate revision
+  get `last_revision_id = NULL`, `duplicate_of_id = NULL` and are due now, so 0009 code fetches
+  and decides them again. No document, version or index row is touched.
+- Test 0010 only on disposable infrastructure (`scripts/test_migrations.sh`); `tests/test_migration_0010.py`
+  covers the CHECK and the downgrade.
+
+## Revision 0011 rollout
+
+Revision 0011 (WP-6, OpenStax connector) makes room for a second provider without changing any Wikipedia row:
+
+- `sources.provider_book` (nullable): the allowlisted OpenStax book of an `openstax` source. `sources_provider_check`
+  now admits `openstax` only with language `en`, a licence URL and a book slug; Wikipedia keeps its rule (and a
+  NULL book). The unique index on `(provider, language)` is unchanged: one OpenStax source (one book) for now.
+- Trigger `sources_openstax_insert_disabled`: every inserted `openstax` source row is stored with
+  `enabled = false`, whatever the INSERT says. Activation is only the explicit UPDATE of `enable-source`.
+- `external_resources.last_revision_key` and `external_document_versions.revision_key` (nullable, 40 lowercase
+  hex): OpenStax's version identity, the git blob SHA-1 of the module file. `external_document_versions.revision_id`
+  becomes nullable; its identity CHECK requires exactly one of a positive `revision_id` (Wikipedia) or a
+  `revision_key` (OpenStax). A resource never has both.
+
+Metadata-only: no backfill, no rewrite of existing rows.
+
+- **Deploy order.** `alembic upgrade head` before the new core-api and workers; `REQUIRED_SCHEMA_REVISION` is
+  `0011`. Revision 0011 depends on 0010 (WP-5, PR #23): both ship together, in order.
+- **Downgrade** to 0010 is refused (the migration raises, nothing changes) while any OpenStax source, resource or
+  version exists, because 0010 cannot represent them and provenance is never deleted silently. Remove that state
+  deliberately first; without it the downgrade restores the 0010 constraints and drops the columns and trigger.
+- Test 0011 only on disposable infrastructure; `tests/test_migration_0011.py` covers the refusal and the round trip,
+  `tests/test_harvest_openstax.py` the constraints and the trigger.
+
+## Revision 0012 rollout
+
+Revision 0012 (WP-9, admin mutations) adds one table and changes nothing else:
+
+- `admin_audit_events`: one row per committed admin mutation (docs/admin-api.md). Trigger
+  `admin_audit_events_guard` refuses an inserted row whose actor is not an active admin and refuses UPDATE and
+  DELETE; `admin_audit_events_truncate_guard` refuses TRUNCATE. `actor_id` references `users`; the audited
+  entity and created run/job have no foreign key, so history survives them.
+
+- **Deploy order.** `alembic upgrade head` before the new core-api and workers; `REQUIRED_SCHEMA_REVISION` is
+  `0012`.
+- **Least-privilege runtime (WP-8).** After the upgrade, re-run `scripts/db_privileges.sql`; the runtime group
+  needs only SELECT and INSERT on `admin_audit_events` (the trigger already refuses the rest). The mutations
+  also lock the admin's `users` row `FOR SHARE`, which needs the UPDATE privilege on `users` the runtime group
+  already holds.
+- **Downgrade** to 0011 is refused while any audit event exists (history is never dropped silently). Remove them
+  deliberately first, as the table owner in one transaction: disable `admin_audit_events_guard`, delete, enable it.
+- Test 0012 only on disposable infrastructure; `tests/test_migration_0012.py` covers the refusal and the round
+  trip, `tests/test_admin_mutations.py` the triggers.
+
+## Revision 0013 rollout
+
+Revision 0013 (WP-10, document withdrawal, [document-withdrawal.md](document-withdrawal.md)) changes
+`documents` only and rewrites no row:
+
+- `documents_status_check` gains `withdrawn`; new nullable columns `withdrawn_at` (timestamptz) and
+  `withdrawn_by` (→ `users`); `documents_withdrawal_check` allows `withdrawn` only on a course's class upload
+  and only with both columns set (and neither column on other rows).
+- Trigger `documents_withdrawal_final` (function `studygraph_documents_withdrawal_final`) refuses any UPDATE of
+  a row that is already withdrawn. DELETE is not affected.
+- `documents_course_id_content_hash_idx` is rebuilt with `AND status <> 'withdrawn'`, so a withdrawn file can be
+  uploaded again. The rebuild and the constraint changes run under one `ACCESS EXCLUSIVE` lock on `documents`.
+
+- **Deploy order.** `alembic upgrade head` before the new core-api and workers; `REQUIRED_SCHEMA_REVISION` is
+  `0013`.
+- **Least-privilege runtime (WP-8).** No grant change: table-level DML on `documents` covers the new columns,
+  the withdrawal locks `users`/`courses` `FOR SHARE` as an upload does, and a trigger function needs no
+  EXECUTE grant to fire. Re-run `scripts/db_privileges.sql` after the upgrade as usual.
+- **Downgrade** to 0012 is refused while any withdrawn document exists (the old CHECK and unique index cannot
+  hold them). Remove them deliberately first, as the owner: `DELETE FROM documents WHERE status = 'withdrawn'`
+  (jobs, sections, the index generation and its chunks cascade; legacy chunks without a generation must be
+  removed first, as for any document). Their stored files are not removed by SQL.
+- Test 0013 only on disposable infrastructure; `tests/test_wp10_withdrawal.py` covers the refusal, the round
+  trip and the trigger as the runtime role.
+
 ## Everyday commands
 
 ```bash
 docker compose up -d --build                       # start the stack (rebuild after dependency changes)
-docker compose exec core-api alembic upgrade head  # create / update the schema
-docker compose exec core-api alembic current       # revision the database is at, e.g. "0004 (head)"
-docker compose exec core-api alembic history       # all revisions
-docker compose exec core-api alembic check         # models vs. database: expect "No new upgrade operations detected."
-docker compose exec core-api alembic upgrade head --sql   # print the SQL only, connect to nothing
+docker compose run --rm migrate                    # create / update the schema, as the schema owner
+docker compose run --rm db-init                    # then re-apply the runtime grants (F05)
+docker compose run --rm migrate alembic current   # revision the database is at; "(head)" when up to date
+docker compose run --rm migrate alembic history   # all revisions
+docker compose run --rm migrate alembic check     # models vs. database: expect "No new upgrade operations detected."
+docker compose run --rm migrate alembic upgrade head --sql   # print the SQL only, connect to nothing
 ```
 
-A brand-new database volume needs nothing but `alembic upgrade head`.
+A brand-new database volume needs nothing but `alembic upgrade head` (then `db-init`).
+The API and workers connect as the unprivileged `studygraph_app` login, which cannot run DDL:
+`docker compose exec core-api alembic upgrade head` is refused with `permission denied for schema public`.
+Read-only commands (`current`, `history`, `check`, `--sql`) still work there. See
+[database-security.md](database-security.md).
+
+**A database that already holds data** is upgraded as an explicit rollout, never by recreating it:
+take a backup and confirm it restores, read the SQL (`--sql`), check the rollout notes of every revision
+between its current revision and head (above), then `migrate`, `db-init` and restart the API and workers.
+Staging and production use their own owner and runtime credentials, never the Compose defaults or `db-init`
+([database-security.md](database-security.md#staging-and-production-rollout)).
 A database created earlier by `init_db.py` needs adopting first, see below. Running
 `upgrade` on it fails with `relation "users" already exists` and changes nothing
 (PostgreSQL runs the whole migration in one transaction).
@@ -422,7 +527,8 @@ Revision `0001` runs `CREATE EXTENSION IF NOT EXISTS vector` before creating
 `infra/postgres/init.sql`.
 
 - Installing pgvector needs a **superuser** (it is not a "trusted" extension). In
-  docker-compose the database user is a superuser. On a managed database, have an
+  docker-compose the `migrate` tool connects as the bootstrap superuser `studygraph`
+  (the runtime `studygraph_app` login is not one). On a managed database, have an
   administrator run `CREATE EXTENSION vector;` first; the migration then skips it.
 - Downgrading never drops the extension. It is shared by the whole database and
   may not have been created by the migration.
@@ -432,7 +538,7 @@ Revision `0001` runs `CREATE EXTENSION IF NOT EXISTS vector` before creating
 ## Writing a new migration
 
 ```bash
-docker compose exec core-api alembic revision --autogenerate --rev-id 0002 -m "add ingestion jobs"
+docker compose run --rm migrate alembic revision --autogenerate --rev-id 0002 -m "add ingestion jobs"
 ```
 
 Use the next sequential `--rev-id`; the file becomes `0002_add_ingestion_jobs.py`.
@@ -586,10 +692,13 @@ comparison output.
 1. **Read-only checks.** Both comparisons are required: they cover different
    things, see the next section.
 
+   These run through the `migrate` tool (schema owner), since a scaffold database has no
+   `studygraph_app` grants yet. Take a backup before step 2.
+
    ```bash
-   docker compose up -d --build core-api
-   docker compose exec -T -e PYTHONDONTWRITEBYTECODE=1 core-api python -m tests.schema_snapshot --compare tests/fixtures/scaffold_schema.json
-   docker compose exec -T db pg_dump -U studygraph -d studygraph --schema-only --no-owner --no-privileges | docker compose exec -T core-api python scripts/normalize_schema_dump.py | diff -u services/core-api/tests/fixtures/scaffold_schema.sql -
+   docker compose build migrate
+   docker compose run --rm -T -e PYTHONDONTWRITEBYTECODE=1 migrate python -m tests.schema_snapshot --compare tests/fixtures/scaffold_schema.json
+   docker compose exec -T db pg_dump -U studygraph -d studygraph --schema-only --no-owner --no-privileges | docker compose run --rm -T migrate python scripts/normalize_schema_dump.py | diff -u services/core-api/tests/fixtures/scaffold_schema.sql -
    docker compose exec -T db psql -U studygraph -d studygraph -X -At -c "SELECT to_regclass('public.alembic_version') IS NULL"
    ```
 
@@ -604,7 +713,7 @@ comparison output.
    test checks this.
 
    ```bash
-   docker compose exec -T core-api alembic stamp 0001
+   docker compose run --rm -T migrate alembic stamp 0001
    ```
 
    Stamp the explicit revision `0001`, never `head`. Once later revisions exist,
@@ -613,10 +722,11 @@ comparison output.
 3. **Verify, then continue normally.**
 
    ```bash
-   docker compose exec -T core-api alembic current   # 0001 (later revisions are not applied yet)
-   docker compose exec -T -e PYTHONDONTWRITEBYTECODE=1 core-api python -m tests.schema_snapshot --compare tests/fixtures/scaffold_schema.json
-   docker compose exec -T core-api alembic upgrade head   # applies the later revisions (see 0002's preflight)
-   docker compose exec -T core-api alembic check     # No new upgrade operations detected.
+   docker compose run --rm -T migrate alembic current   # 0001 (later revisions are not applied yet)
+   docker compose run --rm -T -e PYTHONDONTWRITEBYTECODE=1 migrate python -m tests.schema_snapshot --compare tests/fixtures/scaffold_schema.json
+   docker compose run --rm -T migrate alembic upgrade head   # applies the later revisions (see 0002's preflight)
+   docker compose run --rm -T migrate alembic check     # No new upgrade operations detected.
+   docker compose run --rm db-init                      # runtime roles and grants for the migrated schema
    ```
 
    `alembic check` only passes at head, so run it after `upgrade head`.
