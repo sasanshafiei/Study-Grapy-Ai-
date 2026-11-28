@@ -1,7 +1,7 @@
 import pytest
 from unittest.mock import MagicMock, patch
 from datetime import datetime, timedelta, timezone
-from jwt import JWT
+import jwt
 from uuid import uuid4
 
 from app.config import Settings
@@ -19,7 +19,7 @@ MOCK_TOKEN_PAYLOAD = {
     "status": "active",
     "exp": (datetime.now(timezone.utc) + timedelta(hours=1)).timestamp()
 }
-MOCK_TOKEN = JWT().encode(MOCK_TOKEN_PAYLOAD, "test_secret", alg="HS256")
+MOCK_TOKEN = jwt.JWT().encode(MOCK_TOKEN_PAYLOAD, "test_secret", alg="HS256")
 MOCK_USER_ID = "dummy-uuid-for-testing"
 
 @pytest.fixture
