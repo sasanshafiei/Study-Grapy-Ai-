@@ -39,6 +39,7 @@ from .errors import ApiError
 
 _bearer = HTTPBearer(auto_error=False, description="Access token issued by the auth module (CE-3).")
 
+app = FastAPI()
 
 @dataclass(frozen=True, slots=True)
 class CurrentUser:
@@ -65,9 +66,8 @@ def not_authenticated() -> ApiError:
 
 def get_current_user(
     credentials: HTTPAuthorizationCredentials | None = Depends(_bearer),
-    db: Session = Depends(get_db),
-    settings: Settings = Depends(lambda: app.state.settings) # Assuming settings are available via app.state
 ) -> CurrentUser:
+    from main import app
     """
     Validates the access token and loads the current user.
     This function performs JWT decoding and a live database lookup (CE-3 contract).
@@ -75,6 +75,8 @@ def get_current_user(
     if not credentials:
         raise not_authenticated()
 
+
+    settings = app.state.settings
     token = credentials.credentials
     
     try:
