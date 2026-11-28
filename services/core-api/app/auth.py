@@ -30,7 +30,7 @@ from typing import Optional
 from sqlalchemy.orm import Session
 from fastapi import Depends, FastAPI
 import jwt
-from models import User
+from .models import User
 from ..db import get_db
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
@@ -66,7 +66,7 @@ def not_authenticated() -> ApiError:
 def get_current_user(
     credentials: HTTPAuthorizationCredentials | None = Depends(_bearer),
 ) -> CurrentUser:
-    from main import app # I know this is horrible but, it is not too bad
+    from .main import app # I know this is horrible but, it is not too bad
     """
     Validates the access token and loads the current user.
     This function performs JWT decoding and a live database lookup (CE-3 contract).
