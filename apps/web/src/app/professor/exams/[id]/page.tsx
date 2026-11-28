@@ -56,13 +56,13 @@ function ItemCard({
 
   const border =
     item.status === "approved"
-      ? "border-good/50"
+      ? "!border-good"
       : item.status === "rejected"
-        ? "border-rule opacity-60"
-        : "border-rule";
+        ? "opacity-60"
+        : "";
 
   return (
-    <li className={`rounded-lg border bg-surface p-5 ${border}`}>
+    <li className={`card p-6 ${border}`}>
       <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-ink-3">
           <span className="font-bold text-ink">Q{position}</span>
@@ -141,7 +141,7 @@ function ItemCard({
           </Field>
           <div className="flex flex-wrap gap-2">
             <Button
-              variant="primary"
+              variant="brand"
               busy={busy === "save"}
               onClick={() =>
                 void run("save", async () => {
@@ -176,8 +176,8 @@ function ItemCard({
                 return (
                   <li
                     key={choice}
-                    className={`flex items-start gap-2 rounded-md px-3 py-2 ${
-                      correct ? "bg-good-wash font-semibold text-good-ink" : "text-ink-2"
+                    className={`flex items-start gap-2 rounded-xl border px-4 py-3 ${
+                      correct ? "border-good bg-good-wash font-semibold text-good-ink" : "border-rule text-ink-2"
                     }`}
                   >
                     {correct ? (
@@ -194,7 +194,7 @@ function ItemCard({
               })}
             </ul>
           ) : (
-            <div className="mt-3 rounded-md bg-sunken px-3 py-2">
+            <div className="mt-4 rounded-2xl bg-sunken px-5 py-4">
               <p className="text-sm font-semibold text-ink">Model answer</p>
               <p className="reading mt-1 text-ink-2">{item.answer}</p>
               {item.rubric ? (
@@ -338,7 +338,7 @@ function ExamReview() {
             </Link>
             {exam.status !== "approved" ? (
               <Button
-                variant="primary"
+                variant="brand"
                 busy={approving}
                 disabled={pending > 0}
                 title={pending > 0 ? "Approve or reject every question first." : undefined}
@@ -352,15 +352,29 @@ function ExamReview() {
       />
 
       {exam.status === "approved" ? (
-        <p className="mb-5 flex items-center gap-2 rounded-md bg-good-wash px-4 py-3 text-good-ink">
+        <p className="mb-5 flex items-center gap-2 rounded-2xl bg-good-wash px-5 py-4 text-good-ink">
           <Check className="size-5 shrink-0" aria-hidden />
           This exam is approved. Open the print view to hand it out, with or without the answer key.
         </p>
       ) : (
-        <p className="mb-5 rounded-md bg-sunken px-4 py-3 text-sm text-ink-2">
-          Every question was drafted from your uploaded materials and cites the passage it came from.
-          Nothing is final until you approve it.
-        </p>
+        <div className="card mb-5 p-5">
+          <p className="flex flex-wrap justify-between gap-2 text-sm font-semibold text-ink">
+            <span>Review progress</span>
+            <span className="tabular-nums">
+              {exam.items.length - pending} of {exam.items.length} decided
+            </span>
+          </p>
+          <div aria-hidden className="mt-2 h-2.5 overflow-hidden rounded-full bg-series-track">
+            <div
+              className="h-full rounded-full bg-series transition-[width] duration-500"
+              style={{ width: `${exam.items.length ? ((exam.items.length - pending) / exam.items.length) * 100 : 0}%` }}
+            />
+          </div>
+          <p className="mt-3 text-sm text-ink-2">
+            Every question was drafted from your uploaded materials and cites the passage it came from. Nothing is
+            final until you approve it.
+          </p>
+        </div>
       )}
 
       <ul className="space-y-4">

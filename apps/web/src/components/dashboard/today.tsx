@@ -7,11 +7,11 @@ import { percent, plural } from "@/lib/format";
 const TICKS = 41;
 const SWEEP = 270;
 
-/** A mastery dial whose needle sweeps into place, drawn with hairline ticks. */
-function Dial({ value }: { value: number }) {
+/** A dial whose needle sweeps into place, drawn with hairline ticks. */
+export function Dial({ value, caption = "mastery" }: { value: number; caption?: string }) {
   const angle = (share: number) => -SWEEP / 2 + share * SWEEP;
   return (
-    <svg viewBox="0 0 200 200" className="size-44 shrink-0" role="img" aria-label={`Mastery ${percent(value)}`}>
+    <svg viewBox="0 0 200 200" className="size-44 shrink-0" role="img" aria-label={`${percent(value)} ${caption}`}>
       {Array.from({ length: TICKS }, (_, i) => {
         const share = i / (TICKS - 1);
         return (
@@ -36,7 +36,7 @@ function Dial({ value }: { value: number }) {
         {percent(value)}
       </text>
       <text x="100" y="132" textAnchor="middle" fill="var(--cover-muted)" fontSize="13">
-        mastery
+        {caption}
       </text>
     </svg>
   );

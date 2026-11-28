@@ -1,6 +1,6 @@
 "use client";
 
-import { CircleCheck, CircleX, Lightbulb, TrendingDown, TrendingUp } from "lucide-react";
+import { Check, CircleCheck, CircleX, Lightbulb, TrendingDown, TrendingUp } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useRef, useState } from "react";
@@ -14,11 +14,11 @@ import {
 import { percent, plural } from "@/lib/format";
 import { useQuery } from "@/lib/use-query";
 import { SourceCard } from "@/components/answer";
+import { Dial } from "@/components/dashboard/today";
 import { useCourse } from "@/components/shell/app-shell";
 import { Button, buttonClass } from "@/components/ui/button";
-import { Field, Select } from "@/components/ui/field";
 import { ErrorNote, LoadingLines } from "@/components/ui/feedback";
-import { PageHeader, Panel } from "@/components/ui/page";
+import { PageHeader } from "@/components/ui/page";
 
 const DIFFICULTIES: { value: Difficulty | "mixed"; label: string }[] = [
   { value: "mixed", label: "Mixed" },
@@ -26,6 +26,9 @@ const DIFFICULTIES: { value: Difficulty | "mixed"; label: string }[] = [
   { value: "medium", label: "Medium" },
   { value: "hard", label: "Hard" },
 ];
+
+/** The one main action on each step. The brand colour overrides the plain button. */
+const MAIN_BUTTON = "!h-12 !rounded-full !border-0 !bg-brand !px-7 !font-extrabold !text-brand-ink hover:-translate-y-0.5";
 
 interface Answered {
   question: Question;
@@ -57,64 +60,82 @@ function Setup({
   busy: boolean;
   error: unknown;
 }) {
+  const chip =
+    "flex min-h-12 cursor-pointer items-center gap-3 rounded-2xl border-2 px-4 py-2 text-[15px] transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-focus";
+  const state = (on: boolean) => (on ? "border-ink bg-sunken font-bold text-ink" : "border-rule text-ink-2 hover:bg-sunken");
+
+  const choices = <T extends string | number>(
+    name: string,
+    legend: string,
+    options: { value: T; label: string }[],
+    current: T,
+    onPick: (value: T) => void,
+  ) => (
+    <fieldset>
+      <legend className="mb-2 text-sm font-semibold text-ink">{legend}</legend>
+      <div className="flex flex-wrap gap-2">
+        {options.map((option) => (
+          <label key={option.value} className={`${chip} ${state(current === option.value)}`}>
+            <input
+              type="radio"
+              name={name}
+              checked={current === option.value}
+              onChange={() => onPick(option.value)}
+              className="sr-only"
+            />
+            {current === option.value ? <Check className="size-4" aria-hidden /> : null}
+            {option.label}
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  );
+
   return (
-    <Panel title="Build a practice set" description="Leave every topic unticked to practise all of them.">
+    <div className="card rise p-6 sm:p-8">
       <fieldset>
-        <legend className="mb-2 text-sm font-semibold text-ink">Topics</legend>
-        <ul className="grid gap-x-6 gap-y-2 sm:grid-cols-2">
-          {topics.map((topic) => (
-            <li key={topic.id}>
-              <label className="flex items-center gap-2.5 text-ink">
-                <input
-                  type="checkbox"
-                  checked={chosen.has(topic.id)}
-                  onChange={() => onToggle(topic.id)}
-                  className="size-4 accent-[var(--series)]"
-                />
-                {topic.name}
-              </label>
-            </li>
-          ))}
+        <legend className="text-lg font-bold text-ink">Pick your topics</legend>
+        <p className="mt-1 mb-4 text-sm text-ink-2">Leave every topic unticked to practise all of them.</p>
+        <ul className="grid gap-3 sm:grid-cols-2">
+          {topics.map((topic) => {
+            const on = chosen.has(topic.id);
+            return (
+              <li key={topic.id} className="flex">
+                <label className={`${chip} relative w-full ${state(on)}`}>
+                  <input type="checkbox" checked={on} onChange={() => onToggle(topic.id)} className="sr-only" />
+                  <span
+                    aria-hidden
+                    className={`flex size-6 shrink-0 items-center justify-center rounded-lg border-2 ${
+                      on ? "border-ink bg-brand text-brand-ink" : "border-rule-strong"
+                    }`}
+                  >
+                    {on ? <Check className="size-4" strokeWidth={3} /> : null}
+                  </span>
+                  {topic.name}
+                </label>
+              </li>
+            );
+          })}
         </ul>
       </fieldset>
 
-      <div className="mt-5 grid gap-4 sm:grid-cols-2">
-        <Field label="How many questions" htmlFor="count">
-          <Select id="count" value={count} onChange={(e) => setCount(Number(e.target.value))}>
-            {[5, 10, 15, 20].map((n) => (
-              <option key={n} value={n}>
-                {n} questions
-              </option>
-            ))}
-          </Select>
-        </Field>
-        <Field label="Difficulty" htmlFor="difficulty">
-          <Select
-            id="difficulty"
-            value={difficulty}
-            onChange={(e) => setDifficulty(e.target.value as Difficulty | "mixed")}
-          >
-            {DIFFICULTIES.map((d) => (
-              <option key={d.value} value={d.value}>
-                {d.label}
-              </option>
-            ))}
-          </Select>
-        </Field>
+      <div className="mt-7 grid gap-6 lg:grid-cols-2">
+        {choices("count", "How many questions", [5, 10, 15, 20].map((n) => ({ value: n, label: String(n) })), count, setCount)}
+        {choices("difficulty", "Difficulty", DIFFICULTIES, difficulty, setDifficulty)}
       </div>
 
       {error ? (
-        <div className="mt-4">
+        <div className="mt-5">
           <ErrorNote error={error} />
         </div>
       ) : null}
 
-      <div className="mt-5">
-        <Button variant="primary" busy={busy} onClick={onStart}>
+      <div className="mt-8 border-t border-rule pt-6">
+        <Button busy={busy} onClick={onStart} className={MAIN_BUTTON}>
           Start practising
         </Button>
       </div>
-    </Panel>
+    </div>
   );
 }
 
@@ -125,7 +146,7 @@ function Feedback({ result }: { result: AttemptResult }) {
   const up = change >= 0;
   return (
     <div
-      className={`mt-5 rounded-lg border p-4 ${
+      className={`rise mt-6 rounded-2xl border p-5 ${
         result.correct ? "border-good/40 bg-good-wash" : "border-crit/40 bg-crit-wash"
       }`}
     >
@@ -181,13 +202,19 @@ function Summary({ answered, onAgain }: { answered: Answered[]; onAgain: () => v
   }
 
   return (
-    <Panel title="Practice finished">
-      <p className="text-[26px] font-bold text-ink">
-        {correct} of {answered.length} correct
-      </p>
-      <p className="mt-1 text-ink-2">{percent(correct / answered.length)} on this set.</p>
+    <div className="rise space-y-4">
+      <section className="focus-card flex flex-wrap items-center justify-between gap-6 rounded-3xl p-7 text-cover-ink sm:p-9">
+        <div>
+          <p className="text-sm font-semibold text-cover-muted">Practice finished</p>
+          <h2 className="reading mt-2 text-4xl font-semibold">
+            {correct} of {answered.length} correct
+          </h2>
+        </div>
+        <Dial value={correct / answered.length} caption="correct" />
+      </section>
 
-      <table className="table-grid mt-5 w-full">
+      <div className="card p-6">
+      <table className="table-grid w-full">
         <caption className="sr-only">Mastery change by topic</caption>
         <thead>
           <tr>
@@ -212,15 +239,16 @@ function Summary({ answered, onAgain }: { answered: Answered[]; onAgain: () => v
         </tbody>
       </table>
 
-      <div className="mt-5 flex flex-wrap gap-2">
-        <Button variant="primary" onClick={onAgain}>
+      <div className="mt-6 flex flex-wrap items-center gap-3">
+        <Button onClick={onAgain} className={MAIN_BUTTON}>
           Practise again
         </Button>
         <Link href="/student" className={buttonClass("secondary")}>
           Back to today
         </Link>
       </div>
-    </Panel>
+      </div>
+    </div>
   );
 }
 
@@ -354,54 +382,68 @@ function Practice() {
   }
 
   const question = questions[index];
-  const progress = (index + (result ? 1 : 0)) / questions.length;
+  const correct = answered.filter((a) => a.result.correct).length;
 
   return (
-    <>
-      <PageHeader
-        title="Practice"
-        description={`Question ${index + 1} of ${questions.length}`}
-        actions={
+    <div className="mx-auto max-w-3xl">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-lg font-bold text-ink">
+          Question {index + 1} of {questions.length}
+        </h1>
+        <div className="flex items-center gap-3">
+          {answered.length > 0 ? (
+            <span className="text-sm text-ink-2">{plural(correct, "correct answer")} so far</span>
+          ) : null}
           <Button variant="quiet" onClick={() => { setQuestions(null); setAnswered([]); }}>
             End set
           </Button>
-        }
-      />
+        </div>
+      </div>
 
       <div
         role="progressbar"
         aria-label="Progress through this set"
         aria-valuemin={0}
         aria-valuemax={questions.length}
-        aria-valuenow={index + (result ? 1 : 0)}
-        className="mb-5 h-1.5 overflow-hidden rounded-full bg-series-track"
+        aria-valuenow={answered.length}
+        className="mb-5 flex gap-1.5"
       >
-        <div className="h-full rounded-r-full bg-series transition-[width]" style={{ width: `${progress * 100}%` }} />
+        {questions.map((item, i) => (
+          <span
+            key={item.id}
+            className={`h-2 flex-1 rounded-full transition-colors ${
+              i < answered.length ? "bg-series" : i === index ? "bg-ink" : "bg-series-track"
+            }`}
+          />
+        ))}
       </div>
 
-      <Panel>
+      {/* The key replays the entrance for each new question. */}
+      <div key={question.id} className="card rise p-6 sm:p-9">
         <p className="text-sm font-semibold text-ink-3">
           {question.topicName} · {question.difficulty}
         </p>
-        <h2 className="reading mt-2 font-semibold text-ink">{question.stem}</h2>
+        <h2 className="reading mt-3 text-2xl leading-snug font-semibold text-ink">{question.stem}</h2>
 
-        <fieldset className="mt-4" disabled={result !== null}>
+        <fieldset className="mt-6" disabled={result !== null}>
           <legend className="sr-only">Choose an answer</legend>
-          <ul className="space-y-2">
-            {question.choices.map((choice) => {
+          <ul className="space-y-3">
+            {question.choices.map((choice, i) => {
               const isPicked = picked === choice;
               const isRight = result?.correctAnswer === choice;
               const wrongPick = result !== null && isPicked && !result.correct;
               return (
                 <li key={choice}>
                   <label
-                    className={`flex cursor-pointer items-start gap-3 rounded-md border p-3 transition-colors ${
+                    className={`relative flex min-h-16 items-center gap-4 rounded-2xl border-2 px-4 py-3 transition has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-focus ${
+                      result === null ? "cursor-pointer hover:-translate-y-0.5 motion-reduce:transition-none" : ""
+                    } ${
                       result !== null && isRight
                         ? "border-good bg-good-wash"
                         : wrongPick
                           ? "border-crit bg-crit-wash"
                           : isPicked
-                            ? "border-rule-strong bg-sunken"
+                            ? "border-ink bg-sunken"
                             : "border-rule hover:bg-sunken"
                     }`}
                   >
@@ -411,9 +453,28 @@ function Practice() {
                       value={choice}
                       checked={isPicked}
                       onChange={() => setPicked(choice)}
-                      className="mt-1 size-4 accent-[var(--series)]"
+                      className="sr-only"
                     />
-                    <span className="min-w-0 text-ink">{choice}</span>
+                    <span
+                      aria-hidden
+                      className={`flex size-9 shrink-0 items-center justify-center rounded-xl font-extrabold ${
+                        isPicked ? "bg-brand text-brand-ink" : "bg-sunken text-ink"
+                      }`}
+                    >
+                      {String.fromCharCode(65 + i)}
+                    </span>
+                    <span className="reading min-w-0 flex-1 text-ink">{choice}</span>
+                    {result !== null && isRight ? (
+                      <span className="flex items-center gap-1.5 text-sm font-bold text-good-ink">
+                        <CircleCheck className="size-5" aria-hidden />
+                        Correct
+                      </span>
+                    ) : wrongPick ? (
+                      <span className="flex items-center gap-1.5 text-sm font-bold text-crit-ink">
+                        <CircleX className="size-5" aria-hidden />
+                        Your answer
+                      </span>
+                    ) : null}
                   </label>
                 </li>
               );
@@ -422,7 +483,7 @@ function Practice() {
         </fieldset>
 
         {hintShown && !result ? (
-          <p className="mt-4 flex gap-2 rounded-md bg-warn-wash px-3 py-2 text-warn-ink">
+          <p className="rise mt-5 flex gap-2 rounded-2xl bg-warn-wash px-4 py-3 text-warn-ink">
             <Lightbulb className="mt-0.5 size-4 shrink-0" aria-hidden />
             <span className="min-w-0">{question.hint}</span>
           </p>
@@ -436,14 +497,14 @@ function Practice() {
 
         {result ? <Feedback result={result} /> : null}
 
-        <div className="mt-5 flex flex-wrap gap-2">
+        <div className="mt-7 flex flex-wrap items-center gap-3">
           {result ? (
-            <Button variant="primary" onClick={next}>
+            <Button onClick={next} className={MAIN_BUTTON}>
               {index + 1 >= questions.length ? "See results" : "Next question"}
             </Button>
           ) : (
             <>
-              <Button variant="primary" busy={busy} disabled={picked === null} onClick={() => void check()}>
+              <Button busy={busy} disabled={picked === null} onClick={() => void check()} className={MAIN_BUTTON}>
                 Check answer
               </Button>
               {!hintShown && question.hint ? (
@@ -458,14 +519,8 @@ function Practice() {
             </>
           )}
         </div>
-      </Panel>
-
-      {answered.length > 0 ? (
-        <p className="mt-4 text-sm text-ink-3">
-          {plural(answered.filter((a) => a.result.correct).length, "correct answer")} so far.
-        </p>
-      ) : null}
-    </>
+      </div>
+    </div>
   );
 }
 
