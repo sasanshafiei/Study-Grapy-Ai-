@@ -25,19 +25,19 @@ MOCK_USER_ID = "dummy-uuid-for-testing"
 @pytest.fixture
 def mock_settings():
     """Mocks the settings object required by get_current_user."""
-    mock_settings = MagicMock(spec=Settings)
+    mock_settings = MagicMock()
     mock_settings._secret_str.get_secret_value.return_value = "test_secret"
     return mock_settings
 
 @pytest.fixture
-def mock_db_session(mock_settings):
+def mock_db_session(mock_settings: MagicMock):
     """Mocks the database session object."""
     mock_session = MagicMock(spec=Session)
     mock_session.query.return_value.filter.return_value.first.return_value = MagicMock()
     return mock_session
 
 @pytest.fixture
-def mock_app_state_settings(mock_settings):
+def mock_app_state_settings(mock_settings: MagicMock):
     """Mocks the app state to return settings."""
     mock_app_state = MagicMock()
     mock_app_state.state.settings = mock_settings
@@ -90,8 +90,7 @@ def test_get_current_user_no_token_fails_401(mock_db_session, mock_settings, moc
     with pytest.raises(ApiError) as excinfo:
         get_current_user(
             credentials=None,
-            db=mock_db_session,
-            settings=mock_settings
+            db=mock_db_session
         )
     assert excinfo.value.status_code == 401
     assert "Sign in to continue" in str(excinfo.value)
@@ -105,8 +104,7 @@ def test_get_current_user_invalid_signature_fails_401(mock_db_session, mock_sett
     with pytest.raises(ApiError) as excinfo:
         get_current_user(
             credentials=MagicMock(credentials="bad_token"),
-            db=mock_db_session,
-            settings=mock_settings
+            db=mock_db_session
         )
     assert excinfo.value.status_code == 401
 
@@ -119,8 +117,7 @@ def test_get_current_user_expired_token_fails_401(mock_db_session, mock_settings
     with pytest.raises(ApiError) as excinfo:
         get_current_user(
             credentials=MagicMock(credentials="expired_token"),
-            db=mock_db_session,
-            settings=mock_settings
+            db=mock_db_session
         )
     assert excinfo.value.status_code == 401
 
