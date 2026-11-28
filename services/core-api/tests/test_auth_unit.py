@@ -4,10 +4,10 @@ from datetime import datetime, timedelta, timezone
 import jwt
 from uuid import uuid4
 
-# Mock dependencies from the relative module path
-from ..app.auth import get_current_user, CurrentUser, not_authenticated
-from ..app.models import User
-from ..app.errors import ApiError
+from app.config import Settings
+from app.auth import get_current_user, CurrentUser, not_authenticated
+from app.models import User
+from app.errors import ApiError
 from sqlalchemy.orm import Session
 
 # --- Fixtures & Mocks ---
@@ -25,19 +25,19 @@ MOCK_USER_ID = "dummy-uuid-for-testing"
 @pytest.fixture
 def mock_settings():
     """Mocks the settings object required by get_current_user."""
-    mock_settings = MagicMock()
+    mock_settings = MagicMock(spec=Settings)
     mock_settings._secret_str.get_secret_value.return_value = "test_secret"
     return mock_settings
 
 @pytest.fixture
-def mock_db_session(mock_settings: MagicMock):
+def mock_db_session(mock_settings):
     """Mocks the database session object."""
     mock_session = MagicMock(spec=Session)
     mock_session.query.return_value.filter.return_value.first.return_value = MagicMock()
     return mock_session
 
 @pytest.fixture
-def mock_app_state_settings(mock_settings: MagicMock):
+def mock_app_state_settings(mock_settings):
     """Mocks the app state to return settings."""
     mock_app_state = MagicMock()
     mock_app_state.state.settings = mock_settings
