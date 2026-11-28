@@ -1,6 +1,7 @@
 "use client";
 
 import { Globe, Layers } from "lucide-react";
+import { api } from "@/lib/api";
 import type { DocumentItem } from "@/lib/api/types";
 import { ORIGIN } from "@/components/ui/status";
 
@@ -28,26 +29,26 @@ function Group({
   return (
     <section className="mb-4">
       <h3 className="mb-1.5 text-[13px] font-semibold text-ink-3">{label}</h3>
-      <ul className="space-y-0.5">
+      <ul className="space-y-1">
         {documents.map((doc) => {
           const origin = ORIGIN[doc.origin];
           const on = selected.has(doc.id);
           return (
             <li key={doc.id}>
               <label
-                className={`flex cursor-pointer items-start gap-2 rounded-md px-2 py-1.5 text-sm transition-colors ${
-                  on ? "text-ink" : "text-ink-3"
-                } hover:bg-sunken`}
+                className={`flex min-h-11 cursor-pointer items-center gap-2.5 rounded-xl border px-2.5 py-2 text-sm transition-colors ${
+                  on ? "border-rule bg-sunken text-ink" : "border-transparent text-ink-3 hover:bg-sunken"
+                }`}
               >
                 <input
                   type="checkbox"
                   checked={on}
                   onChange={() => onToggle(doc.id)}
-                  className="mt-0.5 size-3.5 shrink-0 accent-[var(--series)]"
+                  className="size-4 shrink-0 accent-[var(--series)]"
                 />
                 <span
                   aria-hidden
-                  className={`mt-1 size-2 shrink-0 rounded-sm ${origin.mark} ${on ? "" : "opacity-40"}`}
+                  className={`h-6 w-1 shrink-0 rounded-full ${origin.mark} ${on ? "" : "opacity-40"}`}
                 />
                 <span className="min-w-0 flex-1 leading-snug break-words">{doc.title}</span>
               </label>
@@ -122,6 +123,7 @@ export function SourceRail({
         ) : null}
       </div>
 
+      {api.mode === "mock" ? (
       <label className="mt-3 flex cursor-pointer items-start gap-2 border-t border-rule pt-3 text-sm text-ink">
         <input
           type="checkbox"
@@ -139,6 +141,7 @@ export function SourceRail({
           </span>
         </span>
       </label>
+      ) : null}
     </div>
   );
 }

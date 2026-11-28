@@ -1,6 +1,6 @@
 "use client";
 
-import { ListChecks, LoaderCircle, PanelLeft, Send } from "lucide-react";
+import { ArrowUp, ArrowUpRight, Layers, ListChecks, LoaderCircle } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { api, type ChatMessage, type Citation, type Scope } from "@/lib/api";
@@ -11,11 +11,11 @@ import { AnswerText, NotGroundedNote } from "@/components/answer";
 import { Inspector, CitationDetail } from "@/components/ask/inspector";
 import { SourceRail, SourceSummary } from "@/components/ask/source-rail";
 import { useCourse } from "@/components/shell/app-shell";
-import { Button, buttonClass } from "@/components/ui/button";
+import { buttonClass } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { ErrorNote } from "@/components/ui/feedback";
-import { Textarea } from "@/components/ui/field";
 import { ORIGIN } from "@/components/ui/status";
+import LatticeLoader from "@/components/bits/LatticeLoader";
 
 /**
  * The Ask workspace.
@@ -40,11 +40,12 @@ function Answer({
   topicName: string | null;
 }) {
   return (
-    <article className="rounded-lg border border-rule bg-surface p-5">
+    <article className="card rise p-6 sm:p-7">
       {message.grounded ? (
         <AnswerText
           text={message.text}
           citations={message.citations}
+          activeMarker={activeMarker}
           onCitationClick={(marker) => {
             const citation = message.citations.find((c) => c.marker === marker);
             if (citation) onInspect(citation);
@@ -68,7 +69,7 @@ function Answer({
                 type="button"
                 onClick={() => onInspect(citation)}
                 aria-pressed={active}
-                className={`flex max-w-[18rem] items-center gap-1.5 rounded-full border px-2 py-0.5 text-[13px] transition-colors ${
+                className={`flex min-h-9 max-w-[18rem] items-center gap-2 rounded-full border px-3 text-[13px] transition-colors ${
                   active ? "border-ink-3 bg-sunken text-ink" : "border-rule text-ink-2 hover:bg-sunken"
                 }`}
               >
@@ -206,48 +207,39 @@ export default function AskPage() {
   );
 
   return (
-    <div className="xl:grid xl:h-[calc(100dvh-5rem)] xl:grid-cols-[14rem_minmax(0,1fr)_17rem] xl:gap-5 xl:overflow-hidden">
+    <div className="xl:grid xl:h-[calc(100dvh-5rem)] xl:grid-cols-[15.5rem_minmax(0,1fr)_18.5rem] xl:gap-5 xl:overflow-hidden">
       {/* Sources: a pane on wide screens, a dialog below that */}
-      <aside className="hidden min-h-0 border-r border-rule pr-4 xl:block">{rail}</aside>
+      <aside className="card hidden min-h-0 p-4 xl:block">{rail}</aside>
 
       <div className="flex min-h-0 flex-col xl:overflow-hidden">
         <header className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <div className="min-w-0">
-            <h1 className="text-xl font-bold tracking-[-0.01em] text-ink">Ask {course.code}</h1>
+            <h1 className="reading text-2xl font-semibold tracking-[-0.01em] text-ink">Ask {course.code}</h1>
             <p className="text-sm text-ink-2">
               Every sentence is highlighted in the colour of the source it came from.
             </p>
           </div>
-          <button
-            type="button"
-            onClick={() => setSourcesOpen(true)}
-            className={buttonClass("secondary", "sm", "xl:hidden")}
-          >
-            <PanelLeft className="size-4" aria-hidden />
-            <SourceSummary documents={all} selected={selected} useWeb={useWeb} />
-          </button>
         </header>
 
         {/* max-w caps the line length below xl, where the column runs wide;
             at xl the pane is already narrow, so it never binds. */}
         <div className="mx-auto min-h-0 w-full max-w-3xl flex-1 space-y-4 xl:max-w-none xl:overflow-y-auto xl:pr-1">
           {messages.length === 0 && streaming === null ? (
-            <div className="rounded-lg border border-dashed border-rule-strong p-6">
-              <p className="font-semibold text-ink">
-                Ask anything from {course.name}
+            <div className="rise py-6 sm:py-10">
+              <p className="reading text-3xl leading-tight font-semibold text-ink sm:text-4xl">
+                What do you want to <mark className="hl hl-class">understand</mark>?
               </p>
-              <p className="mt-1 text-sm text-ink-2">
-                Answers are built only from the sources ticked beside this conversation.
-              </p>
-              <ul className="mt-3 flex flex-wrap gap-2">
+              <p className="mt-3 text-ink-2">Answers are built only from the sources you tick.</p>
+              <ul className="mt-6 grid gap-3 sm:grid-cols-2">
                 {SUGGESTED_QUESTIONS.map((suggestion) => (
-                  <li key={suggestion}>
+                  <li key={suggestion} className="flex">
                     <button
                       type="button"
                       onClick={() => void ask(suggestion)}
-                      className="rounded-full border border-rule-strong bg-surface px-3 py-1.5 text-left text-sm text-ink hover:bg-sunken"
+                      className="card group flex w-full items-start justify-between gap-3 p-4 text-left text-[15px] text-ink transition-transform hover:-translate-y-0.5 motion-reduce:transition-none"
                     >
                       {suggestion}
+                      <ArrowUpRight className="size-4 shrink-0 text-ink-3 group-hover:text-ink" aria-hidden />
                     </button>
                   </li>
                 ))}
@@ -259,7 +251,7 @@ export default function AskPage() {
             message.role === "user" ? (
               <p
                 key={message.id}
-                className="ml-auto max-w-[36rem] rounded-lg bg-action px-4 py-2.5 font-semibold text-action-ink"
+                className="rise ml-auto w-fit max-w-[36rem] rounded-3xl rounded-br-md bg-action px-5 py-3 font-semibold text-action-ink"
               >
                 {message.text}
               </p>
@@ -275,13 +267,15 @@ export default function AskPage() {
           )}
 
           {streaming !== null ? (
-            <div className="rounded-lg border border-rule bg-surface p-5">
+            <div className="card p-6 sm:p-7">
               {streaming === "" ? (
-                <p className="flex items-center gap-2 text-ink-2">
-                  <LoaderCircle className="size-4 animate-spin" aria-hidden />
-                  Searching {plural(selected.size, "source")}
-                  {useWeb ? " and the web" : ""}
-                </p>
+                <div className="text-ink-2">
+                  <LatticeLoader
+                    label={`Searching ${plural(selected.size, "source")}${useWeb ? " and the web" : ""}`}
+                    cellSize={7}
+                    fontSize={15}
+                  />
+                </div>
               ) : (
                 <p className="reading text-ink">{streaming}</p>
               )}
@@ -295,10 +289,10 @@ export default function AskPage() {
 
         <form
           onSubmit={onSubmit}
-          className="sticky bottom-0 mx-auto mt-4 w-full max-w-3xl shrink-0 border-t border-rule bg-page pt-3 pb-4 xl:static xl:max-w-none xl:pb-0"
+          className="sticky bottom-0 mx-auto mt-4 w-full max-w-3xl shrink-0 bg-page pb-4 xl:static xl:max-w-none xl:pb-0"
         >
-          <div className="flex items-end gap-2">
-            <Textarea
+          <div className="card p-3 focus-within:ring-2 focus-within:ring-focus">
+            <textarea
               id="question"
               rows={2}
               value={question}
@@ -306,25 +300,40 @@ export default function AskPage() {
               onKeyDown={onKeyDown}
               placeholder={`Ask about ${course.name}`}
               aria-label="Your question"
-              className="flex-1 resize-none"
+              className="w-full resize-none bg-transparent px-2 py-1.5 text-base text-ink outline-none placeholder:text-ink-3"
             />
-            <Button
-              type="submit"
-              variant="primary"
-              busy={asking}
-              icon={<Send className="size-4" aria-hidden />}
-            >
-              <span className="sr-only sm:not-sr-only">Ask</span>
-            </Button>
+            <div className="flex items-center justify-between gap-3">
+              <button
+                type="button"
+                onClick={() => setSourcesOpen(true)}
+                className="inline-flex min-h-10 items-center gap-2 rounded-full border border-rule-strong px-3.5 text-sm font-semibold text-ink hover:bg-sunken xl:hidden"
+              >
+                <Layers className="size-4" aria-hidden />
+                <SourceSummary documents={all} selected={selected} useWeb={useWeb} />
+              </button>
+              <span className="hidden items-center gap-2 pl-2 text-sm text-ink-2 xl:inline-flex">
+                <Layers className="size-4" aria-hidden />
+                <SourceSummary documents={all} selected={selected} useWeb={useWeb} />
+              </span>
+              <button
+                type="submit"
+                disabled={asking}
+                aria-busy={asking || undefined}
+                className="inline-flex min-h-11 items-center gap-2 rounded-full bg-brand px-5 font-extrabold text-brand-ink transition-transform hover:-translate-y-0.5 disabled:opacity-50 motion-reduce:transition-none"
+              >
+                Ask
+                {asking ? <LoaderCircle className="size-4 animate-spin" aria-hidden /> : <ArrowUp className="size-4" aria-hidden />}
+              </button>
+            </div>
           </div>
-          <p className="mt-1.5 text-[13px] text-ink-3">
+          <p className="mt-2 text-[13px] text-ink-3">
             Enter sends, Shift and Enter start a new line. Answers can be wrong, so check the sources.
           </p>
         </form>
       </div>
 
       {/* Inspector: a pane on wide screens, a dialog below that */}
-      <aside className="hidden min-h-0 border-l border-rule pl-4 xl:block">
+      <aside className="card hidden min-h-0 p-5 xl:block">
         <Inspector citation={inspected} />
       </aside>
 

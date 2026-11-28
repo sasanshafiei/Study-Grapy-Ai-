@@ -29,7 +29,7 @@ export function CitationDetail({ citation }: { citation: Citation }) {
 
       <h3 className="mt-3 leading-snug font-bold break-words text-ink">{citation.title}</h3>
 
-      <figure className="mt-3">
+      <figure className="rise mt-4 rounded-2xl bg-sunken p-4">
         <Quote className="size-4 text-ink-3" aria-hidden />
         <blockquote className={`reading mt-1 border-l-2 pl-3 text-ink ${origin.mark.replace("bg-", "border-")}`}>
           {citation.snippet}
@@ -60,9 +60,9 @@ export function Inspector({ citation }: { citation: Citation | null }) {
     <div className="h-full overflow-y-auto">
       <h2 className="mb-3 font-bold text-ink">Source</h2>
       {citation ? (
-        <CitationDetail citation={citation} />
+        <CitationDetail key={`${citation.marker}-${citation.title}`} citation={citation} />
       ) : (
-        <p className="rounded-lg border border-dashed border-rule-strong p-4 text-sm text-ink-3">
+        <p className="rounded-2xl border border-dashed border-rule-strong p-5 text-sm text-ink-3">
           Click a numbered marker in an answer, and the exact passage it came from appears here.
         </p>
       )}

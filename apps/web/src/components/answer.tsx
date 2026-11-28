@@ -37,9 +37,11 @@ export function AnswerText({
   text,
   citations,
   onCitationClick,
+  activeMarker = null,
 }: {
   text: string;
   citations: Citation[];
+  activeMarker?: number | null;
   onCitationClick?: (marker: number) => void;
 }) {
   const byMarker = new Map(citations.map((c) => [c.marker, c]));
@@ -52,12 +54,20 @@ export function AnswerText({
         if (!citation) return <span key={i}>{body} </span>;
         return (
           <span key={i}>
-            <mark className={`hl ${ORIGIN[citation.origin].highlight}`}>{body}</mark>
+            {/* Mouse shortcut only: the numbered button after it does the same for keyboards. */}
+            <mark
+              onClick={() => onCitationClick?.(citation.marker)}
+              className={`hl ${ORIGIN[citation.origin].highlight} ${onCitationClick ? "cursor-pointer" : ""} ${
+                activeMarker === citation.marker ? "outline-2 outline-offset-1 outline-ink" : ""
+              }`}
+            >
+              {body}
+            </mark>
             <button
               type="button"
               onClick={() => onCitationClick?.(citation.marker)}
               title={`Source ${citation.marker}: ${citation.title}`}
-              className="ml-0.5 align-super text-[0.7em] font-bold text-ink-2 underline decoration-dotted underline-offset-2 hover:text-ink"
+              className="ml-0.5 inline-flex min-w-6 justify-center rounded-md align-super text-[0.7em] font-bold text-ink-2 underline decoration-dotted underline-offset-2 hover:bg-sunken hover:text-ink"
             >
               {citation.marker}
             </button>{" "}

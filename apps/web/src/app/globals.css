@@ -243,6 +243,21 @@
     box-shadow: var(--shadow-card);
   }
 
+  .rise {
+    animation: rise 0.45s cubic-bezier(0.2, 0.7, 0.1, 1) backwards;
+  }
+  @keyframes rise {
+    from {
+      opacity: 0;
+      translate: 0 12px;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .rise {
+      animation: none;
+    }
+  }
+
   .focus-card {
     background:
       radial-gradient(ellipse 60% 90% at 100% 0%, color-mix(in srgb, var(--mark-external) 34%, transparent), transparent),
