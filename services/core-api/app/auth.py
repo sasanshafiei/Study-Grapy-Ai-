@@ -31,7 +31,6 @@ from sqlalchemy.orm import Session
 from fastapi import Depends, FastAPI
 import jwt
 from .models import User
-from ..db import get_db
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 from .errors import ApiError
