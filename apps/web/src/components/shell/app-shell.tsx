@@ -84,7 +84,7 @@ function NavList({
   onNavigate?: () => void;
 }) {
   return (
-    <ul className="space-y-0.5">
+    <ul className="space-y-1">
       {items.map(({ href, label, Icon, exact }) => {
         const active =
           pathname !== null && (exact ? pathname === href : pathname === href || pathname.startsWith(`${href}/`));
@@ -94,13 +94,16 @@ function NavList({
               href={href}
               onClick={onNavigate}
               aria-current={active ? "page" : undefined}
-              className={`flex items-center gap-3 rounded-md px-3 py-2 text-[15px] transition-colors ${
+              className={`group relative flex min-h-11 items-center gap-3 rounded-xl px-3.5 text-[15px] transition-[translate,background-color,color] duration-200 hover:translate-x-1 motion-reduce:transition-none ${
                 active
-                  ? "bg-cover-active font-semibold text-cover-ink shadow-[inset_3px_0_0_var(--cover-ink)]"
+                  ? "bg-cover-active font-bold text-cover-ink before:absolute before:inset-y-2.5 before:left-0 before:w-1 before:rounded-full before:bg-brand"
                   : "text-cover-muted hover:bg-cover-active hover:text-cover-ink"
               }`}
             >
-              <Icon className="size-[18px] shrink-0" aria-hidden />
+              <Icon
+                className="size-[18px] shrink-0 transition-transform duration-200 group-hover:scale-125 motion-reduce:transition-none"
+                aria-hidden
+              />
               {label}
             </Link>
           </li>
@@ -221,9 +224,9 @@ export function AppShell({ role, children }: { role: Role; children: ReactNode }
   );
 
   return (
-    <div className="min-h-dvh lg:pl-60">
+    <div className="min-h-dvh lg:pl-[17.5rem]">
       {/* Desktop: fixed sidebar */}
-      <aside className="no-print fixed inset-y-0 left-0 hidden w-60 flex-col bg-cover px-3 py-5 lg:flex">
+      <aside className="no-print fixed inset-y-3 left-3 hidden w-64 flex-col overflow-y-auto rounded-3xl border border-white/10 bg-cover px-3 py-5 shadow-[var(--shadow-card)] lg:flex">
         <Link href={HOME[role]} className="mb-6 px-3 text-cover-ink">
           <Wordmark />
         </Link>

@@ -6,7 +6,7 @@ type Variant = "primary" | "secondary" | "quiet" | "danger";
 type Size = "md" | "sm";
 
 const BASE =
-  "inline-flex items-center justify-center gap-2 rounded-md font-semibold whitespace-nowrap transition-colors disabled:opacity-50";
+  "inline-flex items-center justify-center gap-2 rounded-xl font-semibold whitespace-nowrap transition-colors disabled:opacity-50";
 
 const VARIANT: Record<Variant, string> = {
   primary: "bg-action text-action-ink hover:opacity-90",
@@ -16,8 +16,8 @@ const VARIANT: Record<Variant, string> = {
 };
 
 const SIZE: Record<Size, string> = {
-  md: "h-10 px-4 text-[15px]",
-  sm: "h-8 px-3 text-sm",
+  md: "h-11 px-5 text-[15px]",
+  sm: "h-9 px-3.5 text-sm",
 };
 
 export function buttonClass(variant: Variant = "secondary", size: Size = "md", extra = "") {

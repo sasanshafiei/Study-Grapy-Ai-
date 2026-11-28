@@ -1,0 +1,55 @@
+/* Sign-in shares the landing page's dark look. Re-pointing the theme tokens restyles the shared form controls. */
+.auth {
+  --hl-class: var(--hero-class); --hl-external: var(--hero-external); --hl-web: var(--hero-web);
+  --ink: var(--hero-ink); --ink-2: var(--hero-dim); --ink-3: var(--hero-dim);
+  --surface: var(--hero-glass); --rule-strong: var(--hero-edge);
+  --action: var(--hero-class); --action-ink: var(--hero-ink-on-mark); --focus: var(--hero-class);
+  display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); min-height: 100dvh; background: var(--hero-bg); color: var(--hero-ink);
+}
+.auth :focus-visible { outline: 3px solid var(--hero-class); }
+
+/* Artwork */
+.auth-art { position: relative; isolation: isolate; overflow: hidden; display: flex; flex-direction: column; justify-content: space-between; gap: 16px; margin: 16px 0 16px 16px; padding: 28px 32px; border: 1px solid var(--hero-edge); border-radius: 28px;
+  background:
+    radial-gradient(ellipse 70% 50% at 0% 0%, color-mix(in srgb, var(--hero-external) 34%, transparent), transparent),
+    radial-gradient(ellipse 60% 50% at 100% 65%, color-mix(in srgb, var(--hero-web) 24%, transparent), transparent),
+    var(--hero-panel); }
+.auth-art .lp-waves { position: absolute; z-index: -1; left: 0; bottom: 0; width: 100%; height: 55%; mask-image: linear-gradient(transparent, #000 50%); }
+.auth-art .lp-globe { display: grid; place-items: center; }
+.auth-art .lp-globe canvas { width: min(100%, 56vh, 560px); aspect-ratio: 1; font-family: var(--font-sans); }
+.auth-caption { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 12px; }
+.auth-caption button { min-height: 44px; color: var(--hero-dim); font-size: 13px; font-weight: 700; cursor: pointer; }
+.auth-home { display: inline-flex; align-self: flex-start; padding: 6px 0; border-radius: 10px; }
+
+/* Form */
+.auth-side { display: grid; place-items: center; padding: 48px 24px; }
+.auth-main { width: 100%; max-width: 420px; animation: auth-rise 0.8s cubic-bezier(0.2, 0.7, 0.1, 1) backwards; }
+.auth-home-narrow { display: none; margin-bottom: 28px; }
+.auth h1 { font-family: var(--font-serif); font-size: clamp(34px, 3.4vw, 46px); font-weight: 600; line-height: 1.15; letter-spacing: -0.025em; }
+.auth-control { position: relative; display: flex; align-items: center; }
+.auth-control > svg { position: absolute; left: 16px; width: 18px; height: 18px; color: var(--hero-dim); pointer-events: none; }
+.auth-control input { height: 52px; padding-inline: 46px 52px; border-radius: 14px; }
+.auth-control > button { position: absolute; right: 4px; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 10px; color: var(--hero-dim); cursor: pointer; }
+.auth-control > button:hover { color: var(--hero-ink); }
+.auth-control > button svg { width: 18px; height: 18px; }
+.auth-submit { height: 52px; border-radius: 14px; font-weight: 800; box-shadow: 0 12px 40px -12px color-mix(in srgb, var(--hero-class) 70%, transparent); }
+.auth-or { display: flex; align-items: center; gap: 14px; margin: 28px 0 16px; color: var(--hero-dim); font-size: 14px; }
+.auth-or::before, .auth-or::after { content: ""; flex: 1; height: 1px; background: var(--hero-edge); }
+.auth-roles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.auth-role.pixel-card { width: auto; height: 96px; background: var(--hero-glass); transition: translate 0.2s; }
+.auth-role.pixel-card:hover { translate: 0 -3px; }
+.auth-role button { display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 2px; width: 100%; height: 100%; padding: 8px; border-radius: inherit; text-align: center; cursor: pointer; }
+.auth-role button:disabled { cursor: default; opacity: 0.5; }
+.auth-role button:focus-visible { outline-offset: -4px; }
+
+@keyframes auth-rise { from { opacity: 0; transform: translateY(24px); } }
+@media (max-width: 960px) {
+  .auth { grid-template-columns: minmax(0, 1fr); }
+  .auth-art { display: none; }
+  .auth-home-narrow { display: inline-flex; }
+}
+@media (max-width: 420px) {
+  .auth-roles { grid-template-columns: 1fr; }
+  .auth-role.pixel-card { height: 76px; }
+}
+@media (prefers-reduced-motion: reduce) { .auth *, .auth-main { animation: none !important; transition: none !important; } }

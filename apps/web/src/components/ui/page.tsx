@@ -13,7 +13,7 @@ export function PageHeader({
   return (
     <header className="mb-8 flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
       <div className="min-w-0">
-        <h1 className="text-[28px] leading-tight font-bold tracking-[-0.01em] text-ink">{title}</h1>
+        <h1 className="reading text-[34px] leading-tight font-semibold tracking-[-0.02em] text-ink">{title}</h1>
         {description ? <p className="mt-1.5 max-w-[68ch] text-ink-2">{description}</p> : null}
       </div>
       {actions ? <div className="flex flex-wrap items-center gap-2">{actions}</div> : null}
@@ -39,7 +39,7 @@ export function Panel({
   flush?: boolean;
 }) {
   return (
-    <section className={`rounded-lg border border-rule bg-surface ${className}`}>
+    <section className={`card ${className}`}>
       {title ? (
         <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2 px-5 pt-4 pb-3">
           <div className="min-w-0">
@@ -75,7 +75,7 @@ export function StatTile({
 
 export function StatRow({ children }: { children: ReactNode }) {
   return (
-    <dl className="grid grid-cols-2 gap-x-6 gap-y-5 rounded-lg border border-rule bg-surface px-5 py-4 lg:grid-cols-4">
+    <dl className="card grid grid-cols-2 gap-x-6 gap-y-5 px-5 py-4 lg:grid-cols-4">
       {children}
     </dl>
   );
