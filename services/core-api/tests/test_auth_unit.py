@@ -1,7 +1,7 @@
 import pytest
 from unittest.mock import MagicMock, patch
 from datetime import datetime, timedelta, timezone
-import jwt
+from jwt import JWT
 from uuid import uuid4
 
 from app.config import Settings
@@ -19,7 +19,7 @@ MOCK_TOKEN_PAYLOAD = {
     "status": "active",
     "exp": (datetime.now(timezone.utc) + timedelta(hours=1)).timestamp()
 }
-MOCK_TOKEN = jwt.encode(MOCK_TOKEN_PAYLOAD, "test_secret", algorithm="HS256")
+MOCK_TOKEN = JWT().encode(MOCK_TOKEN_PAYLOAD, "test_secret", alg="HS256")
 MOCK_USER_ID = "dummy-uuid-for-testing"
 
 @pytest.fixture
@@ -45,7 +45,7 @@ def mock_app_state_settings(mock_settings):
 
 @pytest.fixture(autouse=True)
 def mock_jwt_decode():
-    """Patches the jwt.decode function globally for the test scope."""
+    """Patches the JWT.decode function globally for the test scope."""
     with patch('services.core_api.app.auth.jwt.decode') as mock_decode:
         yield mock_decode
 
