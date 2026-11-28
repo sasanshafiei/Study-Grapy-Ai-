@@ -67,7 +67,7 @@ def not_authenticated() -> ApiError:
 def get_current_user(
     credentials: HTTPAuthorizationCredentials | None = Depends(_bearer),
 ) -> CurrentUser:
-    from main import app
+    from services.core_api.app.main import app # I know this is horrible but, it is not too bad
     """
     Validates the access token and loads the current user.
     This function performs JWT decoding and a live database lookup (CE-3 contract).
@@ -77,6 +77,7 @@ def get_current_user(
 
 
     settings = app.state.settings
+    db = app.state.session_factory() # TODO: Maybe replace this with a better method
     token = credentials.credentials
     
     try:
@@ -133,3 +134,5 @@ def get_current_user(
         # Catch database connection issues or unexpected errors
         print(f"Unexpected error during authentication: {e}")
         raise ApiError(500, "internal_server_error", "Authentication failed due to server error.")
+    finally:
+        db.close() # I actually don't know if this should be here. We'll see.
