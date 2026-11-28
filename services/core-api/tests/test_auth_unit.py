@@ -7,7 +7,7 @@ from uuid import uuid4
 # Mock dependencies from the actual module path
 from services.core_api.app.auth import get_current_user, CurrentUser, not_authenticated
 from services.core_api.app.models.service_mock import ServiceMock
-from services.core_api.app.services.settings import Settings
+from sqlalchemy.orm import Session
 from services.core_api.app.errors import ApiError
 
 # --- Fixtures & Mocks ---
