@@ -4,11 +4,11 @@ from datetime import datetime, timedelta, timezone
 import jwt
 from uuid import uuid4
 
-# Mock dependencies from the actual module path
-from services.core_api.app.auth import get_current_user, CurrentUser, not_authenticated
-from services.core_api.app.models.service_mock import ServiceMock
+# Mock dependencies from the relative module path
+from ..app.auth import get_current_user, CurrentUser, not_authenticated
+from ..app.models import User
+from ..app.errors import ApiError
 from sqlalchemy.orm import Session
-from services.core_api.app.errors import ApiError
 
 # --- Fixtures & Mocks ---
 
@@ -81,7 +81,7 @@ def test_get_current_user_success(mock_db_session, mock_settings, mock_jwt_decod
     # Assert
     assert user.role == "student"
     assert user.status == "active"
-    mock_db_session.query("users").filter.assert_called_with(ServiceMock.User.id == uuid4()) # Simulate user lookup
+    mock_db_session.query("users").filter.assert_called_with(User.id == uuid4()) # Simulate user lookup
     mock_jwt_decode.assert_called_once_with(MOCK_TOKEN, "test_secret", algorithms=["HS256"])
 
 def test_get_current_user_no_token_fails_401(mock_db_session, mock_settings, mock_jwt_decode):
