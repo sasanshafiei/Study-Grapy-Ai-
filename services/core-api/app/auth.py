@@ -26,7 +26,11 @@ from __future__ import annotations
 import uuid
 from dataclasses import dataclass
 
-from fastapi import Depends, FastAPI # Assuming FastAPI is available and this is the right place
+from typing import Optional
+from sqlalchemy.orm import Session
+import jwt
+import psycopg2.pool # Assuming a DB connection pool context
+from services.core_api.app.services.settings import Settings
 from ..db import get_db
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
