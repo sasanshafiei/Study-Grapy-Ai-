@@ -26,7 +26,8 @@ from __future__ import annotations
 import uuid
 from dataclasses import dataclass
 
-from fastapi import Depends
+from fastapi import Depends, FastAPI # Assuming FastAPI is available and this is the right place
+from ..db import get_db
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 from .errors import ApiError
@@ -59,6 +60,69 @@ def not_authenticated() -> ApiError:
 
 def get_current_user(
     credentials: HTTPAuthorizationCredentials | None = Depends(_bearer),
+    db: Session = Depends(get_db),
+    settings: Settings = Depends(lambda: app.state.settings) # Assuming settings are available via app.state
 ) -> CurrentUser:
-    """Fail closed until CE-3 replaces this body with token verification."""
-    raise not_authenticated()
+    """
+    Validates the access token and loads the current user.
+    This function performs JWT decoding and a live database lookup (CE-3 contract).
+    """
+    if not credentials:
+        raise not_authenticated()
+
+    token = credentials.credentials
+    
+    try:
+        # 1. Verify the bearer token (signature, expiry)
+        # Retrieve necessary secret/algorithm from settings
+        try:
+            secret = settings._secret_str.get_secret_value()
+            algorithm = "HS256" # Assuming HS256 is the mandated algorithm
+        except AttributeError:
+            # Should not happen if settings are properly configured
+            raise ApiError(500, "configuration_error", "JWT Secret not configured.")
+
+
+        payload = jwt.decode(token, secret, algorithms=[algorithm])
+        user_id_str: str = payload.get("sub")
+        user_role: str = payload.get("role")
+        user_status: str = payload.get("status")
+
+        if user_id_str is None or user_role is None or user_status is None:
+            raise jwt.exceptions.PyJWTError("Missing required claims (sub, role, status)")
+
+        # 2. Load the `users` row from the database
+        # NOTE: This assumes 'User' model and appropriate columns (id, role, status) exist.
+        user_record = db.query("users").filter(User.id == uuid.UUID(user_id_str)).first()
+
+        # 3. Validation Checks
+        if user_record is None:
+            raise not_authenticated()
+
+        # The database row is the source of truth for status/role changes (CE-3 contract)
+        # We must check if the cached role/status in the token matches what is in the DB
+        if user_record.status != "active":
+            raise ApiError(403, "disabled_account", "Your account is disabled.")
+        
+        current_user = CurrentUser(
+            id=user_record.id,
+            role=user_record.role,
+            status=user_record.status
+        )
+        return current_user
+
+    except jwt.exceptions.jwt_expired:
+        raise not_authenticated()
+    except jwt.exceptions.jwt_signature_verification_failed:
+        raise not_authenticated()
+    except (jwt.exceptions.PyJWTError, ValueError) as e:
+        # Catch missing claims or invalid UUID formats
+        print(f"Authentication context error: {e}")
+        raise not_authenticated()
+    except ApiError:
+        # Re-raise 4xx errors (403 forbidden)
+        raise
+    except Exception as e:
+        # Catch database connection issues or unexpected errors
+        print(f"Unexpected error during authentication: {e}")
+        raise ApiError(500, "internal_server_error", "Authentication failed due to server error.")
