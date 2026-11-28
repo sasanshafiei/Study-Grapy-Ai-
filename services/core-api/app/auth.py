@@ -28,8 +28,9 @@ from dataclasses import dataclass
 
 from typing import Optional
 from sqlalchemy.orm import Session
+from fastapi import Depends, FastAPI
 import jwt
-import psycopg2.pool # Assuming a DB connection pool context
+from services.core_api.app.models.user import User
 from services.core_api.app.services.settings import Settings
 from ..db import get_db
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
