@@ -19,7 +19,14 @@ MOCK_TOKEN_PAYLOAD = {
     "status": "active",
     "exp": (datetime.now(timezone.utc) + timedelta(hours=1)).timestamp()
 }
-MOCK_TOKEN = jwt.JWT().encode(MOCK_TOKEN_PAYLOAD, "test_secret", alg="HS256")
+# Mock JWT claims
+MOCK_TOKEN_PAYLOAD = {
+    "sub": str(uuid4()),
+    "role": "student",
+    "status": "active",
+    "exp": (datetime.now(timezone.utc) + timedelta(hours=1)).timestamp()
+}
+MOCK_TOKEN = jwt.encode(MOCK_TOKEN_PAYLOAD, "test_secret", algorithm="HS256")
 MOCK_USER_ID = "dummy-uuid-for-testing"
 
 @pytest.fixture
