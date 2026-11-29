@@ -1,12 +1,9 @@
 """The authentication interface every protected endpoint depends on.
 
-Owner of the implementation: CE-3 (JWT). This module only fixes the seam so
-feature endpoints can be built and tested before authentication exists:
-
 - `CurrentUser` is the principal an endpoint receives.
 - `get_current_user` is the single FastAPI dependency that produces it.
 
-Contract for the real implementation (CE-3):
+Contract (CE-3):
 1. Verify the bearer token (signature, expiry); never trust its claims for
    role or status.
 2. Load the `users` row named by the token on every request, so a role change
@@ -15,9 +12,12 @@ Contract for the real implementation (CE-3):
    expired token or an unknown user; reject a disabled account (403).
 4. Return `CurrentUser` built from that row.
 
-Until then the dependency fails closed: every protected request gets 401.
-There is no development token, no hard-coded user and no header that skips
-it. Tests inject principals with `app.dependency_overrides` on their own
+Settings and the session factory come from the application instance that
+received the request (`request.app.state`), so an application built by
+`create_app()` for a test never falls back to the process-wide app. Without a
+configured JWT secret the dependency fails closed: every request gets 401.
+
+Tests inject principals with `app.dependency_overrides` on their own
 application instance (see tests/api_support.py), never on `app.main.app`.
 """
 
@@ -26,18 +26,17 @@ from __future__ import annotations
 import uuid
 from dataclasses import dataclass
 
-from typing import Optional
-from sqlalchemy.orm import Session
-from fastapi import Depends, FastAPI
 import jwt
-from .models import User
+from fastapi import Depends, Request
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 from .errors import ApiError
+from .models import User
 
 _bearer = HTTPBearer(auto_error=False, description="Access token issued by the auth module (CE-3).")
 
-app = FastAPI()
+JWT_ALGORITHM = "HS256"
+
 
 @dataclass(frozen=True, slots=True)
 class CurrentUser:
@@ -62,75 +61,51 @@ def not_authenticated() -> ApiError:
     )
 
 
+def account_disabled() -> ApiError:
+    return ApiError(403, "account_disabled", "This account is disabled.")
+
+
 def get_current_user(
+    request: Request,
     credentials: HTTPAuthorizationCredentials | None = Depends(_bearer),
 ) -> CurrentUser:
-    from .main import app # I know this is horrible but, it is not too bad
+    """Validate the access token and load the current user.
+
+    The users row, not the token, is the source of truth for role and status.
     """
-    Validates the access token and loads the current user.
-    This function performs JWT decoding and a live database lookup (CE-3 contract).
-    """
-    if not credentials:
+    if credentials is None:
         raise not_authenticated()
 
+    secret = request.app.state.settings.jwt_secret
+    if secret is None or not secret.get_secret_value():
+        raise not_authenticated()
 
-    settings = app.state.settings
-    db = app.state.session_factory() # TODO: Maybe replace this with a better method
-    token = credentials.credentials
-    
+    db = request.app.state.session_factory()
     try:
-        # 1. Verify the bearer token (signature, expiry)
-        # Retrieve necessary secret/algorithm from settings
         try:
-            secret = settings._secret_str.get_secret_value()
-            algorithm = "HS256" # Assuming HS256 is the mandated algorithm
-        except AttributeError:
-            # Should not happen if settings are properly configured
-            raise ApiError(500, "configuration_error", "JWT Secret not configured.")
+            payload = jwt.decode(
+                credentials.credentials,
+                secret.get_secret_value(),
+                algorithms=[JWT_ALGORITHM],
+                options={"require": ["exp", "sub"]},
+            )
+        except jwt.PyJWTError:
+            raise not_authenticated() from None
 
+        subject = payload.get("sub")
+        if not isinstance(subject, str):
+            raise not_authenticated()
+        try:
+            user_id = uuid.UUID(subject)
+        except ValueError:
+            raise not_authenticated() from None
 
-        payload = jwt.decode(token, secret, algorithms=[algorithm])
-        user_id_str: str = payload.get("sub")
-        user_role: str = payload.get("role")
-        user_status: str = payload.get("status")
-
-        if user_id_str is None or user_role is None or user_status is None:
-            raise jwt.exceptions.PyJWTError("Missing required claims (sub, role, status)")
-
-        # 2. Load the `users` row from the database
-        # NOTE: This assumes 'User' model and appropriate columns (id, role, status) exist.
-        user_record = db.query("users").filter(User.id == uuid.UUID(user_id_str)).first()
-
-        # 3. Validation Checks
+        user_record = db.get(User, user_id)
         if user_record is None:
             raise not_authenticated()
-
-        # The database row is the source of truth for status/role changes (CE-3 contract)
-        # We must check if the cached role/status in the token matches what is in the DB
         if user_record.status != "active":
-            raise ApiError(403, "disabled_account", "Your account is disabled.")
-        
-        current_user = CurrentUser(
-            id=user_record.id,
-            role=user_record.role,
-            status=user_record.status
-        )
-        return current_user
+            raise account_disabled()
 
-    except jwt.exceptions.jwt_expired:
-        raise not_authenticated()
-    except jwt.exceptions.jwt_signature_verification_failed:
-        raise not_authenticated()
-    except (jwt.exceptions.PyJWTError, ValueError) as e:
-        # Catch missing claims or invalid UUID formats
-        print(f"Authentication context error: {e}")
-        raise not_authenticated()
-    except ApiError:
-        # Re-raise 4xx errors (403 forbidden)
-        raise
-    except Exception as e:
-        # Catch database connection issues or unexpected errors
-        print(f"Unexpected error during authentication: {e}")
-        raise ApiError(500, "internal_server_error", "Authentication failed due to server error.")
+        return CurrentUser(id=user_record.id, role=user_record.role, status=user_record.status)
     finally:
-        db.close() # I actually don't know if this should be here. We'll see.
+        db.close()

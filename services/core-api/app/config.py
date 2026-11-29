@@ -24,6 +24,9 @@ class Settings(BaseSettings):
 
     database_url: SecretStr = SecretStr("postgresql+psycopg://studygraph:studygraph@db:5432/studygraph")
     redis_url: SecretStr = SecretStr("redis://redis:6379/0")
+    # Secret that signs access tokens (CE-3). Never logged or shown. When it is
+    # unset, every protected request fails closed with 401 not_authenticated.
+    jwt_secret: SecretStr | None = None
     ai_service_url: str = "http://ai-service:8000"
     environment: str = "development"
     # Browser origins allowed to call the API cross-origin (F12, app/cors.py): a JSON array of exact
