@@ -1,184 +1,163 @@
-import pytest
-from unittest.mock import MagicMock, patch
+"""Bearer-token authentication at the application boundary.
+
+Each test builds its own application with create_app(), bound to the
+disposable database and a small protected route. Nothing inside auth.py is
+mocked: tokens are signed here and the principal is loaded from the users row.
+"""
+
+from __future__ import annotations
+
+import uuid
+from contextlib import ExitStack
 from datetime import datetime, timedelta, timezone
+
 import jwt
-from uuid import uuid4
+import pytest
+from fastapi import Depends
+from fastapi.testclient import TestClient
+from sqlalchemy.orm import sessionmaker
 
+from app.auth import CurrentUser, get_current_user
 from app.config import Settings
-from app.auth import get_current_user, CurrentUser, not_authenticated
-from app.models import User
-from app.errors import ApiError
-from sqlalchemy.orm import Session
+from app.main import create_app
 
-# --- Fixtures & Mocks ---
+SECRET = "test-jwt-secret-not-for-production"
+ALGORITHM = "HS256"
 
-# Mock JWT claims
-MOCK_TOKEN_PAYLOAD = {
-    "sub": str(uuid4()),
-    "role": "student",
-    "status": "active",
-    "exp": (datetime.now(timezone.utc) + timedelta(hours=1)).timestamp()
-}
-# Mock JWT claims
-MOCK_TOKEN_PAYLOAD = {
-    "sub": str(uuid4()),
-    "role": "student",
-    "status": "active",
-    "exp": (datetime.now(timezone.utc) + timedelta(hours=1)).timestamp()
-}
-MOCK_TOKEN = jwt.encode(MOCK_TOKEN_PAYLOAD, "test_secret", algorithm="HS256")
-MOCK_USER_ID = "dummy-uuid-for-testing"
 
-@pytest.fixture
-def mock_settings():
-    """Mocks the settings object required by get_current_user."""
-    mock_settings = MagicMock(spec=Settings)
-    mock_settings._secret_str.get_secret_value.return_value = "test_secret"
-    return mock_settings
+def token(
+    subject: uuid.UUID | str | None = None,
+    *,
+    secret: str = SECRET,
+    expires_in: timedelta = timedelta(hours=1),
+    **claims,
+) -> str:
+    """Sign an access token; `subject=None` omits the `sub` claim."""
+    payload = {"exp": datetime.now(timezone.utc) + expires_in, **claims}
+    if subject is not None:
+        payload["sub"] = str(subject)
+    return jwt.encode(payload, secret, algorithm=ALGORITHM)
+
+
+def bearer(value: str) -> dict[str, str]:
+    return {"Authorization": f"Bearer {value}"}
+
 
 @pytest.fixture
-def mock_db_session(mock_settings):
-    """Mocks the database session object."""
-    mock_session = MagicMock(spec=Session)
-    mock_session.query.return_value.filter.return_value.first.return_value = MagicMock()
-    return mock_session
+def auth_app(world, tmp_path):
+    """Build an application per call; its clients are closed with the test."""
+    with ExitStack() as stack:
 
-@pytest.fixture
-def mock_app_state_settings(mock_settings):
-    """Mocks the app state to return settings."""
-    mock_app_state = MagicMock()
-    mock_app_state.state.settings = mock_settings
-    return mock_app_state
+        def build(*, secret: str | None = SECRET) -> TestClient:
+            settings = Settings(
+                database_url="unused",  # the injected factory below is the only binding
+                jwt_secret=secret,
+                upload_dir=tmp_path / "uploads",
+            )
+            factory = sessionmaker(bind=world.engine, autoflush=False)
+            app = create_app(settings=settings, session_factory=factory, publisher=None)
 
-@pytest.fixture(autouse=True)
-def mock_jwt_decode():
-    """Patches the JWT.decode function globally for the test scope."""
-    with patch('services.core_api.app.auth.jwt.decode') as mock_decode:
-        yield mock_decode
+            @app.get("/whoami")
+            def whoami(user: CurrentUser = Depends(get_current_user)) -> dict[str, str]:
+                return {"id": str(user.id), "role": user.role, "status": user.status}
 
-@pytest.fixture(autouse=True)
-def mock_dependencies(mock_db_session, mock_settings, mock_app_state_settings):
-    """Patches all external dependencies needed for get_current_user."""
-    with patch('services.core_api.app.auth.get_db', return_value=mock_db_session), \
-         patch('services.core_api.app.auth.app.state.settings', mock_settings), \
-         patch('services.core_api.app.auth.app.state', mock_app_state_settings):
-        yield
+            return stack.enter_context(TestClient(app))
 
-# --- Test Cases ---
+        yield build
 
-def test_get_current_user_success(mock_db_session, mock_settings, mock_jwt_decode):
-    """Tests happy path: valid token, active user in DB."""
-    # 1. Setup successful decode
-    mock_jwt_decode.return_value = MOCK_TOKEN_PAYLOAD
-    
-    # 2. Setup user_record result from the database query
-    mock_user_record = MagicMock()
-    mock_user_record.id = uuid4()
-    mock_user_record.role = "student"
-    mock_user_record.status = "active"
-    mock_db_session.query("users").filter.return_value.first.return_value = mock_user_record
-    
-    # Act
-    user = get_current_user(
-        credentials=MagicMock(credentials=MOCK_TOKEN),
-        db=mock_db_session,
-        settings=mock_settings
+
+def test_missing_token_is_rejected_with_a_bearer_challenge(auth_app):
+    response = auth_app().get("/whoami")
+
+    assert response.status_code == 401
+    assert response.headers["www-authenticate"] == "Bearer"
+    assert response.json() == {"detail": "Sign in to continue.", "code": "not_authenticated"}
+
+
+def test_valid_token_resolves_the_user_from_the_database(auth_app, world):
+    user = world.user("professor", name="Ada")
+
+    response = auth_app().get("/whoami", headers=bearer(token(user.id)))
+
+    assert response.status_code == 200, response.text
+    assert response.json() == {"id": str(user.id), "role": "professor", "status": "active"}
+
+
+def test_role_and_status_claims_are_not_trusted(auth_app, world):
+    """A token can claim anything; the users row is the source of truth."""
+    user = world.user("student")
+
+    response = auth_app().get(
+        "/whoami", headers=bearer(token(user.id, role="admin", status="disabled"))
     )
-    
-    # Assert
-    assert user.role == "student"
-    assert user.status == "active"
-    mock_db_session.query("users").filter.assert_called_with(User.id == uuid4()) # Simulate user lookup
-    mock_jwt_decode.assert_called_once_with(MOCK_TOKEN, "test_secret", algorithms=["HS256"])
 
-def test_get_current_user_no_token_fails_401(mock_db_session, mock_settings, mock_jwt_decode):
-    """Tests failure when no credentials are provided (401 Unauthorized)."""
-    # Act & Assert
-    with pytest.raises(ApiError) as excinfo:
-        get_current_user(
-            credentials=None,
-            db=mock_db_session
-        )
-    assert excinfo.value.status_code == 401
-    assert "Sign in to continue" in str(excinfo.value)
+    assert response.status_code == 200, response.text
+    assert response.json() == {"id": str(user.id), "role": "student", "status": "active"}
 
-def test_get_current_user_invalid_signature_fails_401(mock_db_session, mock_settings, mock_jwt_decode):
-    """Tests failure when JWT signature verification fails (401)."""
-    # 1. Mock decode to raise signature error
-    mock_jwt_decode.side_effect = jwt.exceptions.jwt_signature_verification_failed
-    
-    # Act & Assert
-    with pytest.raises(ApiError) as excinfo:
-        get_current_user(
-            credentials=MagicMock(credentials="bad_token"),
-            db=mock_db_session
-        )
-    assert excinfo.value.status_code == 401
 
-def test_get_current_user_expired_token_fails_401(mock_db_session, mock_settings, mock_jwt_decode):
-    """Tests failure when JWT is expired (401)."""
-    # 1. Mock decode to raise expired error
-    mock_jwt_decode.side_effect = jwt.exceptions.jwt_expired
-    
-    # Act & Assert
-    with pytest.raises(ApiError) as excinfo:
-        get_current_user(
-            credentials=MagicMock(credentials="expired_token"),
-            db=mock_db_session
-        )
-    assert excinfo.value.status_code == 401
+def test_role_change_in_the_database_takes_effect_immediately(auth_app, world):
+    user = world.user("student")
+    headers = bearer(token(user.id))
+    client = auth_app()
 
-def test_get_current_user_disabled_account_fails_403(mock_db_session, mock_settings, mock_jwt_decode):
-    """Tests failure when the user exists but is marked 'disabled' (403)."""
-    # 1. Setup successful decode with active claims
-    mock_jwt_decode.return_value = MOCK_TOKEN_PAYLOAD
-    
-    # 2. Setup user_record result from the database query (but set status to inactive)
-    mock_user_record = MagicMock()
-    mock_user_record.id = uuid4()
-    mock_user_record.role = "student"
-    mock_user_record.status = "inactive" # <-- The failing condition
-    mock_db_session.query("users").filter.return_value.first.return_value = mock_user_record
-    
-    # Act & Assert
-    with pytest.raises(ApiError) as excinfo:
-        get_current_user(
-            credentials=MagicMock(credentials=MOCK_TOKEN),
-            db=mock_db_session,
-            settings=mock_settings
-        )
-    assert excinfo.value.status_code == 403
-    assert "Your account is disabled" in str(excinfo.value)
+    assert client.get("/whoami", headers=headers).json()["role"] == "student"
+    world.execute("UPDATE users SET role = 'professor' WHERE id = :id", id=user.id)
+    assert client.get("/whoami", headers=headers).json()["role"] == "professor"
 
-def test_get_current_user_user_not_found_fails_401(mock_db_session, mock_settings, mock_jwt_decode):
-    """Tests failure when the user ID from the token does not exist in the DB (401)."""
-    # 1. Setup successful decode
-    mock_jwt_decode.return_value = MOCK_TOKEN_PAYLOAD
-    
-    # 2. Setup user_record result from the database query (returns None)
-    mock_db_session.query("users").filter.return_value.first.return_value = None # Simulate no record found
-    
-    # Act & Assert
-    with pytest.raises(ApiError) as excinfo:
-        get_current_user(
-            credentials=MagicMock(credentials=MOCK_TOKEN),
-            db=mock_db_session,
-            settings=mock_settings
-        )
-    assert excinfo.value.status_code == 401
 
-def test_get_current_user_config_error_fails_500(mock_db_session, mock_settings, mock_jwt_decode):
-    """Tests failure if settings are not configured correctly (500)."""
-    # 1. Simulate settings attribute access failure
-    mock_settings._secret_str.get_secret_value.side_effect = AttributeError("Settings missing")
-    
-    # Act & Assert
-    with pytest.raises(ApiError) as excinfo:
-        get_current_user(
-            credentials=MagicMock(credentials=MOCK_TOKEN),
-            db=mock_db_session,
-            settings=mock_settings
-        )
-    assert excinfo.value.status_code == 500
-    assert "JWT Secret not configured" in str(excinfo.value)
+def test_disabled_account_is_rejected_even_with_an_active_token(auth_app, world):
+    user = world.user("student", status="disabled")
 
+    response = auth_app().get(
+        "/whoami", headers=bearer(token(user.id, status="active"))
+    )
+
+    assert response.status_code == 403
+    assert response.json() == {"detail": "This account is disabled.", "code": "account_disabled"}
+
+
+def test_unknown_user_is_rejected(auth_app):
+    response = auth_app().get("/whoami", headers=bearer(token(uuid.uuid4())))
+
+    assert response.status_code == 401
+    assert response.json()["code"] == "not_authenticated"
+
+
+def test_expired_token_is_rejected(auth_app):
+    response = auth_app().get(
+        "/whoami", headers=bearer(token(uuid.uuid4(), expires_in=timedelta(minutes=-5)))
+    )
+
+    assert response.status_code == 401
+    assert response.json()["code"] == "not_authenticated"
+
+
+def test_token_signed_with_another_secret_is_rejected(auth_app):
+    response = auth_app().get(
+        "/whoami", headers=bearer(token(uuid.uuid4(), secret="not-the-app-secret"))
+    )
+
+    assert response.status_code == 401
+    assert response.json()["code"] == "not_authenticated"
+
+
+def test_token_without_a_subject_is_rejected(auth_app):
+    response = auth_app().get("/whoami", headers=bearer(token()))
+
+    assert response.status_code == 401
+    assert response.json()["code"] == "not_authenticated"
+
+
+def test_token_with_a_malformed_subject_is_rejected(auth_app):
+    response = auth_app().get("/whoami", headers=bearer(token("not-a-uuid")))
+
+    assert response.status_code == 401
+    assert response.json()["code"] == "not_authenticated"
+
+
+def test_unconfigured_secret_fails_closed(auth_app):
+    response = auth_app(secret=None).get("/whoami", headers=bearer(token(uuid.uuid4())))
+
+    assert response.status_code == 401
+    assert response.headers["www-authenticate"] == "Bearer"
+    assert response.json()["code"] == "not_authenticated"
