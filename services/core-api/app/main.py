@@ -17,7 +17,7 @@ from .indexing.client import InvalidServiceUrl
 from .ingestion.dispatch import CeleryPublisher, Publisher
 from .limits import ConcurrencyLimiter, RateLimiter
 from .quiz.client import AiQuizClient
-from .routers import admin, chat, courses, dashboard, documents, exam_questions, exams, quizzes
+from .routers import admin, auth, chat, courses, dashboard, documents, exam_questions, exams, quizzes
 from .schemas.documents import ErrorBody
 from .schemas.openapi import STRING, enum, exact
 from .storage import LocalFileStorage
@@ -73,8 +73,8 @@ def create_app(
 
     app = FastAPI(
         title="StudyGraph Core API", version="0.1.0", lifespan=lifespan,
-        description="CE-1 public HTTP API. Protected routes require a bearer token. The CE-3 authentication seam "
-                    "currently fails closed (401). Exam routes require the active owning professor and EXAMS_ENABLED; "
+        description="CE-1 public HTTP API. Protected routes require a bearer token issued by POST /api/v1/auth/login; "
+                    "sign-in and refresh are the only unauthenticated /api routes. Exam routes require the active owning professor and EXAMS_ENABLED; "
                     "file downloads additionally require EXAM_EXPORT_ENABLED. Both print variants are professor-only. "
                     "All exam responses carry Cache-Control: no-store.",
     )
@@ -113,6 +113,7 @@ def create_app(
         app.add_middleware(ExactOriginCORS, allowed_origins=settings.cors_allowed_origins)
     app.add_exception_handler(ApiError, api_error_handler)
     app.add_exception_handler(Exception, unhandled_error_handler)  # JSON 500, details only in the log
+    app.include_router(auth.router)
     app.include_router(documents.router)
     app.include_router(courses.router)
     app.include_router(chat.router)
