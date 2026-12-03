@@ -73,7 +73,9 @@ events as `duplicate_event_ids` with the current scores. A batch commits all or 
 
 `MASTERY_PROVIDER=real`, `MASTERY_STATE_EPOCH` (UUID, the value CE pins), `MASTERY_STATE_PATH`,
 optional `MASTERY_PARAMS_PATH`, `MASTERY_MAX_EVENTS` (default 200). Index, chat and quiz stay on
-the fixture service.
+the fixture service. In `docker-compose.yml` the epoch is the same `.env` variable CE pins; the AI
+service never receives `MASTERY_PSEUDONYM_KEY` or `MASTERY_PSEUDONYM_NAMESPACE`
+([ai-mastery-integration.md](ai-mastery-integration.md#configuration)).
 
 ## Tests
 
