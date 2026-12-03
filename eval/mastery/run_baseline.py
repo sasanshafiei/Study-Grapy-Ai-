@@ -89,7 +89,7 @@ def main() -> None:
     parser.add_argument("--version", help="model version for --write-params (CE pins it)")
     args = parser.parse_args()
     args.version = args.version or (f"0.0.0-synthetic.{date.today():%Y%m%d}" if args.synthetic
-                                    else f"1.0.0-assist09.{date.today():%Y%m%d}")
+                                    else f"1.0.1-assist09.{date.today():%Y%m%d}")
 
     started = time.time()
     train, test, source = prepare(args)

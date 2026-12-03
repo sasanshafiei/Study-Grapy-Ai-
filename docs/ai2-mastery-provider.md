@@ -11,6 +11,8 @@ Bayesian Knowledge Tracing, one chain per (learner, topic), with **topic-agnosti
 P(init), P(transit), and guess/slip per difficulty (easy, medium, hard). The question type
 raises guess to its chance rate (mcq 0.25, true_false 0.5). `mastery` = P(learned) after the
 last applied event. `hint_used` and `response_ms` are ignored (untrusted telemetry).
+P(learned) is kept within [0.0001, 0.9999] (since `1.0.1-assist09`): unbounded, about 30
+correct answers in a row rounded it to exactly 1.0, after which wrong answers could not lower it.
 
 Why BKT and not item IRT or DKT: events carry no question id, cross-topic order is approximate
 (DKT unsupported by the contract), and course topics are new UUIDs, so per-skill ASSISTments
@@ -18,8 +20,8 @@ parameters cannot transfer. Only what the wire carries is used, offline and onli
 
 Parameters live in a JSON file whose `model.name`/`model.version` are what CE pins
 (`MASTERY_MODEL_NAME`/`_VERSION`). The served default is `params/bkt_assist09.json`
-(`studygraph-bkt` / `1.0.0-assist09`), fitted by `eval/mastery/run_baseline.py --write-params`;
-`params/bkt_prior.json` keeps the literature priors (`0.1.0-prior`) for comparison. After a
+(`studygraph-bkt` / `1.0.1-assist09`), fitted by `eval/mastery/run_baseline.py --write-params`;
+`params/bkt_prior.json` keeps the literature priors (`0.1.1-prior`) for comparison. After a
 parameter upgrade each topic is re-folded from its stored events, so one chain never mixes two
 parameter sets.
 
@@ -34,15 +36,17 @@ Full output: `eval/mastery/results/assist09.json`.
 | Majority (constant) | 0.500 | 0.785 | 0.646 | 0.479 | 0.651 |
 | Logistic regression, topic-agnostic (week-1 baseline) | 0.718 | 0.780 | 0.694 | 0.446 | 0.584 |
 | Logistic regression + skill intercepts (not deployable, reference) | 0.722 | 0.782 | 0.696 | 0.445 | 0.580 |
-| BKT, unbounded (reference) | 0.711 | 0.789 | 0.697 | 0.448 | 0.588 |
-| **BKT, guess/slip ≤ 0.3 (served)** | **0.710** | **0.790** | 0.690 | 0.448 | 0.589 |
+| BKT, unbounded (reference) | 0.713 | 0.790 | 0.698 | 0.447 | 0.587 |
+| **BKT, guess/slip ≤ 0.3 (served)** | **0.713** | **0.790** | 0.691 | 0.448 | 0.588 |
 
+BKT rows are for `1.0.1-assist09`, fitted with P(learned) bounded as served (1.0.0 scored AUC
+0.710 / log loss 0.589: its fit could not recover from saturated chains).
 The unbounded fit is degenerate (easy-item guess at its 0.45 ceiling, hard-item slip 0.44);
-bounding costs 0.001 AUC. Served parameters: P(init) 0.75, P(transit) 0.09, guess/slip easy
-0.30/0.05, medium 0.26/0.19, hard 0.09/0.30. P(init) is ASSISTments' population prior and is
+bounding costs under 0.001 AUC. Served parameters: P(init) 0.75, P(transit) 0.10, guess/slip easy
+0.30/0.05, medium 0.25/0.19, hard 0.08/0.30. P(init) is ASSISTments' population prior and is
 a transfer assumption for chemistry; revisit it once StudyGraph has its own attempts. BKT is
 served instead of the slightly stronger logistic model because it yields an interpretable
-P(learned) per topic, which the dashboard and recommendations need; the gap (0.008 AUC) is small.
+P(learned) per topic, which the dashboard and recommendations need; the gap (0.005 AUC) is small.
 
 ## Review scheduling
 
