@@ -109,6 +109,10 @@ services:
       # Internal AI credential (>= 32 characters, from the untracked .env). Chat and quiz generation use
       # it only while their flags are on; empty or short counts as "not configured" (they answer 503).
       AI_SERVICE_TOKEN: ${AI_SERVICE_TOKEN:-}
+      # CE-3: signs access and refresh tokens; pass the untracked .env value through. Empty or unset
+      # fails closed (sign-in/registration answer 503, protected requests 401), so the API still starts
+      # without it. When set, it must be at least 32 characters.
+      JWT_SECRET: ${JWT_SECRET:-}
       ENVIRONMENT: development
       UPLOAD_DIR: /data/uploads
       # F12: exact browser origins (JSON array) allowed cross-origin; the CE-2 dev server (`npm run dev`).
