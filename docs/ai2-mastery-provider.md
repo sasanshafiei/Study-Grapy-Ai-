@@ -36,15 +36,17 @@ Full output: `eval/mastery/results/assist09.json`.
 | Majority (constant) | 0.500 | 0.785 | 0.646 | 0.479 | 0.651 |
 | Logistic regression, topic-agnostic (week-1 baseline) | 0.718 | 0.780 | 0.694 | 0.446 | 0.584 |
 | Logistic regression + skill intercepts (not deployable, reference) | 0.722 | 0.782 | 0.696 | 0.445 | 0.580 |
-| BKT, unbounded (reference) | 0.711 | 0.789 | 0.697 | 0.448 | 0.588 |
-| **BKT, guess/slip ≤ 0.3 (served)** | **0.710** | **0.790** | 0.690 | 0.448 | 0.589 |
+| BKT, unbounded (reference) | 0.713 | 0.790 | 0.698 | 0.447 | 0.587 |
+| **BKT, guess/slip ≤ 0.3 (served)** | **0.713** | **0.790** | 0.691 | 0.448 | 0.588 |
 
+BKT rows are for `1.0.1-assist09`, fitted with P(learned) bounded as served (1.0.0 scored AUC
+0.710 / log loss 0.589: its fit could not recover from saturated chains).
 The unbounded fit is degenerate (easy-item guess at its 0.45 ceiling, hard-item slip 0.44);
-bounding costs 0.001 AUC. Served parameters: P(init) 0.75, P(transit) 0.09, guess/slip easy
-0.30/0.05, medium 0.26/0.19, hard 0.09/0.30. P(init) is ASSISTments' population prior and is
+bounding costs under 0.001 AUC. Served parameters: P(init) 0.75, P(transit) 0.10, guess/slip easy
+0.30/0.05, medium 0.25/0.19, hard 0.08/0.30. P(init) is ASSISTments' population prior and is
 a transfer assumption for chemistry; revisit it once StudyGraph has its own attempts. BKT is
 served instead of the slightly stronger logistic model because it yields an interpretable
-P(learned) per topic, which the dashboard and recommendations need; the gap (0.008 AUC) is small.
+P(learned) per topic, which the dashboard and recommendations need; the gap (0.005 AUC) is small.
 
 ## Review scheduling
 
