@@ -1,7 +1,7 @@
 {
   "model": {
     "name": "studygraph-bkt",
-    "version": "1.0.0-assist09"
+    "version": "1.0.1-assist09"
   },
   "source": "ASSISTments skill builder: skill_builder_data_corrected_collapsed.csv",
   "p_init": 0.750593,

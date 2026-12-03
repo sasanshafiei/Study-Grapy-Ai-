@@ -32,7 +32,7 @@ def recent(eid, topic, window, correct):
 
 def prediction(eid, topic, mastery):
     return {"evidence_id": eid, "kind": "prediction", "topic_id": topic, "mastery": mastery,
-            "model_version": "1.0.0-assist09", "through_seq": 7}  # fmt: skip
+            "model_version": "1.0.1-assist09", "through_seq": 7}  # fmt: skip
 
 
 def request(evidence, cands, max_items=6):
