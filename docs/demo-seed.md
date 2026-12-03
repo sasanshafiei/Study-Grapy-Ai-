@@ -65,8 +65,46 @@ topic summary. Exit status 1 with `error: …` means nothing was written.
   so nobody can sign in as them until CE-3 gives them real credentials (see below). An existing
   user's stored value is never replaced, so credentials CE-3 sets later survive re-runs.
 - The professor is the course owner and is not enrolled; the admin has no course relationship.
-- No documents, questions, exams, attempts or harvest configuration are seeded.
+- `demo` seeds no documents, questions, exams, attempts or harvest configuration. `practice-quiz`
+  (below) adds development practice questions, never attempts.
 - Nothing removes the seed. Delete demo rows by hand on a development database if needed.
+
+## Development practice quizzes (CE1-MASTERY-3)
+
+Until AI-1 quiz generation is integrated, nothing produces graded practice attempts, so nothing
+reaches the mastery outbox. `practice-quiz` adds one **ready** practice quiz from a fixed question
+bank for a student of the demo course; the student answers it through the real attempts route.
+
+```bash
+docker compose exec -e ENVIRONMENT=development core-api \
+  python -m app.seed.admin practice-quiz --database studygraph \
+  --student-email student@demo.studygraph.test --round 1 [--dry-run]
+```
+
+- **What a round is.** Ten questions, five from each of two demo topics (round 1: Stoichiometry
+  and Chemical equilibrium; round 2: Acids and bases and Thermochemistry; rounds 3 and 4: the same
+  pairs, harder questions). The bank (`services/core-api/app/seed/demo_practice_questions.json`,
+  40 questions) was written by CE-1 as a development fixture; it is not curriculum content.
+- **Labelled, not AI output.** The quiz session's protocol is `studygraph.devseed/1` and its service
+  `ce1-dev-seed`; each question's internal `generation` says the same. Each question cites one
+  marker that names no document, so the feedback shows `citations: []` and `citations_omitted: 1`.
+- **Real grading only.** The seed writes the quiz session (inserted `generating`, then finalized
+  `ready`, under every migration 0006 rule), its questions and their assignments. It writes no
+  attempt, statistic, outbox row or mastery score and uses no generation quota. Answers go through
+  `POST /api/v1/courses/{course_id}/attempts` (docs/quiz-api.md), which grades in the database
+  and adds the mastery outbox event in the same transaction. Answer keys are never in a response
+  before the question is answered.
+- **Guards.** The same as `demo`: `ENVIRONMENT` must be `development` or `test`, the database
+  target passes the operator-command checks, and the schema must be current. The demo course
+  (join code `SEEDCHEM`) and the round's topics must exist; `--student-email` must name an
+  **active student enrolled** in it (the command never creates or enrols anyone); no quiz may be
+  in generation for the student. One transaction under the seed lock.
+- **Idempotent.** A round has a fixed idempotency key per student: repeating it prints `exists`
+  and writes nothing. A round seeded with other questions (an older bank) is refused.
+- **Answering needs a signed-in student.** `QUIZ_ENABLED=true` must be set on core-api (keep
+  `QUIZ_GENERATION_ENABLED=false` so nothing calls AI-1). Until CE-3's sign-in is merged, no
+  student can authenticate, so the quizzes can be answered only by a test harness in a disposable
+  environment; that is not a student-facing login flow.
 
 ## CE-3 integration requirement
 
