@@ -13,12 +13,16 @@ docs/demo-seed.md. Without --topics the packaged four-topic development sample
 is imported. `practice-quiz` adds one ready practice quiz of the packaged
 development question bank for an enrolled student of the demo course
 (app/seed/practice.py); the student answers it through the real attempts route.
+It additionally requires a database explicitly marked disposable:
+MIGRATIONS_REQUIRE_DATABASE_COMMENT must hold a `studygraph-disposable-<kind>:<token>`
+marker, and every connection verifies that the database COMMENT equals it exactly.
 """
 
 from __future__ import annotations
 
 import argparse
 import os
+import re
 import sys
 from collections.abc import Mapping
 
@@ -26,12 +30,14 @@ from sqlalchemy.exc import IntegrityError, OperationalError
 
 from ..database_compatibility import IncompatibleDatabase, check_database_compatibility
 from ..ingestion.admin import AdminError, guarded_session_factory
-from ..migration_safety import UnsafeMigrationTarget
+from ..migration_safety import REQUIRE_COMMENT_ENV, UnsafeMigrationTarget
 from ..topics import catalogue
 from ..topics.admin import LOCK_NOT_AVAILABLE, _read
 from . import demo, practice
 
 ALLOWED_ENVIRONMENTS = frozenset({"development", "test"})
+# The marker a disposable database carries as its COMMENT (the test runner's is studygraph-disposable-test:<token>).
+DISPOSABLE_MARKER = re.compile(r"studygraph-disposable-[a-z]+:[A-Za-z0-9_-]{16,}")
 
 
 def _require_environment(environ: Mapping[str, str]) -> None:
@@ -87,11 +93,24 @@ def _report(result: demo.SeedResult, target: str, dry_run: bool) -> None:
     print(f"{target} demo seed: topics {topics}" + (" (dry run: nothing written)" if dry_run else ""))
 
 
+def _require_disposable_database(environ: Mapping[str, str]) -> None:
+    """ENVIRONMENT and the course name are not enough: the database itself must be marked disposable.
+
+    guarded_session_factory then checks the marker against the database COMMENT on every connection.
+    """
+    if not DISPOSABLE_MARKER.fullmatch(environ.get(REQUIRE_COMMENT_ENV, "").strip()):
+        raise AdminError(
+            f"practice-quiz writes only to a database marked disposable: set {REQUIRE_COMMENT_ENV} to its "
+            "COMMENT, studygraph-disposable-<kind>:<token of at least 16 characters> (docs/demo-seed.md)"
+        )
+
+
 def cmd_practice(args, environ: Mapping[str, str]) -> int:
     _require_environment(environ)
     rounds = practice.round_count()
     if not 1 <= args.round <= rounds:
         raise AdminError(f"--round must be between 1 and {rounds} (the packaged question bank has {rounds} rounds)")
+    _require_disposable_database(environ)
     factory, engine, target = guarded_session_factory(args.database, environ)
     try:
         with factory() as session:

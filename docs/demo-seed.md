@@ -75,8 +75,17 @@ Until AI-1 quiz generation is integrated, nothing produces graded practice attem
 reaches the mastery outbox. `practice-quiz` adds one **ready** practice quiz from a fixed question
 bank for a student of the demo course; the student answers it through the real attempts route.
 
+Only in a stack you are prepared to lose (a separate Compose project you will delete, or the
+disposable test runner's database), never a shared or persistent one. Mark that database once, as
+its owner, with a fresh token (`python3 -c 'import secrets; print(secrets.token_hex(16))'`):
+
+```sql
+COMMENT ON DATABASE studygraph IS 'studygraph-disposable-dev:<token>';
+```
+
 ```bash
-docker compose exec -e ENVIRONMENT=development core-api \
+docker compose exec -e ENVIRONMENT=development \
+  -e MIGRATIONS_REQUIRE_DATABASE_COMMENT='studygraph-disposable-dev:<token>' core-api \
   python -m app.seed.admin practice-quiz --database studygraph \
   --student-email student@demo.studygraph.test --round 1 [--dry-run]
 ```
@@ -94,8 +103,12 @@ docker compose exec -e ENVIRONMENT=development core-api \
   `POST /api/v1/courses/{course_id}/attempts` (docs/quiz-api.md), which grades in the database
   and adds the mastery outbox event in the same transaction. Answer keys are never in a response
   before the question is answered.
-- **Guards.** The same as `demo`: `ENVIRONMENT` must be `development` or `test`, the database
-  target passes the operator-command checks, and the schema must be current. The demo course
+- **Guards.** As for `demo`, `ENVIRONMENT` must be `development` or `test`, the database target
+  passes the operator-command checks, and the schema must be current. In addition the database must
+  be explicitly marked disposable: `MIGRATIONS_REQUIRE_DATABASE_COMMENT` must hold a
+  `studygraph-disposable-<kind>:<token>` marker (token of at least 16 characters), and every
+  connection verifies that the database COMMENT equals it exactly; otherwise nothing is read or
+  written. The `demo` command itself is unchanged. The demo course
   (join code `SEEDCHEM`) and the round's topics must exist; `--student-email` must name an
   **active student enrolled** in it (the command never creates or enrols anyone); no quiz may be
   in generation for the student. One transaction under the seed lock.

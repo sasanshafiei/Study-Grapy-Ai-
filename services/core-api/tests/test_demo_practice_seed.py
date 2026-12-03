@@ -14,6 +14,7 @@ from types import SimpleNamespace
 import pytest
 from sqlalchemy.exc import IntegrityError
 
+from app.migration_safety import REQUIRE_COMMENT_ENV
 from app.seed import admin, demo, practice
 from tests.test_quiz_api import answer, keys_in
 
@@ -72,7 +73,14 @@ def test_the_command_refuses_before_touching_the_database(capsys):
     assert "ENVIRONMENT" in capsys.readouterr().err
     assert admin.main([*argv, "5"], {"ENVIRONMENT": "development"}) == 1
     assert "between 1 and 4" in capsys.readouterr().err
-    assert admin.main([*argv, "1"], {"ENVIRONMENT": "development"}) == 1  # no DATABASE_URL
+    refused = (None, "", "studygraph-production", "studygraph-disposable-dev:short",  # no marker, wrong, short token
+               "studygraph-disposable:" + "a" * 32)  # no kind
+    for marker in refused:
+        environ = {"ENVIRONMENT": "development"} | ({} if marker is None else {REQUIRE_COMMENT_ENV: marker})
+        assert admin.main([*argv, "1"], environ) == 1  # not marked disposable
+        assert "marked disposable" in capsys.readouterr().err
+    marked = {"ENVIRONMENT": "development", REQUIRE_COMMENT_ENV: "studygraph-disposable-dev:" + "a" * 32}
+    assert admin.main([*argv, "1"], marked) == 1  # no DATABASE_URL
     assert "DATABASE_URL" in capsys.readouterr().err
 
 
@@ -116,6 +124,17 @@ def counts(world, course_id) -> dict:
     tables = ("quiz_sessions", "questions", "quiz_items", "attempts", "topic_practice_stats", "mastery_outbox",
               "mastery_scores")  # fmt: skip
     return {t: world.scalar(f"SELECT count(*) FROM {t} WHERE course_id = :c", c=course_id) for t in tables}
+
+
+def test_only_the_database_carrying_the_marker_is_written(course, environ, world, capsys):
+    before = counts(world, course.id)
+    unmarked = {k: v for k, v in environ.items() if k != REQUIRE_COMMENT_ENV}
+    code, _, err = run(unmarked, course.email, 1, capsys=capsys)  # the right database, but not claimed disposable
+    assert code == 1 and "marked disposable" in err
+    other = {**environ, REQUIRE_COMMENT_ENV: "studygraph-disposable-test:" + "0" * 32}  # this database is not it
+    code, _, err = run(other, course.email, 1, capsys=capsys)
+    assert code == 1 and "COMMENT" in err
+    assert counts(world, course.id) == before
 
 
 def test_dry_run_writes_nothing(course, environ, world, capsys):
