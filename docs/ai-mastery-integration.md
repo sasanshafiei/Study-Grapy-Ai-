@@ -237,15 +237,19 @@ python -m app.mastery.admin retry-stream --database studygraph --actor-email ADM
   incompatible result recorded by hand would block the model.
 - `clear-model-block` is compare-and-set: it clears only while the block's reason is still
   `--expect-reason`. Repeating it prints `not blocked`. It never touches events, predictions, streams,
-  pins or flags, and refuses `ai_state_mismatch`.
+  pins or flags. It refuses, before connecting, `ai_state_mismatch` and the epoch codes
+  (`epoch_mismatch`, `response_state_epoch_mismatch`, `epoch_changed`). It needs the complete pins in
+  the process and refuses, in the same transaction, while CE's stored mastery state (scores, open
+  batches, the last compatible probe) was built under another state epoch or pseudonym key than
+  those pins: a rotated epoch or key is unreconciled state loss, not a configuration fix.
 - `retry-stream` acts on exactly one stream (no bulk mode) and refuses a stream whose last error is
-  `ai_state_mismatch` or `epoch_changed`.
+  `ai_state_mismatch` or one of the epoch codes.
 
 | Situation | Typical codes | Recovery |
 | --- | --- | --- |
-| Model incompatible after a configuration mistake | `model_mismatch`, `epoch_mismatch`, `mock_service`, `response_*` | Fix the pins or the AI configuration; recreate the affected services (this also empties their probe caches); `probe` until `compatible`; `clear-model-block --expect-reason <reason>`. Events wait as they are; the next tick delivers the backlog in order. Workers cache probe results for `MASTERY_CAPABILITIES_CACHE_SECONDS` (30 s): if a worker was not recreated and the old reason returns, wait that long and clear again. |
+| Model incompatible after a configuration mistake | `model_mismatch`, `protocol_mismatch`, `mock_service`, `response_*` other than `response_state_epoch_mismatch` | Fix the pins or the AI configuration; recreate the affected services (this also empties their probe caches); `probe` until `compatible`; `clear-model-block --expect-reason <reason>`. Events wait as they are; the next tick delivers the backlog in order. Workers cache probe results for `MASTERY_CAPABILITIES_CACHE_SECONDS` (30 s): if a worker was not recreated and the old reason returns, wait that long and clear again. |
 | One stream blocked | `upstream_*`, `protocol_*`, `claim_limit_exhausted` | Fix the cause; `retry-stream` for that student and course. The same batch is resent. |
-| AI learner state lost | `ai_state_mismatch` | Not an operator command. Development/demo: discard the disposable stack (database and `ai_mastery_state` volume), choose a new epoch, seed again. Elsewhere the model stays blocked (predictions hidden; the baseline and `rule_based/1` keep working) until the reconciliation procedure above exists (M10). |
+| AI learner state lost, or a state epoch changed | `ai_state_mismatch`, `epoch_mismatch`, `response_state_epoch_mismatch`, `epoch_changed` | Not an operator command. Development/demo: discard the disposable stack (database and `ai_mastery_state` volume), choose a new epoch, seed again. Elsewhere the model stays blocked (predictions hidden; the baseline and `rule_based/1` keep working) until the reconciliation procedure above exists (M10). |
 
 ## Activation prerequisites
 

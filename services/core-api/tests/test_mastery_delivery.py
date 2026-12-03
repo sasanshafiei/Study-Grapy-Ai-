@@ -712,11 +712,16 @@ def pinned_process(monkeypatch, *, token=True):
         monkeypatch.delenv("AI_SERVICE_TOKEN", raising=False)
 
 
-def test_operator_cli_refuses_before_touching_the_database(capsys):
+def test_operator_cli_refuses_before_touching_the_database(monkeypatch, capsys):
     # No DATABASE_URL: these must be refused before any connection is attempted.
     base = ["clear-model-block", "--database", "x", "--actor-email", "a@example.test", "--reason", "pins_fixed"]
-    assert admin.main([*base, "--expect-reason", "ai_state_mismatch"], {}) == 1
-    assert "reconciliation" in capsys.readouterr().err
+    for lost in ("ai_state_mismatch", "epoch_mismatch", "response_state_epoch_mismatch", "epoch_changed"):
+        assert admin.main([*base, "--expect-reason", lost], {}) == 1
+        assert "reconciliation" in capsys.readouterr().err
+    for name in PINS:
+        monkeypatch.delenv(name.upper(), raising=False)
+    assert admin.main([*base, "--expect-reason", "model_mismatch"], {}) == 1
+    assert "pins in this process are incomplete" in capsys.readouterr().err
     assert admin.main([*base, "--expect-reason", "Model Mismatch"], {}) == 1
     assert "short lower-case code" in capsys.readouterr().err
     assert admin.main(["status", "--database", "x"], {}) == 1
@@ -768,7 +773,8 @@ def test_operator_cli_status_and_probe_change_nothing(setup, fake, cli_environ, 
     assert snapshot() == before and fake.requests == []
 
 
-def test_operator_cli_clears_only_the_expected_model_block(setup, fake, cli_environ, capsys):
+def test_operator_cli_clears_only_the_expected_model_block(setup, fake, cli_environ, capsys, monkeypatch):
+    pinned_process(monkeypatch)
     e = setup["engine"]
     attempts(setup, 0, 1)
     fake.model = {"name": "ai2-bkt", "version": "2.0.0"}
@@ -779,8 +785,9 @@ def test_operator_cli_clears_only_the_expected_model_block(setup, fake, cli_envi
     actor = email_of(e, setup["world"].user("admin").id)
     clear = ("clear-model-block", "--reason", "pins_fixed")
 
-    code, _, err = cli(cli_environ, *clear, "--actor-email", actor, "--expect-reason", "epoch_mismatch", capsys=capsys)
-    assert code == 1 and "not blocked for epoch_mismatch" in err and model_state(e) == blocked
+    code, _, err = cli(cli_environ, *clear, "--actor-email", actor, "--expect-reason", "protocol_mismatch",
+                       capsys=capsys)  # fmt: skip
+    assert code == 1 and "not blocked for protocol_mismatch" in err and model_state(e) == blocked
     for not_admin in (email_of(e, setup["professor"].id), "nobody@example.test"):
         code, _, err = cli(cli_environ, *clear, "--actor-email", not_admin, "--expect-reason", "model_mismatch",
                            capsys=capsys)  # fmt: skip
@@ -795,7 +802,8 @@ def test_operator_cli_clears_only_the_expected_model_block(setup, fake, cli_envi
     assert deliver(setup, ctx) == "completed"
 
 
-def test_operator_cli_never_clears_or_retries_after_lost_ai_state(setup, fake, cli_environ, capsys):
+def test_operator_cli_never_clears_or_retries_after_lost_ai_state(setup, fake, cli_environ, capsys, monkeypatch):
+    pinned_process(monkeypatch)
     e = setup["engine"]
     attempts(setup, 0, 2)
     ctx = make_ctx(e, fake)
@@ -818,6 +826,56 @@ def test_operator_cli_never_clears_or_retries_after_lost_ai_state(setup, fake, c
     assert (st.state, st.last_error_code, st.operator_retry_count) == ("blocked", "ai_state_mismatch", 0)
     assert model_state(e) == blocked and rows(e, "SELECT * FROM mastery_outbox ORDER BY event_id") == before
     assert rows(e, "SELECT through_seq FROM mastery_scores WHERE user_id = :u", u=setup["student"])[0].through_seq == 2
+
+
+def test_operator_cli_never_clears_after_an_ai_epoch_change(setup, fake, cli_environ, capsys, monkeypatch):
+    e = setup["engine"]
+    attempts(setup, 0, 2)
+    ctx = make_ctx(e, fake)
+    assert deliver(setup, ctx) == "completed"
+    attempts(setup, 0, 1)
+    fake.epoch = str(uuid.uuid4())  # the AI service now serves another epoch: its state for ours is not confirmed
+    assert deliver(setup, ctx) == "probe_incompatible"
+    blocked, scores = model_state(e), rows(e, "SELECT * FROM mastery_scores ORDER BY topic_id")
+    assert blocked.reason == "epoch_mismatch"
+    actor = email_of(e, setup["world"].user("admin").id)
+    pinned_process(monkeypatch)
+    for ce_epoch in (None, fake.epoch):  # as pinned, then "aligned" to the AI service's new epoch
+        if ce_epoch:
+            monkeypatch.setenv("MASTERY_STATE_EPOCH", ce_epoch)
+        code, _, err = cli(cli_environ, "clear-model-block", "--actor-email", actor, "--expect-reason",
+                           "epoch_mismatch", "--reason", "epoch_reviewed", capsys=capsys)  # fmt: skip
+        assert code == 1 and "reconciliation" in err
+    assert model_state(e) == blocked and rows(e, "SELECT * FROM mastery_scores ORDER BY topic_id") == scores
+    assert deliver(setup, ctx) == "model_blocked"
+
+
+def test_operator_cli_never_clears_over_a_rotated_epoch_or_key(setup, fake, cli_environ, capsys, monkeypatch):
+    e = setup["engine"]
+    attempts(setup, 0, 2)
+    assert deliver(setup, make_ctx(e, fake)) == "completed"  # scores stored under the pinned epoch and key
+    attempts(setup, 0, 1)
+    fake.model = {"name": "ai2-bkt", "version": "2.0.0"}
+    ctx = make_ctx(e, fake)
+    assert deliver(setup, ctx) == "probe_incompatible"
+    blocked = model_state(e)
+    assert blocked.reason == "model_mismatch"
+    actor = email_of(e, setup["world"].user("admin").id)
+
+    def clear():
+        return cli(cli_environ, "clear-model-block", "--actor-email", actor, "--expect-reason", "model_mismatch",
+                   "--reason", "pins_reviewed", capsys=capsys)  # fmt: skip
+
+    for name, rotated in (("MASTERY_STATE_EPOCH", str(uuid.uuid4())), ("MASTERY_PSEUDONYM_KEY", "r" * 48)):
+        pinned_process(monkeypatch)
+        monkeypatch.setenv(name, rotated)  # CE's own pin changed without reconciliation
+        code, _, err = clear()
+        assert code == 1 and "another state epoch or pseudonym key" in err and model_state(e) == blocked
+    pinned_process(monkeypatch)
+    code, out, _ = clear()
+    assert code == 0 and "cleared" in out
+    fake.model = {"name": "ai2-bkt", "version": "1.4.0"}  # the AI configuration was fixed
+    assert deliver(setup, ctx) == "completed"
 
 
 def test_operator_cli_retries_exactly_one_stream(setup, fake, cli_environ, capsys):

@@ -8,7 +8,10 @@ transition needs the reconciliation procedure in docs/ai-mastery-integration.md.
 
 clear_model_block() returns mastery_model_state from 'incompatible' to 'unknown', so the
 next capability probe decides again. It does not reset any learner state: after an
-ai_state_mismatch the remote state must be reconciled first (same document).
+ai_state_mismatch or a state epoch mismatch the remote state must be reconciled first (same
+document). Given the process's pins it also refuses while CE's stored mastery state (scores,
+open batches, the last compatible probe) was built under another state epoch or pseudonym key:
+clearing must never let delivery resume over an unreconciled rotation.
 
 Both write a log line with the actor and fixed codes only.
 
@@ -26,7 +29,10 @@ migration safety rules, --database must repeat its name, the schema revision thi
 requires). The actor must be an active admin (checked in the same transaction as the change).
 `status` and `probe` change nothing: `probe` never records its result, because an incompatible
 result would block the model. The commands refuse what cannot help: clearing or retrying after
-lost AI state (ai_state_mismatch) or a batch of another epoch (epoch_changed). Output and logs
+lost AI state (ai_state_mismatch), an AI service that reports another state epoch
+(epoch_mismatch, response_state_epoch_mismatch) or a batch of another epoch (epoch_changed).
+`clear-model-block` needs the complete pins in the process (as worker-mastery has them) and
+refuses while they differ from the epoch or key CE's stored state was built with. Output and logs
 carry fixed codes and counts only: no key, token, e-mail, user or course id, or pseudonym.
 """
 
@@ -49,7 +55,7 @@ from ..database_compatibility import IncompatibleDatabase, check_database_compat
 from ..ingestion.admin import AdminError, guarded_session_factory
 from ..migration_safety import UnsafeMigrationTarget
 from .client import AiMasteryClient
-from .pins import pins_of
+from .pins import Pins, pins_of
 
 log = logging.getLogger(__name__)
 
@@ -59,7 +65,20 @@ NOT_RECOVERABLE = {
     "ai_state_mismatch": "the AI service lost learner state; follow the reconciliation procedure "
     "(development/demo: rebuild the disposable stack with a new epoch)",
     "epoch_changed": "the batch was built for another state epoch; follow the reconciliation procedure",
+    "epoch_mismatch": "the AI service reports another state epoch than CE's pin: its learner state for the pinned "
+    "epoch is not confirmed; follow the reconciliation procedure (development/demo: rebuild the disposable stack "
+    "with a new epoch)",
+    "response_state_epoch_mismatch": "the AI service answered for another state epoch: follow the reconciliation "
+    "procedure (development/demo: rebuild the disposable stack with a new epoch)",
 }
+
+# CE state built under another epoch or pseudonym key than the given pins: delivered scores, an open batch,
+# or the identity the last compatible probe recorded. NULLs (no model output yet) never conflict.
+_STORED_UNDER_OTHER_PINS = text(
+    "SELECT EXISTS (SELECT 1 FROM mastery_model_state WHERE id = 1 AND (state_epoch <> :e OR pseudonym_key_id <> :k)) "
+    "OR EXISTS (SELECT 1 FROM mastery_scores WHERE model_epoch <> :e OR pseudonym_key_id <> :k) "
+    "OR EXISTS (SELECT 1 FROM mastery_streams WHERE batch_epoch <> :e)"
+)
 
 
 def _actor_is_admin(session: Session, actor_id: uuid.UUID) -> bool:
@@ -120,10 +139,12 @@ def retry_stream(
 
 
 def clear_model_block(
-    session_factory: sessionmaker[Session], actor_id: uuid.UUID, reason: str, *, expected_reason: str | None = None
+    session_factory: sessionmaker[Session], actor_id: uuid.UUID, reason: str, *, expected_reason: str | None = None,
+    pins: Pins | None = None,
 ) -> str:
     """Returns "cleared", "not_blocked" or "not_allowed"; with `expected_reason` (compare-and-set: the
-    block is cleared only if it is still for that reason) also "reason_mismatch"."""
+    block is cleared only if it is still for that reason) also "reason_mismatch"; with `pins` also
+    "pin_conflict" (CE's stored state was built under another epoch or key: nothing changed)."""
     if not REASON.match(reason) or (expected_reason is not None and not REASON.match(expected_reason)):
         raise ValueError("reason must be a short lower-case code")
     only_if = "" if expected_reason is None else " AND reason = :expected"
@@ -131,6 +152,13 @@ def clear_model_block(
         if not _actor_is_admin(session, actor_id):
             session.rollback()
             return "not_allowed"
+        # The model row lock keeps delivery from completing (it reads the row FOR SHARE) while this checks.
+        session.execute(text("SELECT 1 FROM mastery_model_state WHERE id = 1 FOR UPDATE"))
+        if pins is not None and session.execute(
+            _STORED_UNDER_OTHER_PINS, {"e": pins.state_epoch, "k": pins.key_id}
+        ).scalar_one():
+            session.rollback()
+            return "pin_conflict"
         changed = session.execute(
             text(
                 "UPDATE mastery_model_state SET status = 'unknown', reason = NULL, protocol = NULL, service = NULL, "
@@ -254,10 +282,16 @@ def cmd_clear_model_block(args, environ: Mapping[str, str]) -> int:
     expected, reason = _code("--expect-reason", args.expect_reason), _code("--reason", args.reason)
     if expected in NOT_RECOVERABLE:
         raise AdminError(f"refused: {expected}: {NOT_RECOVERABLE[expected]}; nothing was changed")
+    pins = pins_of(_settings())
+    if pins is None:
+        raise AdminError("the mastery pins in this process are incomplete: set all five MASTERY_* pins as "
+                         "worker-mastery has them; nothing was changed")  # fmt: skip
     factory, engine, target = _guarded(args.database, environ)
     try:
         actor = _actor_id(factory, args.actor_email)
-        outcome = "not_allowed" if actor is None else clear_model_block(factory, actor, reason, expected_reason=expected)
+        outcome = "not_allowed" if actor is None else clear_model_block(
+            factory, actor, reason, expected_reason=expected, pins=pins
+        )  # fmt: skip
     finally:
         engine.dispose()
     messages = {
@@ -267,6 +301,9 @@ def cmd_clear_model_block(args, environ: Mapping[str, str]) -> int:
         "not_blocked": "not blocked: nothing to clear",
         "reason_mismatch": f"refused: the model is not blocked for {expected} (run status); nothing was changed",
         "not_allowed": "refused: --actor-email must name an active admin; nothing was changed",
+        "pin_conflict": "refused: CE's stored mastery state was built under another state epoch or pseudonym key "
+        "than this process's pins (an unreconciled rotation); follow the reconciliation procedure; nothing was "
+        "changed",
     }
     print(f"{target}: {messages[outcome]}", file=sys.stdout if outcome in ("cleared", "not_blocked") else sys.stderr)
     return 0 if outcome in ("cleared", "not_blocked") else 1
