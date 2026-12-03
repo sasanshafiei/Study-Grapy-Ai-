@@ -12,6 +12,7 @@ from pathlib import Path
 MAPS = Path(__file__).resolve().parents[1] / "app" / "topics" / "maps"
 IMPORT_FILE = MAPS / "general-chemistry.v0.json"
 UNITS_FILE = MAPS / "general-chemistry.v0.units.json"
+QUERIES_FILE = MAPS / "general-chemistry.v0.queries.json"
 HARVEST_MAX_QUERIES_PER_COURSE = 20
 MAX_QUERY_WORDS = 8
 
@@ -63,3 +64,15 @@ def test_units_cover_the_import_file_exactly_once_in_order():
     assert units["import_file"] == IMPORT_FILE.name
     grouped = [topic for unit in units["units"] for topic in unit["topics"]]
     assert grouped == names()
+
+
+def derive_query(name):
+    """core-api's app/harvest/queries.derive_query."""
+    value = "".join(" " if unicodedata.category(ch).startswith("C") else ch for ch in unicodedata.normalize("NFC", name))
+    return re.sub(r"\s+", " ", value).strip()[:120].strip()
+
+
+def test_harvest_queries_are_exactly_the_approvable_text_of_every_topic():
+    queries = strict_load(QUERIES_FILE)["queries"]
+    assert [q["topic"] for q in queries] == names()  # one per topic, same order
+    assert all(set(q) == {"topic", "query"} and q["query"] == derive_query(q["topic"]) for q in queries)
