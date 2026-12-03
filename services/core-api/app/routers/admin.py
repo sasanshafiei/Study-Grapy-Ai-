@@ -6,6 +6,7 @@ GET  /api/v1/admin/jobs?kind=&status=&limit=&cursor=             parse/index job
 PUT  /api/v1/admin/sources/{source_id}/enabled                   {"enabled": bool}: switch a provider source
 POST /api/v1/admin/harvest-runs                                  {"course_id", "source_id"}: queue a manual run
 POST /api/v1/admin/jobs/{job_id}/retry                           (no body): retry a failed parse/index job
+PUT  /api/v1/admin/users/{user_id}/password                      {"password": str}: replace a user's password
 
 Order of checks: authentication (CE-3 dependency), the caller's active admin row, the query
 string, then one read-only snapshot that checks the admin row again. Every response, errors
@@ -15,7 +16,9 @@ An unexpected exception is logged as class + SQLSTATE only and answered with the
 Mutations: authentication, the admin row (read-only), an empty query string, the path id, the strict JSON
 body, then one transaction (app/admin/mutations.py) that locks and re-checks the admin row, applies the
 existing operator transition and writes its audit event before committing. A lock or statement timeout
-is answered 503 admin_busy (Retry-After); nothing was committed.
+is answered 503 admin_busy (Retry-After); nothing was committed. A password replacement follows the same
+checks but is logged (actor and target ids only) instead of written to admin_audit_events, whose fixed
+action set needs a migration to widen.
 """
 
 from __future__ import annotations
@@ -23,7 +26,7 @@ from __future__ import annotations
 import logging
 from typing import Any
 
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Depends, Request, Response
 from fastapi.responses import JSONResponse
 from starlette.concurrency import run_in_threadpool
 from starlette.exceptions import HTTPException as StarletteHTTPException
@@ -33,6 +36,7 @@ from ..auth import CurrentUser, get_current_user
 from ..errors import ApiError
 from ..exams.http import DEFAULT_LIMIT, MAX_LIMIT, NoStoreRoute, choice, parse_limit, query_params
 from ..json_body import invalid_body, read_json_object, require_keys
+from ..passwords import hash_password, password_problem
 from ..quiz.diagnostics import describe, internal_error, sqlstate_of
 from ..quiz.protocol import canonical_uuid
 from ..schemas.admin import (
@@ -158,6 +162,7 @@ async def admin_jobs(request: Request, user: CurrentUser = Depends(get_current_u
 # --- mutations (WP-9) ---------------------------------------------------------------------------------------
 
 MAX_BODY_BYTES = 1024
+MAX_PASSWORD_BODY_BYTES = 8192
 BOOLEAN = {"type": "boolean"}
 BODY_TIMEOUT_SECONDS = 10.0
 _BUSY_SQLSTATES = frozenset({"55P03", "57014", "40P01", "40001"})  # lock/statement timeout, deadlock, serialization
@@ -280,3 +285,37 @@ async def admin_retry_job(job_id: ResourceId, request: Request, user: CurrentUse
         return _respond(result, AdminJobRetry, 201)
 
     return await _guarded_mutation(run, "admin.retry_job")
+
+
+@router.put(
+    "/users/{user_id}/password",
+    status_code=204,
+    responses={**_MUTATION_ERRORS, 404: {"model": ErrorBody, "description": "No such user."}},
+    openapi_extra=json_body(exact(password=STRING)),
+    summary="Replace a user's password (admin); the role and status are unchanged",
+    response_model=None,
+)
+async def admin_set_user_password(user_id: ResourceId, request: Request, user: CurrentUser = Depends(get_current_user)):
+    async def run():
+        state = request.app.state
+        await run_in_threadpool(observability.authorize, state.session_factory, user)
+        query_params(request, frozenset())
+        parsed = canonical_uuid(user_id)
+        if parsed is None:
+            raise mutations.user_not_found()
+        body = await read_json_object(
+            request, max_bytes=MAX_PASSWORD_BODY_BYTES, timeout=BODY_TIMEOUT_SECONDS
+        )
+        require_keys(body, frozenset({"password"}))
+        password = body["password"]
+        if not isinstance(password, str):
+            raise ApiError(422, "invalid_fields", "password must be a string.")
+        problem = password_problem(password)
+        if problem is not None:
+            raise ApiError(422, "invalid_fields", problem)
+        # Hash in a worker thread, then hold the row lock only for the update.
+        hashed = await run_in_threadpool(hash_password, password)
+        await run_in_threadpool(mutations.set_user_password, state.session_factory, user, parsed, hashed)
+        return Response(status_code=204, headers=dict(NO_STORE))
+
+    return await _guarded_mutation(run, "admin.set_user_password")

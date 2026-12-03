@@ -30,6 +30,9 @@ DEFAULT_P = 1
 SALT_BYTES = 16
 DIGEST_BYTES = 32
 MAX_PASSWORD_BYTES = 1024
+# Policy for a password being created or replaced. Sign-in accepts anything
+# non-empty so that an existing short password keeps working.
+MIN_PASSWORD_CHARS = 8
 
 # Bounds accepted from a stored value, so a damaged or hostile row cannot make
 # verification allocate an unbounded amount of memory. scrypt also requires n
@@ -42,13 +45,31 @@ MAX_MEMORY_BYTES = 80 * 1024 * 1024
 _UNUSABLE_PREFIX = "!"
 
 
+def password_problem(value: object) -> str | None:
+    """A user-facing reason a new password is unacceptable, or None when it is fine."""
+    if not isinstance(value, str):
+        return "password must be a string."
+    if len(value) < MIN_PASSWORD_CHARS:
+        return f"Use at least {MIN_PASSWORD_CHARS} characters."
+    try:
+        encoded = value.encode("utf-8")
+    except UnicodeEncodeError:
+        return "The password contains characters that cannot be used."
+    if len(encoded) > MAX_PASSWORD_BYTES:
+        return "The password is too long."
+    return None
+
+
 def hash_password(
     password: str, *, n: int = DEFAULT_N, r: int = DEFAULT_R, p: int = DEFAULT_P
 ) -> str:
     """Hash a password with a fresh random salt. Raises ValueError for an unusable input."""
     if not password:
         raise ValueError("password must not be empty")
-    encoded = password.encode("utf-8")
+    try:
+        encoded = password.encode("utf-8")
+    except UnicodeEncodeError:
+        raise ValueError("password contains characters that cannot be used") from None
     if len(encoded) > MAX_PASSWORD_BYTES:
         raise ValueError("password is too long")
     salt = secrets.token_bytes(SALT_BYTES)
@@ -78,7 +99,10 @@ def verify_password(password: str, stored: str) -> bool:
         return False
     if len(salt) < 8 or not expected:
         return False
-    encoded = password.encode("utf-8")
+    try:
+        encoded = password.encode("utf-8")
+    except UnicodeEncodeError:
+        return False
     if len(encoded) > MAX_PASSWORD_BYTES:
         return False
     try:

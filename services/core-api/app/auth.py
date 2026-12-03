@@ -44,7 +44,10 @@ from .config import Settings
 from .errors import ApiError
 from .models import User
 
-_bearer = HTTPBearer(auto_error=False, description="Access token issued by POST /api/v1/auth/login.")
+_bearer = HTTPBearer(
+    auto_error=False,
+    description="Access token issued by POST /api/v1/auth/login or /api/v1/auth/register.",
+)
 
 JWT_ALGORITHM = "HS256"
 ACCESS_TOKEN_TYPE = "access"

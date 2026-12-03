@@ -73,8 +73,8 @@ def create_app(
 
     app = FastAPI(
         title="StudyGraph Core API", version="0.1.0", lifespan=lifespan,
-        description="CE-1 public HTTP API. Protected routes require a bearer token issued by POST /api/v1/auth/login; "
-                    "sign-in and refresh are the only unauthenticated /api routes. Exam routes require the active owning professor and EXAMS_ENABLED; "
+        description="CE-1 public HTTP API. Protected routes require a bearer token issued by POST /api/v1/auth/login or /api/v1/auth/register; "
+                    "sign-in, registration and refresh are the only unauthenticated /api routes. Exam routes require the active owning professor and EXAMS_ENABLED; "
                     "file downloads additionally require EXAM_EXPORT_ENABLED. Both print variants are professor-only. "
                     "All exam responses carry Cache-Control: no-store.",
     )

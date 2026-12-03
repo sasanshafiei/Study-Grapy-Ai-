@@ -1,9 +1,10 @@
-"""Public sign-in shapes (snake_case of the web client's Session and User).
+"""Public account and session shapes (snake_case of the web client's Session and User).
 
 `apps/web/src/lib/api/live.ts` posts `{email, password}` to `/auth/login` and
-reads `access_token` and `user`; the extra token fields are ignored there. The
-`users` table has no `last_active_at` column, so that key is always null (the
-web type allows it).
+reads `access_token` and `user`; the extra token fields are ignored there.
+`/auth/register` returns the same shape, and `/auth/password` takes the current
+and new password. The `users` table has no `last_active_at` column, so that key
+is always null (the web type allows it).
 """
 
 from __future__ import annotations
@@ -36,10 +37,25 @@ class LoginBody(BaseModel):
     password: str
 
 
+class RegisterBody(BaseModel):
+    """Documentation only, as LoginBody. The new account is always an active student."""
+
+    email: str
+    password: str
+    display_name: str
+
+
 class RefreshBody(BaseModel):
     """Documentation only, as LoginBody."""
 
     refresh_token: str
+
+
+class PasswordChangeBody(BaseModel):
+    """Documentation only, as LoginBody."""
+
+    current_password: str
+    new_password: str
 
 
 class TokenPair(BaseModel):
