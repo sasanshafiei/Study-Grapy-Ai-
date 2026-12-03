@@ -1,0 +1,16 @@
+{
+  "map": "general-chemistry",
+  "version": "v0",
+  "source": "Capstone 1 report, Appendix D, Table 8 (General Chemistry MVP excerpt)",
+  "import_file": "general-chemistry.v0.json",
+  "units": [
+    {"unit": "Matter and Measurement", "topics": ["Units and significant figures", "Classification of matter"]},
+    {"unit": "Atomic Structure", "topics": ["Atomic theory", "Periodic trends"]},
+    {"unit": "Chemical Bonding", "topics": ["Ionic and covalent bonds", "Molecular geometry"]},
+    {"unit": "Stoichiometry", "topics": ["Mole concept", "Balancing equations", "Limiting reactant"]},
+    {"unit": "Solutions", "topics": ["Molarity and dilution", "Concentration units"]},
+    {"unit": "Thermochemistry", "topics": ["Enthalpy", "Calorimetry"]},
+    {"unit": "Equilibrium", "topics": ["Equilibrium constants", "Le Chatelier's principle"]},
+    {"unit": "Acids and Bases", "topics": ["pH and pOH", "Titration"]}
+  ]
+}
