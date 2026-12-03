@@ -19,6 +19,9 @@ BOUNDS = [(0.01, 0.99), (0.005, 0.6)] + [(0.01, 0.3)] * 3 + [(0.01, 0.3)] * 3
 WIDE_BOUNDS = [(0.01, 0.99), (0.005, 0.6)] + [(0.01, 0.45)] * 3 + [(0.01, 0.45)] * 3
 START = np.array([0.4, 0.1, 0.25, 0.2, 0.15, 0.1, 0.1, 0.1])
 EPS = 1e-9
+# Same bounds on P(L) as services/ai-service/app/mastery/model.py (P_MIN, P_MAX): without them a
+# long run of correct answers rounds P(L) to exactly 1.0 and later wrong answers cannot lower it.
+P_MIN, P_MAX = 1e-4, 1.0 - 1e-4
 
 
 def unpack(theta: np.ndarray) -> tuple[float, float, np.ndarray, np.ndarray]:
@@ -30,7 +33,7 @@ def forward(theta: np.ndarray, arrays: dict) -> np.ndarray:
     p_init, transit, guess, slip = unpack(theta)
     correct, diff, mask = arrays["correct"], arrays["difficulty"], arrays["mask"]
     n, length = correct.shape
-    learned = np.full(n, p_init)
+    learned = np.full(n, np.clip(p_init, P_MIN, P_MAX))
     out = np.zeros((n, length))
     for t in range(length):
         live = mask[:, t]
@@ -42,8 +45,8 @@ def forward(theta: np.ndarray, arrays: dict) -> np.ndarray:
         c = correct[:, t] == 1
         hit = np.where(c, learned * (1 - s), learned * s)
         miss = np.where(c, (1 - learned) * g, (1 - learned) * (1 - g))
-        posterior = hit / (hit + miss + EPS)
-        updated = posterior + (1 - posterior) * transit
+        posterior = hit / (hit + miss)  # > 0: P(L) is bounded and guess, slip >= 0.01
+        updated = np.clip(posterior + (1 - posterior) * transit, P_MIN, P_MAX)
         learned = np.where(live, updated, learned)
     return out
 

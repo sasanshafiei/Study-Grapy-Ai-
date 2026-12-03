@@ -1,22 +1,22 @@
 {
   "model": {
     "name": "studygraph-bkt",
-    "version": "1.0.0-assist09"
+    "version": "1.0.1-assist09"
   },
   "source": "ASSISTments skill builder: skill_builder_data_corrected_collapsed.csv",
-  "p_init": 0.750593,
-  "p_transit": 0.092727,
+  "p_init": 0.752552,
+  "p_transit": 0.095067,
   "emissions": {
     "easy": {
       "guess": 0.3,
-      "slip": 0.051082
+      "slip": 0.050859
     },
     "medium": {
-      "guess": 0.260529,
-      "slip": 0.193874
+      "guess": 0.249122,
+      "slip": 0.192845
     },
     "hard": {
-      "guess": 0.09115,
+      "guess": 0.084009,
       "slip": 0.3
     }
   },

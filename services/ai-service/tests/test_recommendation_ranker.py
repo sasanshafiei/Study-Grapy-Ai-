@@ -32,7 +32,7 @@ def recent(eid, topic, window, correct):
 
 def prediction(eid, topic, mastery):
     return {"evidence_id": eid, "kind": "prediction", "topic_id": topic, "mastery": mastery,
-            "model_version": "1.0.0-assist09", "through_seq": 7}  # fmt: skip
+            "model_version": "1.0.1-assist09", "through_seq": 7}  # fmt: skip
 
 
 def request(evidence, cands, max_items=6):
@@ -114,6 +114,14 @@ def test_cold_start_is_limited_to_three_items():
 def test_two_items_per_topic_when_several_topics_are_weak():
     req = request([recent(f"e{i}", T[i], 10, i) for i in range(4)], candidates(T[:4]))
     assert topics_of(req, respond(req)) == [T[0], T[0], T[1], T[1], T[2], T[2]]
+
+
+def test_evaluation_per_topic_override():
+    req = request([recent(f"e{i}", T[i], 10, i) for i in range(4)], candidates(T[:4]))
+    three = ranker.build_response(req, PARAMS, per_topic=3)
+    protocol.check_response(req, three, ranker.MODEL_NAME, ranker.MODEL_VERSION)
+    assert topics_of(req, three) == [T[0]] * 3 + [T[1]] * 3
+    assert ranker.build_response(req, PARAMS, per_topic=None) == respond(req)  # the service's default
 
 
 def test_max_items_is_respected():
