@@ -116,6 +116,14 @@ def test_two_items_per_topic_when_several_topics_are_weak():
     assert topics_of(req, respond(req)) == [T[0], T[0], T[1], T[1], T[2], T[2]]
 
 
+def test_evaluation_per_topic_override():
+    req = request([recent(f"e{i}", T[i], 10, i) for i in range(4)], candidates(T[:4]))
+    three = ranker.build_response(req, PARAMS, per_topic=3)
+    protocol.check_response(req, three, ranker.MODEL_NAME, ranker.MODEL_VERSION)
+    assert topics_of(req, three) == [T[0]] * 3 + [T[1]] * 3
+    assert ranker.build_response(req, PARAMS, per_topic=None) == respond(req)  # the service's default
+
+
 def test_max_items_is_respected():
     req = request([recent("e1", T[0], 10, 0)], candidates(T), max_items=2)
     assert len(respond(req)["items"]) == 2

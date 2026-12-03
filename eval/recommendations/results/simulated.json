@@ -1,172 +1,542 @@
 {
   "seed": 2026,
   "learners_per_scenario": 2000,
-  "target": "weak topic in the top 3",
+  "target": "weak topic among the first 3 distinct topics (hit_at_3)",
   "ranker": "studygraph-rank 0.1.0",
-  "mastery_params": "1.0.0-assist09",
-  "scenarios": {
-    "sparse (2-5 answers per topic)": {
-      "rule_based/1 (core-api today)": {
-        "learners": 2000,
-        "hit_at_3": 0.5215,
-        "hit_at_3_ci95": [
-          0.4996,
-          0.5433
-        ],
-        "hit_at_1": 0.514,
-        "empty": 0.01,
-        "strong_topic_share_of_top3": 0.0699,
-        "observably_weak_share": 0.6085,
-        "hit_at_3_when_observably_weak": 0.857
+  "mastery_params": "1.0.1-assist09",
+  "settings": {
+    "equal limit: 2 items per weak topic": {
+      "sparse (2-5 answers per topic)": {
+        "rule_based/1 (core-api today)": {
+          "learners": 2000,
+          "hit_at_3": 0.6085,
+          "hit_at_3_ci95": [
+            0.5869,
+            0.6297
+          ],
+          "hit_at_1": 0.514,
+          "empty": 0.01,
+          "strong_topic_share_of_top3": 0.0606,
+          "item_hit_at_3": 0.5965,
+          "observably_weak_share": 0.6085,
+          "hit_at_3_when_observably_weak": 1.0
+        },
+        "ranker, recent answers only": {
+          "learners": 2000,
+          "hit_at_3": 0.8295,
+          "hit_at_3_ci95": [
+            0.8124,
+            0.8453
+          ],
+          "hit_at_1": 0.6495,
+          "empty": 0.0,
+          "strong_topic_share_of_top3": 0.1078,
+          "item_hit_at_3": 0.7925,
+          "observably_weak_share": 0.6085,
+          "hit_at_3_when_observably_weak": 0.9984
+        },
+        "ranker, recent answers + mastery": {
+          "learners": 2000,
+          "hit_at_3": 0.8315,
+          "hit_at_3_ci95": [
+            0.8145,
+            0.8473
+          ],
+          "hit_at_1": 0.646,
+          "empty": 0.0,
+          "strong_topic_share_of_top3": 0.1106,
+          "item_hit_at_3": 0.7925,
+          "observably_weak_share": 0.6085,
+          "hit_at_3_when_observably_weak": 0.9975
+        }
       },
-      "ranker, recent answers only": {
-        "learners": 2000,
-        "hit_at_3": 0.7925,
-        "hit_at_3_ci95": [
-          0.7742,
-          0.8097
-        ],
-        "hit_at_1": 0.6495,
-        "empty": 0.0,
-        "strong_topic_share_of_top3": 0.1145,
-        "observably_weak_share": 0.6085,
-        "hit_at_3_when_observably_weak": 0.9704
+      "typical (4-12 answers)": {
+        "rule_based/1 (core-api today)": {
+          "learners": 2000,
+          "hit_at_3": 0.8965,
+          "hit_at_3_ci95": [
+            0.8824,
+            0.9091
+          ],
+          "hit_at_1": 0.7995,
+          "empty": 0.0015,
+          "strong_topic_share_of_top3": 0.0499,
+          "item_hit_at_3": 0.8855,
+          "observably_weak_share": 0.8995,
+          "hit_at_3_when_observably_weak": 0.9967
+        },
+        "ranker, recent answers only": {
+          "learners": 2000,
+          "hit_at_3": 0.8965,
+          "hit_at_3_ci95": [
+            0.8824,
+            0.9091
+          ],
+          "hit_at_1": 0.8025,
+          "empty": 0.0,
+          "strong_topic_share_of_top3": 0.0467,
+          "item_hit_at_3": 0.8855,
+          "observably_weak_share": 0.8995,
+          "hit_at_3_when_observably_weak": 0.9967
+        },
+        "ranker, recent answers + mastery": {
+          "learners": 2000,
+          "hit_at_3": 0.9005,
+          "hit_at_3_ci95": [
+            0.8866,
+            0.9129
+          ],
+          "hit_at_1": 0.792,
+          "empty": 0.0,
+          "strong_topic_share_of_top3": 0.049,
+          "item_hit_at_3": 0.888,
+          "observably_weak_share": 0.8995,
+          "hit_at_3_when_observably_weak": 0.9972
+        }
       },
-      "ranker, recent answers + mastery": {
-        "learners": 2000,
-        "hit_at_3": 0.7925,
-        "hit_at_3_ci95": [
-          0.7742,
-          0.8097
-        ],
-        "hit_at_1": 0.646,
-        "empty": 0.0,
-        "strong_topic_share_of_top3": 0.1158,
-        "observably_weak_share": 0.6085,
-        "hit_at_3_when_observably_weak": 0.963
+      "rich (10-30 answers)": {
+        "rule_based/1 (core-api today)": {
+          "learners": 2000,
+          "hit_at_3": 0.8985,
+          "hit_at_3_ci95": [
+            0.8845,
+            0.911
+          ],
+          "hit_at_1": 0.8425,
+          "empty": 0.0025,
+          "strong_topic_share_of_top3": 0.0196,
+          "item_hit_at_3": 0.8925,
+          "observably_weak_share": 0.899,
+          "hit_at_3_when_observably_weak": 0.9994
+        },
+        "ranker, recent answers only": {
+          "learners": 2000,
+          "hit_at_3": 0.899,
+          "hit_at_3_ci95": [
+            0.885,
+            0.9115
+          ],
+          "hit_at_1": 0.8385,
+          "empty": 0.0,
+          "strong_topic_share_of_top3": 0.0175,
+          "item_hit_at_3": 0.894,
+          "observably_weak_share": 0.899,
+          "hit_at_3_when_observably_weak": 1.0
+        },
+        "ranker, recent answers + mastery": {
+          "learners": 2000,
+          "hit_at_3": 0.9055,
+          "hit_at_3_ci95": [
+            0.8919,
+            0.9176
+          ],
+          "hit_at_1": 0.85,
+          "empty": 0.0,
+          "strong_topic_share_of_top3": 0.0178,
+          "item_hit_at_3": 0.9005,
+          "observably_weak_share": 0.899,
+          "hit_at_3_when_observably_weak": 0.9994
+        }
+      },
+      "close (weak 0.30-0.50, others 0.55-0.80)": {
+        "rule_based/1 (core-api today)": {
+          "learners": 2000,
+          "hit_at_3": 0.8045,
+          "hit_at_3_ci95": [
+            0.7865,
+            0.8213
+          ],
+          "hit_at_1": 0.5725,
+          "empty": 0.0025,
+          "strong_topic_share_of_top3": 0.0343,
+          "item_hit_at_3": 0.753,
+          "observably_weak_share": 0.8205,
+          "hit_at_3_when_observably_weak": 0.9805
+        },
+        "ranker, recent answers only": {
+          "learners": 2000,
+          "hit_at_3": 0.8055,
+          "hit_at_3_ci95": [
+            0.7876,
+            0.8223
+          ],
+          "hit_at_1": 0.5785,
+          "empty": 0.0,
+          "strong_topic_share_of_top3": 0.0331,
+          "item_hit_at_3": 0.7535,
+          "observably_weak_share": 0.8205,
+          "hit_at_3_when_observably_weak": 0.9817
+        },
+        "ranker, recent answers + mastery": {
+          "learners": 2000,
+          "hit_at_3": 0.8055,
+          "hit_at_3_ci95": [
+            0.7876,
+            0.8223
+          ],
+          "hit_at_1": 0.5765,
+          "empty": 0.0,
+          "strong_topic_share_of_top3": 0.0349,
+          "item_hit_at_3": 0.7515,
+          "observably_weak_share": 0.8205,
+          "hit_at_3_when_observably_weak": 0.9787
+        }
       }
     },
-    "typical (4-12 answers)": {
-      "rule_based/1 (core-api today)": {
-        "learners": 2000,
-        "hit_at_3": 0.806,
-        "hit_at_3_ci95": [
-          0.7881,
-          0.8227
-        ],
-        "hit_at_1": 0.7995,
-        "empty": 0.0015,
-        "strong_topic_share_of_top3": 0.0277,
-        "observably_weak_share": 0.8995,
-        "hit_at_3_when_observably_weak": 0.8961
+    "equal limit: 3 items per weak topic": {
+      "sparse (2-5 answers per topic)": {
+        "rule_based/1 (core-api today)": {
+          "learners": 2000,
+          "hit_at_3": 0.5975,
+          "hit_at_3_ci95": [
+            0.5758,
+            0.6188
+          ],
+          "hit_at_1": 0.514,
+          "empty": 0.01,
+          "strong_topic_share_of_top3": 0.059,
+          "item_hit_at_3": 0.5215,
+          "observably_weak_share": 0.6085,
+          "hit_at_3_when_observably_weak": 0.9819
+        },
+        "ranker, recent answers only": {
+          "learners": 2000,
+          "hit_at_3": 0.797,
+          "hit_at_3_ci95": [
+            0.7788,
+            0.8141
+          ],
+          "hit_at_1": 0.6495,
+          "empty": 0.0,
+          "strong_topic_share_of_top3": 0.1051,
+          "item_hit_at_3": 0.6625,
+          "observably_weak_share": 0.6085,
+          "hit_at_3_when_observably_weak": 0.9721
+        },
+        "ranker, recent answers + mastery": {
+          "learners": 2000,
+          "hit_at_3": 0.799,
+          "hit_at_3_ci95": [
+            0.7809,
+            0.816
+          ],
+          "hit_at_1": 0.646,
+          "empty": 0.0,
+          "strong_topic_share_of_top3": 0.1067,
+          "item_hit_at_3": 0.6595,
+          "observably_weak_share": 0.6085,
+          "hit_at_3_when_observably_weak": 0.968
+        }
       },
-      "ranker, recent answers only": {
-        "learners": 2000,
-        "hit_at_3": 0.8855,
-        "hit_at_3_ci95": [
-          0.8708,
-          0.8987
-        ],
-        "hit_at_1": 0.8025,
-        "empty": 0.0,
-        "strong_topic_share_of_top3": 0.0487,
-        "observably_weak_share": 0.8995,
-        "hit_at_3_when_observably_weak": 0.9844
+      "typical (4-12 answers)": {
+        "rule_based/1 (core-api today)": {
+          "learners": 2000,
+          "hit_at_3": 0.8875,
+          "hit_at_3_ci95": [
+            0.8729,
+            0.9006
+          ],
+          "hit_at_1": 0.7995,
+          "empty": 0.0015,
+          "strong_topic_share_of_top3": 0.05,
+          "item_hit_at_3": 0.806,
+          "observably_weak_share": 0.8995,
+          "hit_at_3_when_observably_weak": 0.9867
+        },
+        "ranker, recent answers only": {
+          "learners": 2000,
+          "hit_at_3": 0.8875,
+          "hit_at_3_ci95": [
+            0.8729,
+            0.9006
+          ],
+          "hit_at_1": 0.8025,
+          "empty": 0.0,
+          "strong_topic_share_of_top3": 0.0468,
+          "item_hit_at_3": 0.81,
+          "observably_weak_share": 0.8995,
+          "hit_at_3_when_observably_weak": 0.9867
+        },
+        "ranker, recent answers + mastery": {
+          "learners": 2000,
+          "hit_at_3": 0.8895,
+          "hit_at_3_ci95": [
+            0.875,
+            0.9025
+          ],
+          "hit_at_1": 0.792,
+          "empty": 0.0,
+          "strong_topic_share_of_top3": 0.049,
+          "item_hit_at_3": 0.8025,
+          "observably_weak_share": 0.8995,
+          "hit_at_3_when_observably_weak": 0.985
+        }
       },
-      "ranker, recent answers + mastery": {
-        "learners": 2000,
-        "hit_at_3": 0.888,
-        "hit_at_3_ci95": [
-          0.8734,
-          0.9011
-        ],
-        "hit_at_1": 0.792,
-        "empty": 0.0,
-        "strong_topic_share_of_top3": 0.0519,
-        "observably_weak_share": 0.8995,
-        "hit_at_3_when_observably_weak": 0.9833
+      "rich (10-30 answers)": {
+        "rule_based/1 (core-api today)": {
+          "learners": 2000,
+          "hit_at_3": 0.893,
+          "hit_at_3_ci95": [
+            0.8787,
+            0.9058
+          ],
+          "hit_at_1": 0.8425,
+          "empty": 0.0025,
+          "strong_topic_share_of_top3": 0.0195,
+          "item_hit_at_3": 0.849,
+          "observably_weak_share": 0.899,
+          "hit_at_3_when_observably_weak": 0.9933
+        },
+        "ranker, recent answers only": {
+          "learners": 2000,
+          "hit_at_3": 0.895,
+          "hit_at_3_ci95": [
+            0.8808,
+            0.9077
+          ],
+          "hit_at_1": 0.8385,
+          "empty": 0.0,
+          "strong_topic_share_of_top3": 0.0164,
+          "item_hit_at_3": 0.846,
+          "observably_weak_share": 0.899,
+          "hit_at_3_when_observably_weak": 0.9956
+        },
+        "ranker, recent answers + mastery": {
+          "learners": 2000,
+          "hit_at_3": 0.9015,
+          "hit_at_3_ci95": [
+            0.8877,
+            0.9138
+          ],
+          "hit_at_1": 0.85,
+          "empty": 0.0,
+          "strong_topic_share_of_top3": 0.0168,
+          "item_hit_at_3": 0.8565,
+          "observably_weak_share": 0.899,
+          "hit_at_3_when_observably_weak": 0.995
+        }
+      },
+      "close (weak 0.30-0.50, others 0.55-0.80)": {
+        "rule_based/1 (core-api today)": {
+          "learners": 2000,
+          "hit_at_3": 0.761,
+          "hit_at_3_ci95": [
+            0.7418,
+            0.7792
+          ],
+          "hit_at_1": 0.5725,
+          "empty": 0.0025,
+          "strong_topic_share_of_top3": 0.0309,
+          "item_hit_at_3": 0.593,
+          "observably_weak_share": 0.8205,
+          "hit_at_3_when_observably_weak": 0.9275
+        },
+        "ranker, recent answers only": {
+          "learners": 2000,
+          "hit_at_3": 0.762,
+          "hit_at_3_ci95": [
+            0.7428,
+            0.7802
+          ],
+          "hit_at_1": 0.5785,
+          "empty": 0.0,
+          "strong_topic_share_of_top3": 0.0286,
+          "item_hit_at_3": 0.598,
+          "observably_weak_share": 0.8205,
+          "hit_at_3_when_observably_weak": 0.9287
+        },
+        "ranker, recent answers + mastery": {
+          "learners": 2000,
+          "hit_at_3": 0.759,
+          "hit_at_3_ci95": [
+            0.7398,
+            0.7772
+          ],
+          "hit_at_1": 0.5765,
+          "empty": 0.0,
+          "strong_topic_share_of_top3": 0.0305,
+          "item_hit_at_3": 0.5975,
+          "observably_weak_share": 0.8205,
+          "hit_at_3_when_observably_weak": 0.9226
+        }
       }
     },
-    "rich (10-30 answers)": {
-      "rule_based/1 (core-api today)": {
-        "learners": 2000,
-        "hit_at_3": 0.849,
-        "hit_at_3_ci95": [
-          0.8326,
-          0.864
-        ],
-        "hit_at_1": 0.8425,
-        "empty": 0.0025,
-        "strong_topic_share_of_top3": 0.0101,
-        "observably_weak_share": 0.899,
-        "hit_at_3_when_observably_weak": 0.9444
+    "as shipped (rule_based/1: 3 per topic, ranker: 2, or 3 if one topic is weak)": {
+      "sparse (2-5 answers per topic)": {
+        "rule_based/1 (core-api today)": {
+          "learners": 2000,
+          "hit_at_3": 0.5975,
+          "hit_at_3_ci95": [
+            0.5758,
+            0.6188
+          ],
+          "hit_at_1": 0.514,
+          "empty": 0.01,
+          "strong_topic_share_of_top3": 0.059,
+          "item_hit_at_3": 0.5215,
+          "observably_weak_share": 0.6085,
+          "hit_at_3_when_observably_weak": 0.9819
+        },
+        "ranker, recent answers only": {
+          "learners": 2000,
+          "hit_at_3": 0.8295,
+          "hit_at_3_ci95": [
+            0.8124,
+            0.8453
+          ],
+          "hit_at_1": 0.6495,
+          "empty": 0.0,
+          "strong_topic_share_of_top3": 0.1078,
+          "item_hit_at_3": 0.7925,
+          "observably_weak_share": 0.6085,
+          "hit_at_3_when_observably_weak": 0.9984
+        },
+        "ranker, recent answers + mastery": {
+          "learners": 2000,
+          "hit_at_3": 0.8315,
+          "hit_at_3_ci95": [
+            0.8145,
+            0.8473
+          ],
+          "hit_at_1": 0.646,
+          "empty": 0.0,
+          "strong_topic_share_of_top3": 0.1106,
+          "item_hit_at_3": 0.7925,
+          "observably_weak_share": 0.6085,
+          "hit_at_3_when_observably_weak": 0.9975
+        }
       },
-      "ranker, recent answers only": {
-        "learners": 2000,
-        "hit_at_3": 0.894,
-        "hit_at_3_ci95": [
-          0.8797,
-          0.9067
-        ],
-        "hit_at_1": 0.8385,
-        "empty": 0.0,
-        "strong_topic_share_of_top3": 0.0178,
-        "observably_weak_share": 0.899,
-        "hit_at_3_when_observably_weak": 0.9944
+      "typical (4-12 answers)": {
+        "rule_based/1 (core-api today)": {
+          "learners": 2000,
+          "hit_at_3": 0.8875,
+          "hit_at_3_ci95": [
+            0.8729,
+            0.9006
+          ],
+          "hit_at_1": 0.7995,
+          "empty": 0.0015,
+          "strong_topic_share_of_top3": 0.05,
+          "item_hit_at_3": 0.806,
+          "observably_weak_share": 0.8995,
+          "hit_at_3_when_observably_weak": 0.9867
+        },
+        "ranker, recent answers only": {
+          "learners": 2000,
+          "hit_at_3": 0.8965,
+          "hit_at_3_ci95": [
+            0.8824,
+            0.9091
+          ],
+          "hit_at_1": 0.8025,
+          "empty": 0.0,
+          "strong_topic_share_of_top3": 0.0467,
+          "item_hit_at_3": 0.8855,
+          "observably_weak_share": 0.8995,
+          "hit_at_3_when_observably_weak": 0.9967
+        },
+        "ranker, recent answers + mastery": {
+          "learners": 2000,
+          "hit_at_3": 0.9005,
+          "hit_at_3_ci95": [
+            0.8866,
+            0.9129
+          ],
+          "hit_at_1": 0.792,
+          "empty": 0.0,
+          "strong_topic_share_of_top3": 0.049,
+          "item_hit_at_3": 0.888,
+          "observably_weak_share": 0.8995,
+          "hit_at_3_when_observably_weak": 0.9972
+        }
       },
-      "ranker, recent answers + mastery": {
-        "learners": 2000,
-        "hit_at_3": 0.9005,
-        "hit_at_3_ci95": [
-          0.8866,
-          0.9129
-        ],
-        "hit_at_1": 0.85,
-        "empty": 0.0,
-        "strong_topic_share_of_top3": 0.0176,
-        "observably_weak_share": 0.899,
-        "hit_at_3_when_observably_weak": 0.9944
-      }
-    },
-    "close (weak 0.30-0.50, others 0.55-0.80)": {
-      "rule_based/1 (core-api today)": {
-        "learners": 2000,
-        "hit_at_3": 0.593,
-        "hit_at_3_ci95": [
-          0.5713,
-          0.6143
-        ],
-        "hit_at_1": 0.5725,
-        "empty": 0.0025,
-        "strong_topic_share_of_top3": 0.0234,
-        "observably_weak_share": 0.8205,
-        "hit_at_3_when_observably_weak": 0.7227
+      "rich (10-30 answers)": {
+        "rule_based/1 (core-api today)": {
+          "learners": 2000,
+          "hit_at_3": 0.893,
+          "hit_at_3_ci95": [
+            0.8787,
+            0.9058
+          ],
+          "hit_at_1": 0.8425,
+          "empty": 0.0025,
+          "strong_topic_share_of_top3": 0.0195,
+          "item_hit_at_3": 0.849,
+          "observably_weak_share": 0.899,
+          "hit_at_3_when_observably_weak": 0.9933
+        },
+        "ranker, recent answers only": {
+          "learners": 2000,
+          "hit_at_3": 0.899,
+          "hit_at_3_ci95": [
+            0.885,
+            0.9115
+          ],
+          "hit_at_1": 0.8385,
+          "empty": 0.0,
+          "strong_topic_share_of_top3": 0.0175,
+          "item_hit_at_3": 0.894,
+          "observably_weak_share": 0.899,
+          "hit_at_3_when_observably_weak": 1.0
+        },
+        "ranker, recent answers + mastery": {
+          "learners": 2000,
+          "hit_at_3": 0.9055,
+          "hit_at_3_ci95": [
+            0.8919,
+            0.9176
+          ],
+          "hit_at_1": 0.85,
+          "empty": 0.0,
+          "strong_topic_share_of_top3": 0.0178,
+          "item_hit_at_3": 0.9005,
+          "observably_weak_share": 0.899,
+          "hit_at_3_when_observably_weak": 0.9994
+        }
       },
-      "ranker, recent answers only": {
-        "learners": 2000,
-        "hit_at_3": 0.7535,
-        "hit_at_3_ci95": [
-          0.7341,
-          0.7719
-        ],
-        "hit_at_1": 0.5785,
-        "empty": 0.0,
-        "strong_topic_share_of_top3": 0.0299,
-        "observably_weak_share": 0.8205,
-        "hit_at_3_when_observably_weak": 0.9183
-      },
-      "ranker, recent answers + mastery": {
-        "learners": 2000,
-        "hit_at_3": 0.7515,
-        "hit_at_3_ci95": [
-          0.7321,
-          0.7699
-        ],
-        "hit_at_1": 0.5765,
-        "empty": 0.0,
-        "strong_topic_share_of_top3": 0.0312,
-        "observably_weak_share": 0.8205,
-        "hit_at_3_when_observably_weak": 0.9141
+      "close (weak 0.30-0.50, others 0.55-0.80)": {
+        "rule_based/1 (core-api today)": {
+          "learners": 2000,
+          "hit_at_3": 0.761,
+          "hit_at_3_ci95": [
+            0.7418,
+            0.7792
+          ],
+          "hit_at_1": 0.5725,
+          "empty": 0.0025,
+          "strong_topic_share_of_top3": 0.0309,
+          "item_hit_at_3": 0.593,
+          "observably_weak_share": 0.8205,
+          "hit_at_3_when_observably_weak": 0.9275
+        },
+        "ranker, recent answers only": {
+          "learners": 2000,
+          "hit_at_3": 0.8055,
+          "hit_at_3_ci95": [
+            0.7876,
+            0.8223
+          ],
+          "hit_at_1": 0.5785,
+          "empty": 0.0,
+          "strong_topic_share_of_top3": 0.0331,
+          "item_hit_at_3": 0.7535,
+          "observably_weak_share": 0.8205,
+          "hit_at_3_when_observably_weak": 0.9817
+        },
+        "ranker, recent answers + mastery": {
+          "learners": 2000,
+          "hit_at_3": 0.8055,
+          "hit_at_3_ci95": [
+            0.7876,
+            0.8223
+          ],
+          "hit_at_1": 0.5765,
+          "empty": 0.0,
+          "strong_topic_share_of_top3": 0.0349,
+          "item_hit_at_3": 0.7515,
+          "observably_weak_share": 0.8205,
+          "hit_at_3_when_observably_weak": 0.9787
+        }
       }
     }
   }

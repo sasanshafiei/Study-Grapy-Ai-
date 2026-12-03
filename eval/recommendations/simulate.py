@@ -9,9 +9,18 @@ interleaved in time. From those answers we build exactly what core-api would hav
   loaded unchanged with a stand-in for its database-backed materials module).
 Both systems see the same materials (class 80%, external 50% of topics) and quizzes are available.
 
-Metrics per scenario: weak topic among the topics of the first 3 items (hit@3, the plan's target),
-first item on the weak topic (hit@1), no recommendation at all (empty), and the share of the
-first 3 items that point to a strong topic (true P(correct) >= 0.75, a needless recommendation).
+A fair comparison needs the same number of items per weak topic: rule_based/1 gives each weak
+topic up to 3 items, the ranker 2 (3 if only one topic is weak), so "the weak topic is among the
+first 3 items" would favour whichever system shows more topics, not which ranks better. Both
+systems therefore run at the SAME per-topic limit, 2 and 3 (rule_based/1 through its PER_TOPIC
+constant, the ranker through its evaluation-only `per_topic` argument). The shipped settings are
+reported too, for reference only.
+
+Metrics per scenario, on the DISTINCT topics of the list in order of first appearance:
+hit@3 = the weak topic is among the first 3 distinct topics (the plan's target), hit@1 = the
+first topic is the weak one, empty = no recommendation at all, strong = share of the first 3
+distinct topics that are strong (true P(correct) >= 0.75, a needless recommendation).
+item_hit@3 (weak topic among the first 3 ITEMS, the old metric) is kept for comparison.
 "Visible" is the share of learners whose weak topic shows in its own last <= 10 answers (at least
 3, under 60% correct); hit@3 is also reported for them, since no rule on answers can find the rest.
 95% Wilson intervals. The ranker's constants were set before this simulation (0.6 from
@@ -42,6 +51,8 @@ from app.recommendations import protocol, ranker  # noqa: E402
 CE_RECOMMENDATIONS = ROOT / "services" / "core-api" / "app" / "dashboard" / "recommendations.py"
 TOPICS, PRACTISED = 8, 6
 STRONG_AT = 0.75
+SHIPPED = "as shipped (rule_based/1: 3 per topic, ranker: 2, or 3 if one topic is weak)"
+SETTINGS = {"equal limit: 2 items per weak topic": 2, "equal limit: 3 items per weak topic": 3, SHIPPED: None}
 SCENARIOS = {
     # attempts per practised topic, true P(correct) of the weak topic and of the others
     "sparse (2-5 answers per topic)": {"attempts": (2, 5), "weak": (0.20, 0.45), "other": (0.60, 0.95)},
@@ -133,15 +144,24 @@ def ranker_request(learner: Learner, params, with_predictions: bool) -> dict:
     })  # fmt: skip
 
 
-def ranker_topics(learner: Learner, params, with_predictions: bool) -> list[uuid.UUID]:
+def ranker_topics(learner: Learner, params, with_predictions: bool, per_topic: int | None) -> list[uuid.UUID]:
     req = ranker_request(learner, params, with_predictions)
-    res = ranker.build_response(req, params)
+    res = ranker.build_response(req, params, per_topic)
     protocol.check_response(req, res, ranker.MODEL_NAME, ranker.MODEL_VERSION)  # every response is contract-valid
     topic = {c["candidate_id"]: uuid.UUID(c["topic_id"]) for c in req["candidates"]}
     return [topic[item["candidate_id"]] for item in res["items"]]
 
 
-def rule_based_topics(learner: Learner, rules, Material) -> list[uuid.UUID]:
+def rule_based_topics(learner: Learner, rules, Material, per_topic: int | None) -> list[uuid.UUID]:
+    shipped = rules.PER_TOPIC
+    rules.PER_TOPIC = shipped if per_topic is None else per_topic  # build() reads the module constant
+    try:
+        return _rule_based_topics(learner, rules, Material)
+    finally:
+        rules.PER_TOPIC = shipped
+
+
+def _rule_based_topics(learner: Learner, rules, Material) -> list[uuid.UUID]:
     evidence = []
     for topic in learner.topics:
         answers = learner.answers.get(topic, [])
@@ -173,18 +193,26 @@ def observably_weak(learner: Learner) -> bool:
     return len(last) >= 3 and sum(a[0] for a in last) / len(last) < 0.6
 
 
+def distinct(topics: list[uuid.UUID]) -> list[uuid.UUID]:
+    """Topics in order of first appearance (an item list repeats a topic once per item)."""
+    return list(dict.fromkeys(topics))
+
+
 def score(results: list[tuple[Learner, list[uuid.UUID]]]) -> dict:
     n = len(results)
-    hit3 = sum(lr.weak in topics[:3] for lr, topics in results)
-    hit1 = sum(bool(topics) and topics[0] == lr.weak for lr, topics in results)
-    empty = sum(not topics for _, topics in results)
-    top3 = [(lr, t) for lr, topics in results for t in topics[:3]]
-    strong = sum(lr.truth.get(t, 0.0) >= STRONG_AT for lr, t in top3)
-    visible = [(lr, topics) for lr, topics in results if observably_weak(lr)]
-    hit3_visible = sum(lr.weak in topics[:3] for lr, topics in visible)
+    first3 = [(lr, distinct(topics)[:3]) for lr, topics in results]
+    hit3 = sum(lr.weak in top for lr, top in first3)
+    hit1 = sum(bool(top) and top[0] == lr.weak for lr, top in first3)
+    empty = sum(not top for _, top in first3)
+    shown = [(lr, t) for lr, top in first3 for t in top]
+    strong = sum(lr.truth.get(t, 0.0) >= STRONG_AT for lr, t in shown)
+    item_hit3 = sum(lr.weak in topics[:3] for lr, topics in results)
+    visible = [(lr, top) for lr, top in first3 if observably_weak(lr)]
+    hit3_visible = sum(lr.weak in top for lr, top in visible)
     return {"learners": n, "hit_at_3": round(hit3 / n, 4), "hit_at_3_ci95": wilson(hit3, n),
             "hit_at_1": round(hit1 / n, 4), "empty": round(empty / n, 4),
-            "strong_topic_share_of_top3": round(strong / len(top3), 4) if top3 else 0.0,
+            "strong_topic_share_of_top3": round(strong / len(shown), 4) if shown else 0.0,
+            "item_hit_at_3": round(item_hit3 / n, 4),
             "observably_weak_share": round(len(visible) / n, 4),
             "hit_at_3_when_observably_weak": round(hit3_visible / len(visible), 4) if visible else None}  # fmt: skip
 
@@ -192,29 +220,40 @@ def score(results: list[tuple[Learner, list[uuid.UUID]]]) -> dict:
 def run(learners: int, seed: int) -> dict:
     params = mastery_model.load_params()
     rules, Material = load_rule_based()
-    report = {"seed": seed, "learners_per_scenario": learners, "target": "weak topic in the top 3",
+    report = {"seed": seed, "learners_per_scenario": learners,
+              "target": "weak topic among the first 3 distinct topics (hit_at_3)",
               "ranker": f"{ranker.MODEL_NAME} {ranker.MODEL_VERSION}", "mastery_params": params.version,
-              "scenarios": {}}  # fmt: skip
+              "settings": {}}  # fmt: skip
+    populations = {}
     for s, (name, scenario) in enumerate(SCENARIOS.items()):
         rng = random.Random(seed * 1000 + s)
-        population = [make_learner(rng, scenario) for _ in range(learners)]
-        report["scenarios"][name] = {
-            "rule_based/1 (core-api today)": score([(lr, rule_based_topics(lr, rules, Material)) for lr in population]),
-            "ranker, recent answers only": score([(lr, ranker_topics(lr, params, False)) for lr in population]),
-            "ranker, recent answers + mastery": score([(lr, ranker_topics(lr, params, True)) for lr in population]),
-        }
+        populations[name] = [make_learner(rng, scenario) for _ in range(learners)]
+    for setting, limit in SETTINGS.items():
+        report["settings"][setting] = {
+            name: {
+                "rule_based/1 (core-api today)": score(
+                    [(lr, rule_based_topics(lr, rules, Material, limit)) for lr in population]),
+                "ranker, recent answers only": score(
+                    [(lr, ranker_topics(lr, params, False, limit)) for lr in population]),
+                "ranker, recent answers + mastery": score(
+                    [(lr, ranker_topics(lr, params, True, limit)) for lr in population]),
+            }
+            for name, population in populations.items()
+        }  # fmt: skip
     return report
 
 
 def print_table(report: dict) -> None:
-    print(f"{'scenario':44} {'system':34} {'hit@3':>7} {'95% CI':>15} {'hit@1':>7} {'empty':>7} {'strong':>7}"
-          f" {'visible':>8} {'hit@3|vis':>9}")
-    for name, systems in report["scenarios"].items():
-        for system, m in systems.items():
-            ci = f"{m['hit_at_3_ci95'][0]:.3f}-{m['hit_at_3_ci95'][1]:.3f}"
-            print(f"{name:44} {system:34} {m['hit_at_3']:7.3f} {ci:>15} {m['hit_at_1']:7.3f} "
-                  f"{m['empty']:7.3f} {m['strong_topic_share_of_top3']:7.3f} {m['observably_weak_share']:8.3f}"
-                  f" {m['hit_at_3_when_observably_weak']:9.3f}")  # fmt: skip
+    for setting, scenarios in report["settings"].items():
+        print(f"\n== {setting}")
+        print(f"{'scenario':44} {'system':34} {'hit@3':>7} {'95% CI':>15} {'hit@1':>7} {'empty':>7} {'strong':>7}"
+              f" {'item@3':>7} {'visible':>8} {'hit@3|vis':>9}")
+        for name, systems in scenarios.items():
+            for system, m in systems.items():
+                ci = f"{m['hit_at_3_ci95'][0]:.3f}-{m['hit_at_3_ci95'][1]:.3f}"
+                print(f"{name:44} {system:34} {m['hit_at_3']:7.3f} {ci:>15} {m['hit_at_1']:7.3f} "
+                      f"{m['empty']:7.3f} {m['strong_topic_share_of_top3']:7.3f} {m['item_hit_at_3']:7.3f} "
+                      f"{m['observably_weak_share']:8.3f} {m['hit_at_3_when_observably_weak']:9.3f}")  # fmt: skip
 
 
 def main() -> None:
