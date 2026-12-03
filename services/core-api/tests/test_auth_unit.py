@@ -400,6 +400,264 @@ def test_refresh_rejects_a_malformed_body(auth_app, body):
     assert response.json()["code"] == "invalid_fields"
 
 
+# --- Registration -----------------------------------------------------------------
+
+
+def register(client: TestClient, email: str, password: str = PASSWORD, display_name: str = "New Student"):
+    return client.post(
+        "/api/v1/auth/register",
+        json={"email": email, "password": password, "display_name": display_name},
+    )
+
+
+def test_register_creates_an_active_student_and_returns_a_working_session(auth_app, world):
+    client = auth_app()
+
+    response = register(client, "New.Student@Example.Test", display_name="  New Student  ")
+
+    assert response.status_code == 201, response.text
+    body = response.json()
+    assert set(body) == {"access_token", "refresh_token", "token_type", "expires_in", "user"}
+    assert body["token_type"] == "bearer"
+    assert body["user"]["email"] == "new.student@example.test"
+    assert body["user"]["display_name"] == "New Student"
+    assert body["user"]["role"] == "student"
+    assert body["user"]["status"] == "active"
+    assert response.headers["cache-control"] == "no-store"
+    stored = world.scalar(
+        "SELECT hashed_password FROM users WHERE email = :e", e="new.student@example.test"
+    )
+    assert stored.startswith("scrypt$") and PASSWORD not in stored
+
+    whoami = client.get("/whoami", headers=bearer(body["access_token"]))
+    assert whoami.status_code == 200, whoami.text
+    assert whoami.json()["id"] == body["user"]["id"]
+    assert sign_in(client, "NEW.STUDENT@example.test").status_code == 200
+
+
+def test_register_rejects_an_existing_email_case_insensitively(auth_app):
+    client = auth_app()
+
+    assert register(client, "student@example.test").status_code == 201
+    duplicate = register(client, "STUDENT@example.test")
+
+    assert duplicate.status_code == 409
+    assert duplicate.json() == {
+        "detail": "An account with this e-mail already exists.",
+        "code": "email_taken",
+    }
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        {},
+        {"email": "a@b.test", "password": PASSWORD},
+        {"email": "a@b.test", "password": PASSWORD, "display_name": "A", "role": "admin"},
+        {"email": 1, "password": PASSWORD, "display_name": "A"},
+        {"email": "not-an-email", "password": PASSWORD, "display_name": "A"},
+        {"email": "a@b.test", "password": "short", "display_name": "A"},
+        {"email": "a@b.test", "password": 1, "display_name": "A"},
+        {"email": "a@b.test", "password": PASSWORD, "display_name": ""},
+        {"email": "a@b.test", "password": PASSWORD, "display_name": "x" * 101},
+    ],
+)
+def test_register_rejects_a_malformed_body(auth_app, body):
+    response = auth_app().post("/api/v1/auth/register", json=body)
+
+    assert response.status_code == 422
+    assert response.json()["code"] == "invalid_fields"
+
+
+def test_register_is_unavailable_without_a_configured_secret(auth_app, world):
+    email = "unconfigured@example.test"
+
+    response = register(auth_app(secret=None), email)
+
+    assert response.status_code == 503
+    assert response.json() == {
+        "detail": "Sign-in is not configured on this server.",
+        "code": "auth_unavailable",
+    }
+    assert world.scalar("SELECT count(*) FROM users WHERE email = :e", e=email) == 0
+
+
+# --- Changing your own password ---------------------------------------------------
+
+
+def change_password(client: TestClient, access_token: str, current: str, new: str):
+    return client.post(
+        "/api/v1/auth/password",
+        headers=bearer(access_token),
+        json={"current_password": current, "new_password": new},
+    )
+
+
+def test_password_change_replaces_the_password(auth_app, world):
+    _, email = login_user(world)
+    client = auth_app()
+    pair = sign_in(client, email).json()
+
+    response = change_password(client, pair["access_token"], PASSWORD, "a new password")
+
+    assert response.status_code == 204, response.text
+    assert response.headers["cache-control"] == "no-store"
+    assert sign_in(client, email, PASSWORD).status_code == 401
+    assert sign_in(client, email, "a new password").status_code == 200
+    # Changing a password does not end sessions that were already issued.
+    assert client.get("/whoami", headers=bearer(pair["access_token"])).status_code == 200
+
+
+def test_password_change_rejects_a_wrong_current_password(auth_app, world):
+    _, email = login_user(world)
+    client = auth_app()
+    pair = sign_in(client, email).json()
+
+    response = change_password(client, pair["access_token"], "wrong password", "a new password")
+
+    assert response.status_code == 403
+    assert response.json() == {
+        "detail": "The current password is incorrect.",
+        "code": "invalid_password",
+    }
+    assert sign_in(client, email).status_code == 200
+
+
+def test_password_change_requires_authentication(auth_app):
+    response = auth_app().post(
+        "/api/v1/auth/password",
+        json={"current_password": PASSWORD, "new_password": "a new password"},
+    )
+
+    assert response.status_code == 401
+    assert response.headers["www-authenticate"] == "Bearer"
+    assert response.json()["code"] == "not_authenticated"
+
+
+def test_password_change_refuses_the_seed_marker(auth_app, world):
+    user = world.user("student")
+    world.execute(
+        "UPDATE users SET hashed_password = :stored WHERE id = :id", stored=SEED_MARKER, id=user.id
+    )
+
+    response = change_password(auth_app(), token(user.id), SEED_MARKER, "a new password")
+
+    assert response.status_code == 403
+    assert response.json()["code"] == "invalid_password"
+
+
+def test_password_change_rejects_a_disabled_account(auth_app, world):
+    user = world.user("student", status="disabled")
+
+    response = change_password(auth_app(), token(user.id), PASSWORD, "a new password")
+
+    assert response.status_code == 403
+    assert response.json()["code"] == "account_disabled"
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        {},
+        {"current_password": PASSWORD},
+        {"new_password": "a new password"},
+        {"current_password": PASSWORD, "new_password": "short"},
+        {"current_password": PASSWORD, "new_password": "a new password", "extra": 1},
+        {"current_password": 1, "new_password": "a new password"},
+        {"current_password": PASSWORD, "new_password": 1},
+    ],
+)
+def test_password_change_rejects_a_malformed_body(auth_app, world, body):
+    _, email = login_user(world)
+    client = auth_app()
+    pair = sign_in(client, email).json()
+
+    response = client.post(
+        "/api/v1/auth/password", headers=bearer(pair["access_token"]), json=body
+    )
+
+    assert response.status_code == 422
+    assert response.json()["code"] == "invalid_fields"
+
+
+# --- Admin-set password -----------------------------------------------------------
+
+
+def set_password(client: TestClient, access_token: str, user_id, password: str):
+    return client.put(
+        f"/api/v1/admin/users/{user_id}/password",
+        headers=bearer(access_token),
+        json={"password": password},
+    )
+
+
+def test_admin_can_set_another_users_password(auth_app, world):
+    admin = world.user("admin")
+    target = world.user("student")
+    email = world.scalar("SELECT email FROM users WHERE id = :id", id=target.id)
+    # The demo seed leaves this marker; the admin flow is what makes the account usable.
+    world.execute(
+        "UPDATE users SET hashed_password = :stored WHERE id = :id", stored=SEED_MARKER, id=target.id
+    )
+    client = auth_app()
+
+    response = set_password(client, token(admin.id), target.id, "a new password")
+
+    assert response.status_code == 204, response.text
+    assert response.headers["cache-control"] == "no-store"
+    assert sign_in(client, email, "a new password").status_code == 200
+    assert world.scalar("SELECT role FROM users WHERE id = :id", id=target.id) == "student"
+    assert world.scalar("SELECT status FROM users WHERE id = :id", id=target.id) == "active"
+
+
+def test_non_admin_cannot_set_a_password(auth_app, world):
+    student = world.user("student")
+    target = world.user("student")
+
+    response = set_password(auth_app(), token(student.id), target.id, "a new password")
+
+    assert response.status_code == 403
+    assert response.json()["code"] == "admin_required"
+
+
+def test_admin_set_password_rejects_an_unknown_user(auth_app, world):
+    admin = world.user("admin")
+
+    response = set_password(auth_app(), token(admin.id), uuid.uuid4(), "a new password")
+
+    assert response.status_code == 404
+    assert response.json()["code"] == "user_not_found"
+
+
+def test_admin_set_password_requires_authentication(auth_app, world):
+    target = world.user("student")
+
+    response = auth_app().put(
+        f"/api/v1/admin/users/{target.id}/password", json={"password": "a new password"}
+    )
+
+    assert response.status_code == 401
+    assert response.headers["www-authenticate"] == "Bearer"
+
+
+@pytest.mark.parametrize(
+    "body",
+    [{}, {"password": "short"}, {"password": 1}, {"password": "a new password", "extra": 1}],
+)
+def test_admin_set_password_rejects_a_malformed_body(auth_app, world, body):
+    admin = world.user("admin")
+    target = world.user("student")
+
+    response = auth_app().put(
+        f"/api/v1/admin/users/{target.id}/password",
+        headers=bearer(token(admin.id)),
+        json=body,
+    )
+
+    assert response.status_code == 422
+    assert response.json()["code"] == "invalid_fields"
+
+
 # --- Password hashing and configuration ------------------------------------------
 
 

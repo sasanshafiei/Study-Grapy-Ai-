@@ -157,7 +157,7 @@ def test_blueprint_items_paging_and_file_versions(spec):
     assert official["X-Exam-Content-SHA256"]["required"] and not draft["X-Exam-Content-SHA256"]["required"]
 
 
-PUBLIC_API = {"/api/v1/auth/login", "/api/v1/auth/refresh"}
+PUBLIC_API = {"/api/v1/auth/login", "/api/v1/auth/register", "/api/v1/auth/refresh"}
 
 
 def test_non_exam_wire_shapes_and_security(spec):

@@ -199,9 +199,13 @@ def test_no_endpoint_exposes_parsed_content():
         "/api/v1/admin/sources/{source_id}/enabled": ["put"],
         "/api/v1/admin/harvest-runs": ["post"],
         "/api/v1/admin/jobs/{job_id}/retry": ["post"],
-        # CE-3: sign-in and refresh return tokens and the caller's own profile; neither reads
+        # CE-3: an admin may replace an account's password; nothing is read back.
+        "/api/v1/admin/users/{user_id}/password": ["put"],
+        # CE-3: sign-in, registration and password change return tokens/profile or no body; none reads
         # document_sections or chunks.
         "/api/v1/auth/login": ["post"],
+        "/api/v1/auth/password": ["post"],
+        "/api/v1/auth/register": ["post"],
         "/api/v1/auth/refresh": ["post"],
         "/health": ["get"],
         "/health/db": ["get"],
