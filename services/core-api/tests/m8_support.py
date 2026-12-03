@@ -14,7 +14,7 @@ from __future__ import annotations
 import json
 import uuid
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 
 import httpx
 from pydantic import SecretStr
@@ -134,6 +134,12 @@ def _json(status: int, body) -> httpx.Response:
     return raw_response(status, json.dumps(body).encode())
 
 
+def review_in_a_week() -> str:
+    """A next_review_at one week after now (UTC): always inside the accepted window (protocol.REVIEW_PAST and
+    REVIEW_FUTURE, checked against database time), so the default answer never expires with the calendar."""
+    return (datetime.now(timezone.utc) + timedelta(days=7)).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
 @dataclass
 class FakeMastery:
     model: dict = field(default_factory=lambda: {"name": "ai2-bkt", "version": "1.4.0"})
@@ -142,7 +148,7 @@ class FakeMastery:
     max_events: int = 100
     # "ok" | "timeout" | "http_500" | "lost" (applies, then the response is lost) | "forget" (state loss)
     mode: str = "ok"
-    review: str | None = "2026-12-01T09:00:00Z"
+    review: str | None = field(default_factory=review_in_a_week)
     requests: list = field(default_factory=list)
     probes: int = 0
     applied: dict = field(default_factory=dict)  # (epoch, learner, topic) -> set of event ids
