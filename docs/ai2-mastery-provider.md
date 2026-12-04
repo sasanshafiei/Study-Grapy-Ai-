@@ -238,8 +238,10 @@ AI learner state is kept only while it is needed:
   one learner in one course) and answers with the counts. Deleting again succeeds with zeros. The
   AI service still reads no core table: it learns about the unenrolment only from this call, and
   CE's unenrolment hook that makes it is **not built yet**, so nothing is deleted automatically today.
-  If the learner rejoins, CE must restart that stream at `topic_seq` 1; continuing the old numbering
-  is reported as lost state.
+  The service keeps no record of a deletion: a later batch of the stream that starts at
+  `topic_seq` 1 recreates state, and one that continues the old numbering is reported as lost
+  state. Pending and in-flight events, retries and re-enrolment are therefore CE prerequisites of
+  the hook ([ai-mastery-integration.md](ai-mastery-integration.md), `POST /ai/v1/mastery/delete`).
 - **After an epoch rotation.** Once the new epoch is pinned on both sides and CE's `probe` is
   `compatible`, drop the old epochs:
 
@@ -249,9 +251,12 @@ AI learner state is kept only while it is needed:
 
   It refuses unless `--keep` equals the service's `MASTERY_STATE_EPOCH`, prints counts only and
   compacts the file.
-- **Deleted means gone from the file.** The store runs with SQLite `secure_delete` and checkpoints
-  the write-ahead log after each deletion, so deleted rows are overwritten, not left in free pages
-  (a test checks the file bytes).
+- **Deleted rows leave the file, with one exception.** The store runs with SQLite `secure_delete`
+  and checkpoints the write-ahead log (`TRUNCATE`) after each deletion, so deleted rows are
+  overwritten, not left in free pages (a test checks the file bytes). If another connection is
+  reading at that moment (a concurrent request, `admin status` or `backup`), the checkpoint stays
+  incomplete after the 30 s busy timeout and the deleted rows remain in the `-wal` file until a later
+  deletion or purge completes its checkpoint. The deletion itself is committed either way.
 - **Backups.** A backup taken before a deletion still holds the deleted learner. Never restore it
   over a newer deletion; delete such backups (or let them expire) instead. The restore rule above
   (only a current backup) already excludes them.
