@@ -25,7 +25,9 @@ Parameters live in a JSON file whose `model.name`/`model.version` are what CE pi
 (`studygraph-bkt` / `1.0.1-assist09`), fitted by `eval/mastery/run_baseline.py --write-params`;
 `params/bkt_prior.json` keeps the literature priors (`0.1.1-prior`) for comparison. After a
 parameter upgrade each topic is re-folded from its stored events, so one chain never mixes two
-parameter sets.
+parameter sets. A topic records the model name and version that folded it (`name/version`), so
+a renamed model that reuses a version string is re-folded too. Topics stored before this key
+carried only the version, so each is re-folded once, with the same result, on its next batch.
 
 ## Offline evaluation (ASSISTments 2009-2010 skill builder, corrected)
 
@@ -134,7 +136,10 @@ Fixed expanding intervals (plan cut item 4): 1 day if the last answer was wrong 
 ## State and guarantees
 
 SQLite at `MASTERY_STATE_PATH` on the `ai_mastery_state` volume; the AI side writes no core
-table. Exactly once per `(state_epoch, learner_ref, event_id)`; a retried batch returns its
+table. On first start several connections may open the new file at once; switching it to WAL and
+creating the tables need an exclusive lock, so each connection retries that setup for up to 30 s
+instead of failing with `database is locked` (a restored backup is switched back to WAL the same
+way). Exactly once per `(state_epoch, learner_ref, event_id)`; a retried batch returns its
 events as `duplicate_event_ids` with the current scores. A batch commits all or nothing.
 
 | Situation | Reply |
@@ -194,7 +199,8 @@ Step 3, CE's `python -m app.mastery.admin probe` must print `compatible`. What a
 | `unavailable` (`probe_http_503`, connection error) | ai-service down, or its `AI_SERVICE_TOKEN` shorter than 32 characters | Fix and recreate |
 
 After step 4 (delivery on), each answered question should raise the events count in `status` within
-one maintenance tick. `0 topics on another parameter version` is expected until a parameter upgrade.
+one maintenance tick. `0 topics on another parameter version` is expected until a parameter upgrade
+(or, once, for topics stored before the key named the model as well as its version).
 
 ## Backup and restore
 
