@@ -13,7 +13,7 @@ from jsonschema import Draft202012Validator, FormatChecker
 
 CONTRACT = (Path(__file__).resolve().parent / "../../../contracts").resolve()
 SPEC = yaml.safe_load((CONTRACT / "ai-service.openapi.yaml").read_text())
-ACTIONS = {"index": "documents", "chat": "answer", "quiz": "generate", "mastery": "update"}
+ACTIONS = {"index": "documents", "chat": "answer", "quiz": "generate", "mastery": "update", "recommendations": "rank"}
 FIXTURES = {name: json.loads((CONTRACT / "fixtures" / f"{name}.json").read_text()) for name in ACTIONS}
 BYTE_LIMIT = FIXTURES["index"]["capabilities"]["max_request_bytes"]
 
@@ -168,6 +168,12 @@ if os.environ.get("MASTERY_PROVIDER", "fixture").strip().lower() == "real":
 
     mastery_routes.register(app, SPEC, validator, authorize, read_payload, WireError)
     REAL_PROFILES.append("mastery")
+if os.environ.get("RECOMMENDATIONS_PROVIDER", "fixture").strip().lower() == "real":
+    # AI-2's stateless ranker (decision 0003, D5); like mastery, imported only when switched on.
+    from .recommendations import routes as recommendation_routes
+
+    recommendation_routes.register(app, SPEC, validator, authorize, read_payload, WireError)
+    REAL_PROFILES.append("recommendations")
 
 for name, action in ACTIONS.items():
     if name in REAL_PROFILES:

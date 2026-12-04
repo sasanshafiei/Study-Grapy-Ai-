@@ -18,8 +18,9 @@ A topic is weak below 0.6 (the rule_based/1 threshold). Weak topics come first, 
 material; the others start with a practice quiz. Each weak topic gets up to 2 items (3 if it is
 the only one), so up to 3 weak topics fit in 6 items. Free slots go to topics with no evidence
 at all (`not_practised`), in the order core-api sent them, one item each. Topics that are not
-weak are not recommended. `review_due` needs a review date that the proposed evidence does not
-carry, so v0.1 never emits it. No randomness: the same request gives the same response.
+weak are not recommended. Prediction evidence now carries `next_review_at` (decision 0003), but
+v0.1 does not use it and never emits `review_due`; using it is a new, reviewed pin. No randomness:
+the same request gives the same response.
 """
 
 from __future__ import annotations

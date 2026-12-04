@@ -2,7 +2,8 @@ openapi: 3.1.0
 info:
   title: StudyGraph internal AI provider API
   version: 1.0.0-rc.1
-  description: PROPOSED CE-1 first release, pending CE and AI sign-off. Four CE adapter profiles. Fixtures are for development;
+  description: PROPOSED CE-1 first release, pending CE and AI sign-off. Four CE adapter profiles, plus the AI
+    recommendation ranking profile agreed in decision 0003 (no CE adapter yet). Fixtures are for development;
     mock:true never satisfies production readiness. Index activation additionally requires F03 database proof. See docs/ai-provider-handoff.md
     for transaction, scope and verification rules. Send UTF-8 JSON with unique member names and finite numbers. Encode integer
     fields as JSON integer tokens. Replies require application/json, identity encoding and exactly one Content-Length equal
@@ -282,6 +283,73 @@ paths:
         content:
           application/json:
             schema: {$ref: '#/components/schemas/MasteryRequest'}
+  /ai/v1/recommendations/capabilities:
+    get:
+      operationId: recommendationsCapabilities
+      tags: [Recommendations]
+      summary: Probe recommendation ranker readiness
+      description: Authenticated readiness probe for the ranking profile agreed in decision 0003 (D5). CE pins the model
+        identity and refuses mock providers. No CE adapter exists yet; core-api serves rule_based/1 until one does.
+      parameters:
+      - in: header
+        name: X-StudyGraph-Protocol
+        required: true
+        schema: {const: studygraph.recommendations/1}
+      responses:
+        '200':
+          description: Provider capabilities.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/RecommendationCapabilities'}
+          headers:
+            Content-Length: {$ref: '#/components/headers/ContentLength'}
+        '400': {$ref: '#/components/responses/Error400'}
+        '401': {$ref: '#/components/responses/Error401'}
+        '403': {$ref: '#/components/responses/Error403'}
+        '422': {$ref: '#/components/responses/Error422'}
+        '429': {$ref: '#/components/responses/Error429'}
+        '500': {$ref: '#/components/responses/Error500'}
+        '503': {$ref: '#/components/responses/Error503'}
+  /ai/v1/recommendations/rank:
+    post:
+      operationId: recommendationsRank
+      tags: [Recommendations]
+      summary: Select and order recommendation candidates
+      description: Select and order only the candidates core-api sent, at most max_items, each with an allowlisted reason
+        code and the ids of evidence of the candidate's topic that back it (low_recent_accuracy a recent_window, low_prediction
+        a prediction, review_due a prediction with a review date, not_practised none). Echo the request id and the pinned
+        model. Stateless and deterministic. Rules this schema cannot express (one evidence of each kind per topic, correct
+        at most window, references between items, evidence and candidates, exact pattern matches) are in
+        docs/ai-recommendations-contract.md; core-api rejects the whole response on any violation and serves rule_based/1.
+      parameters:
+      - in: header
+        name: X-StudyGraph-Protocol
+        required: true
+        schema: {const: studygraph.recommendations/1}
+      responses:
+        '200':
+          description: Completed JSON response.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/RecommendationResult'}
+          headers:
+            Content-Length: {$ref: '#/components/headers/ContentLength'}
+        '400': {$ref: '#/components/responses/Error400'}
+        '401': {$ref: '#/components/responses/Error401'}
+        '403': {$ref: '#/components/responses/Error403'}
+        '408': {$ref: '#/components/responses/Error408'}
+        '413': {$ref: '#/components/responses/Error413'}
+        '415': {$ref: '#/components/responses/Error415'}
+        '422': {$ref: '#/components/responses/Error422'}
+        '429': {$ref: '#/components/responses/Error429'}
+        '500': {$ref: '#/components/responses/Error500'}
+        '503': {$ref: '#/components/responses/Error503'}
+        '504': {$ref: '#/components/responses/Error504'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/RecommendationRequest'}
 components:
   securitySchemes:
     ServiceBearer: {type: http, scheme: bearer, description: 'Internal AI_SERVICE_TOKEN, at least 32 characters. End-user
@@ -979,6 +1047,123 @@ components:
           items: {$ref: '#/components/schemas/TopicScore'}
           minItems: 1
           maxItems: 1000
+    LocalId:
+      type: string
+      pattern: '^[A-Za-z0-9][A-Za-z0-9._:-]{0,63}$'
+      description: Opaque id that core-api chooses for one request (evidence and candidate ids).
+    RecommendationCapabilities:
+      type: object
+      additionalProperties: false
+      required: [protocol, service, mock, model, max_items, max_evidence, max_candidates]
+      properties:
+        protocol: {const: studygraph.recommendations/1}
+        service: {type: string, pattern: '^[a-z][a-z0-9-]{0,39}$', description: Stable service label. CE pins the model.}
+        mock:
+          type: boolean
+          description: 'Real provider: false. The shipped fixture service always returns true. CE refuses mock providers.'
+        model: {$ref: '#/components/schemas/MasteryModel'}
+        max_items: {type: integer, minimum: 1, maximum: 6}
+        max_evidence: {type: integer, minimum: 1, maximum: 500}
+        max_candidates: {type: integer, minimum: 1, maximum: 300}
+    RecentWindowEvidence:
+      type: object
+      additionalProperties: false
+      required: [evidence_id, kind, topic_id, window, correct]
+      properties:
+        evidence_id: {$ref: '#/components/schemas/LocalId'}
+        kind: {const: recent_window}
+        topic_id: {$ref: '#/components/schemas/Uuid'}
+        window: {type: integer, minimum: 1, maximum: 10, description: Last graded attempts of the topic counted.}
+        correct: {type: integer, minimum: 0, maximum: 10, description: Correct answers among them (at most window).}
+    PredictionEvidence:
+      type: object
+      additionalProperties: false
+      required: [evidence_id, kind, topic_id, mastery, model_version, through_seq, next_review_at]
+      properties:
+        evidence_id: {$ref: '#/components/schemas/LocalId'}
+        kind: {const: prediction}
+        topic_id: {$ref: '#/components/schemas/Uuid'}
+        mastery: {type: number, minimum: 0, maximum: 1}
+        model_version: {type: string, pattern: '^[A-Za-z0-9][A-Za-z0-9._:/+-]{0,99}$'}
+        through_seq: {type: integer, minimum: 1, maximum: 2147483647}
+        next_review_at:
+          anyOf:
+          - {$ref: '#/components/schemas/Timestamp'}
+          - {type: 'null'}
+    TopicCandidate:
+      type: object
+      additionalProperties: false
+      required: [candidate_id, type, topic_id]
+      properties:
+        candidate_id: {$ref: '#/components/schemas/LocalId'}
+        type:
+          type: string
+          enum: [review_topic, practice_quiz]
+        topic_id: {$ref: '#/components/schemas/Uuid'}
+    DocumentCandidate:
+      type: object
+      additionalProperties: false
+      required: [candidate_id, type, topic_id, document_id]
+      properties:
+        candidate_id: {$ref: '#/components/schemas/LocalId'}
+        type:
+          type: string
+          enum: [class_material, external_resource]
+        topic_id: {$ref: '#/components/schemas/Uuid'}
+        document_id: {$ref: '#/components/schemas/Uuid'}
+    RecommendationRequest:
+      type: object
+      additionalProperties: false
+      required: [protocol, request_id, learner_ref, course_ref, max_items, evidence, candidates]
+      properties:
+        protocol: {const: studygraph.recommendations/1}
+        request_id: {$ref: '#/components/schemas/Uuid'}
+        learner_ref: {$ref: '#/components/schemas/Sha256'}
+        course_ref: {$ref: '#/components/schemas/Sha256'}
+        max_items: {type: integer, minimum: 1, maximum: 6}
+        evidence:
+          type: array
+          items:
+            oneOf:
+            - {$ref: '#/components/schemas/RecentWindowEvidence'}
+            - {$ref: '#/components/schemas/PredictionEvidence'}
+          maxItems: 500
+        candidates:
+          type: array
+          items:
+            oneOf:
+            - {$ref: '#/components/schemas/TopicCandidate'}
+            - {$ref: '#/components/schemas/DocumentCandidate'}
+          maxItems: 300
+    RecommendationItem:
+      type: object
+      additionalProperties: false
+      required: [candidate_id, reason_code, evidence_ids]
+      properties:
+        candidate_id: {$ref: '#/components/schemas/LocalId'}
+        reason_code:
+          type: string
+          enum: [low_recent_accuracy, low_prediction, not_practised, review_due]
+        evidence_ids:
+          type: array
+          items: {$ref: '#/components/schemas/LocalId'}
+          maxItems: 2
+          uniqueItems: true
+    RecommendationResult:
+      type: object
+      additionalProperties: false
+      required: [protocol, request_id, mock, model, items]
+      properties:
+        protocol: {const: studygraph.recommendations/1}
+        request_id: {$ref: '#/components/schemas/Uuid'}
+        mock:
+          type: boolean
+          description: 'Real provider: false. The shipped fixture service always returns true. CE refuses mock providers.'
+        model: {$ref: '#/components/schemas/MasteryModel'}
+        items:
+          type: array
+          items: {$ref: '#/components/schemas/RecommendationItem'}
+          maxItems: 6
   headers:
     ContentLength:
       description: Exact byte length of the UTF-8 response body. Exactly one numeric header.

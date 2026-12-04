@@ -72,6 +72,7 @@ def test_delivery_and_the_real_provider_stay_off_in_the_tracked_file():
         else:
             assert value in (None, "false"), service
     assert unset_value(environment("ai-service")["MASTERY_PROVIDER"]) == "fixture"
+    assert unset_value(environment("ai-service")["RECOMMENDATIONS_PROVIDER"]) == "fixture"
     assert environment("core-api")["AI_RECOMMENDATIONS_ENABLED"] == "false"
 
 
