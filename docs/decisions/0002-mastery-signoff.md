@@ -1,6 +1,6 @@
 # 0002 — Mastery protocol sign-off (D1–D4)
 
-Status: proposed by AI-2; accepted when CE-1 approves the pull request that adds this file · Date: 2026-12-04
+Status: proposed by AI-2; accepted when a CE member approves the pull request that adds this file (`CONTRIBUTING.md`: one CE and one AI member) · Date: 2026-12-04
 
 ## Context
 
