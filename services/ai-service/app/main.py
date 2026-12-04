@@ -16,6 +16,7 @@ SPEC = yaml.safe_load((CONTRACT / "ai-service.openapi.yaml").read_text())
 ACTIONS = {"index": "documents", "chat": "answer", "quiz": "generate", "mastery": "update", "recommendations": "rank"}
 FIXTURES = {name: json.loads((CONTRACT / "fixtures" / f"{name}.json").read_text()) for name in ACTIONS}
 BYTE_LIMIT = FIXTURES["index"]["capabilities"]["max_request_bytes"]
+MASTERY_DELETE = json.loads((CONTRACT / "fixtures" / "mastery_delete.json").read_text())
 
 app = FastAPI(title=SPEC["info"]["title"], version=SPEC["info"]["version"])
 app.openapi = lambda: SPEC
@@ -160,6 +161,31 @@ def register(profile, action, method):
     app.add_api_route(path, handle, methods=[method.upper()], name=op["operationId"])
 
 
+def register_mastery_delete():
+    """Fixture for D9's deletion: forgets the single published mastery event (counts 0 once it is gone)."""
+    path = "/ai/v1/mastery/delete"
+    op = SPEC["paths"][path]["post"]
+    input_schema = validator(op["requestBody"]["content"]["application/json"]["schema"])
+    output = validator(op["responses"]["200"]["content"]["application/json"]["schema"])
+
+    async def handle(request: Request):
+        global mastery_applied
+        authorize(request, FIXTURES["mastery"]["capabilities"]["protocol"])
+        payload = await read_payload(request)
+        if not input_schema.is_valid(payload):
+            raise WireError(422, "invalid_request", "Request does not match the protocol schema.")
+        if canonical(payload) != canonical({**MASTERY_DELETE["request"], "request_id": payload["request_id"]}):
+            raise unavailable()
+        result = {**MASTERY_DELETE["response"], "request_id": payload["request_id"], "mock": True}
+        if not mastery_applied:
+            result.update(deleted_topics=0, deleted_events=0)
+        mastery_applied = False
+        output.validate(result)
+        return JSONResponse(result)
+
+    app.add_api_route(path, handle, methods=["POST"], name=op["operationId"])
+
+
 REAL_PROFILES = []
 MOCK_PROFILES = []
 if os.environ.get("MASTERY_PROVIDER", "fixture").strip().lower() == "real":
@@ -181,3 +207,5 @@ for name, action in ACTIONS.items():
     MOCK_PROFILES.append(name)
     register(name, "capabilities", "get")
     register(name, action, "post")
+    if name == "mastery":
+        register_mastery_delete()

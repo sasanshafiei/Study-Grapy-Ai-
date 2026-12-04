@@ -111,6 +111,42 @@ def apply_batch(conn, params: model.BktParams, epoch: str, request: dict) -> Out
     return Outcome(applied, duplicate, states, last_seq)
 
 
+def delete_learner(conn, epoch: str, request: dict) -> tuple[int, int]:
+    """D9: forget one learner in one course (the request's stream in the current epoch).
+
+    Idempotent: a stream that is already gone deletes nothing and still succeeds. A stream stored
+    under another course is a reference conflict (409) and nothing is deleted.
+    """
+    if request["state_epoch"] != epoch:
+        raise MasteryError(409, "epoch_mismatch", "The request names another state epoch.")
+    learner, course = request["learner_ref"], request["course_ref"]
+    conn.execute("BEGIN IMMEDIATE")
+    try:
+        if store.stream_courses(conn, epoch, learner) - {course}:
+            raise MasteryError(409, "reference_conflict", "The learner stream belongs to another course.")
+        counts = store.delete_learner(conn, epoch, learner)
+        conn.execute("COMMIT")
+    except BaseException:
+        if conn.in_transaction:
+            conn.execute("ROLLBACK")
+        raise
+    store.checkpoint(conn)
+    return counts
+
+
+def build_delete_result(request: dict, counts: tuple[int, int]) -> dict:
+    return {
+        "protocol": PROTOCOL,
+        "request_id": request["request_id"],
+        "state_epoch": request["state_epoch"],
+        "course_ref": request["course_ref"],
+        "learner_ref": request["learner_ref"],
+        "mock": False,
+        "deleted_topics": counts[0],
+        "deleted_events": counts[1],
+    }
+
+
 def score(params: model.BktParams, topic: str, state: store.TopicState, last_seq: int, now: datetime) -> dict:
     review = None
     if state.last_practice is not None:

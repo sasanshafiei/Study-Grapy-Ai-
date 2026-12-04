@@ -8,6 +8,13 @@ pseudonymous learner stream, every applied event (needed for exactly-once dedupl
 Events are kept with the features the model uses, so a parameter upgrade re-folds a topic
 from its own history instead of mixing two parameter sets in one chain. Nothing here is a
 user id, course id, answer or question; references are CE's HMAC pseudonyms.
+
+Retention (decision 0003, D9): `delete_learner` removes a learner's whole stream in one epoch
+when core-api reports that the learner left the course (`learner_ref` is CE's HMAC of the user
+AND the course, so one stream is one learner in one course); `purge_epochs` drops every epoch
+but the configured one after a rotation. `secure_delete` overwrites deleted rows in the file, and
+a checkpoint after each deletion moves them out of the write-ahead log (unless a reader keeps it
+busy: then they stay in the -wal file until a later deletion or purge completes its checkpoint).
 """
 
 from __future__ import annotations
@@ -90,6 +97,7 @@ def connect(path: str | Path) -> sqlite3.Connection:
     conn = sqlite3.connect(str(path), timeout=30, isolation_level=None, check_same_thread=False)
     conn.execute("PRAGMA journal_mode=WAL")
     conn.execute("PRAGMA synchronous=FULL")
+    conn.execute("PRAGMA secure_delete=ON")  # deleted learner data is overwritten, not left in free pages
     conn.executescript(SCHEMA)
     return conn
 
@@ -141,6 +149,45 @@ def insert_event(conn, epoch: str, learner: str, event: Event) -> None:
         (epoch, learner, event.event_id, event.topic_id, event.topic_seq, event.qtype, event.difficulty,
          int(event.correct), format_timestamp(event.submitted_at)),
     )
+
+
+def stream_courses(conn, epoch: str, learner: str) -> set[str]:
+    rows = conn.execute("SELECT DISTINCT course_ref FROM topic_state WHERE epoch = ? AND learner_ref = ?",
+                        (epoch, learner)).fetchall()
+    return {r[0] for r in rows}
+
+
+def delete_learner(conn, epoch: str, learner: str) -> tuple[int, int]:
+    """Delete one learner stream of one epoch; returns (topics, events) deleted. Caller owns the transaction."""
+    topics = conn.execute("DELETE FROM topic_state WHERE epoch = ? AND learner_ref = ?", (epoch, learner)).rowcount
+    events = conn.execute("DELETE FROM applied_events WHERE epoch = ? AND learner_ref = ?", (epoch, learner)).rowcount
+    return topics, events
+
+
+def purge_epochs(conn, keep: str) -> dict[str, tuple[int, int]]:
+    """Delete every epoch except `keep` in one transaction; returns {epoch: (topics, events)} deleted."""
+    conn.execute("BEGIN IMMEDIATE")
+    try:
+        epochs = sorted({r[0] for r in conn.execute(
+            "SELECT epoch FROM topic_state WHERE epoch <> ? UNION SELECT epoch FROM applied_events WHERE epoch <> ?",
+            (keep, keep))})  # fmt: skip
+        purged = {}
+        for epoch in epochs:
+            topics = conn.execute("DELETE FROM topic_state WHERE epoch = ?", (epoch,)).rowcount
+            events = conn.execute("DELETE FROM applied_events WHERE epoch = ?", (epoch,)).rowcount
+            purged[epoch] = (topics, events)
+        conn.execute("COMMIT")
+    except BaseException:
+        if conn.in_transaction:
+            conn.execute("ROLLBACK")
+        raise
+    checkpoint(conn)
+    return purged
+
+
+def checkpoint(conn) -> None:
+    """Copy the write-ahead log into the database and empty it, so deleted rows do not linger there."""
+    conn.execute("PRAGMA wal_checkpoint(TRUNCATE)")
 
 
 def save_topic(conn, params: model.BktParams, epoch: str, learner: str, topic: str, state: TopicState) -> None:
