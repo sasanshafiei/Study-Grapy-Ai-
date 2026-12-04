@@ -283,6 +283,46 @@ paths:
         content:
           application/json:
             schema: {$ref: '#/components/schemas/MasteryRequest'}
+  /ai/v1/mastery/delete:
+    post:
+      operationId: masteryDelete
+      tags: [Mastery]
+      summary: Delete a learner's state for one course
+      description: Decision 0003, D9. Core-api calls this when a learner leaves a course. Delete every event and topic
+        state stored for the learner_ref in the pinned epoch (learner_ref is scoped to one course), then echo the identity
+        and report how many topics and events were deleted. Idempotent, so a stream that is already gone deletes nothing and
+        succeeds with zero counts. A stream stored under another course_ref is a 409 reference_conflict and nothing is
+        deleted. Afterwards the next update for this learner_ref starts again at topic_seq 1.
+      parameters:
+      - in: header
+        name: X-StudyGraph-Protocol
+        required: true
+        schema: {const: studygraph.mastery/1}
+      responses:
+        '200':
+          description: Completed JSON response.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/MasteryDeleteResult'}
+          headers:
+            Content-Length: {$ref: '#/components/headers/ContentLength'}
+        '400': {$ref: '#/components/responses/Error400'}
+        '401': {$ref: '#/components/responses/Error401'}
+        '403': {$ref: '#/components/responses/Error403'}
+        '408': {$ref: '#/components/responses/Error408'}
+        '409': {$ref: '#/components/responses/Error409'}
+        '413': {$ref: '#/components/responses/Error413'}
+        '415': {$ref: '#/components/responses/Error415'}
+        '422': {$ref: '#/components/responses/Error422'}
+        '429': {$ref: '#/components/responses/Error429'}
+        '500': {$ref: '#/components/responses/Error500'}
+        '503': {$ref: '#/components/responses/Error503'}
+        '504': {$ref: '#/components/responses/Error504'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/MasteryDeleteRequest'}
   /ai/v1/recommendations/capabilities:
     get:
       operationId: recommendationsCapabilities
@@ -1047,6 +1087,31 @@ components:
           items: {$ref: '#/components/schemas/TopicScore'}
           minItems: 1
           maxItems: 1000
+    MasteryDeleteRequest:
+      type: object
+      additionalProperties: false
+      required: [protocol, request_id, state_epoch, course_ref, learner_ref]
+      properties:
+        protocol: {const: studygraph.mastery/1}
+        request_id: {$ref: '#/components/schemas/Uuid'}
+        state_epoch: {$ref: '#/components/schemas/Uuid'}
+        course_ref: {$ref: '#/components/schemas/Sha256'}
+        learner_ref: {$ref: '#/components/schemas/Sha256'}
+    MasteryDeleteResult:
+      type: object
+      additionalProperties: false
+      required: [protocol, request_id, state_epoch, course_ref, learner_ref, mock, deleted_topics, deleted_events]
+      properties:
+        protocol: {const: studygraph.mastery/1}
+        request_id: {$ref: '#/components/schemas/Uuid'}
+        state_epoch: {$ref: '#/components/schemas/Uuid'}
+        course_ref: {$ref: '#/components/schemas/Sha256'}
+        learner_ref: {$ref: '#/components/schemas/Sha256'}
+        mock:
+          type: boolean
+          description: 'Real provider: false. The shipped fixture service always returns true. CE refuses mock providers.'
+        deleted_topics: {type: integer, minimum: 0}
+        deleted_events: {type: integer, minimum: 0}
     LocalId:
       type: string
       pattern: '^[A-Za-z0-9][A-Za-z0-9._:-]{0,63}$'

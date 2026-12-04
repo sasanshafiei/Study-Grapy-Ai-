@@ -239,6 +239,16 @@ batch retried, backoff, `blocked` after `MASTERY_MAX_FAILURES`), never a global 
 marks the model `incompatible` (`ai_state_mismatch`): every stream stops, predictions are hidden,
 all events are retained.
 
+### `POST /ai/v1/mastery/delete` (decision 0003, D9; no CE caller yet)
+
+Body `{"protocol", "request_id", "state_epoch", "course_ref", "learner_ref"}`; reply echoes them with
+`mock`, `deleted_topics` and `deleted_events`. The AI service deletes everything it stores for that
+`learner_ref` in that epoch. It is idempotent (zeros when already gone), refuses another epoch (409
+`epoch_mismatch`) and a stream stored under another `course_ref` (409 `reference_conflict`). The CE
+side still has to call it when a learner leaves a course, delete or reset that stream's own
+delivery state so a later re-enrolment starts at `topic_seq` 1, and treat a 409 like any other
+delivery failure. Until that hook exists, no AI learner state is deleted.
+
 ## Pins, epochs and state loss
 
 Pinned in the environment (all required while delivery is enabled; malformed values refuse start):
@@ -264,6 +274,9 @@ predictions made under the old pin until new ones arrive; a batch built for anot
 4. Update `MASTERY_STATE_EPOCH`, call `clear_model_block`, re-enable dispatch. A probe started
    before the switch cannot overwrite the new state (database-time fence); responses carry the
    epoch and are checked against the pin.
+
+5. Once CE's probe is `compatible` under the new epoch, AI-2 runs `python -m app.mastery.admin
+   purge-epochs --keep <new epoch> --yes` on ai-service, which deletes the old epochs' state (D9).
 
 No automatic reset or full-corpus replay exists in M8.
 

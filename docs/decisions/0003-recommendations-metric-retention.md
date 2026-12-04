@@ -62,4 +62,5 @@ before a deletion is not restored after it.
 - The recommendation evaluation's metric is no longer labelled "proposed".
 - D9 needs a deletion operation in the mastery profile and an unenrolment hook on the CE side;
   until then no AI learner state is deleted, and the retention rule is a commitment, not a
-  running feature.
+  running feature. The AI side (`POST /ai/v1/mastery/delete` and `admin purge-epochs`) follows
+  in its own contract-change pull request; the CE hook is still to build.

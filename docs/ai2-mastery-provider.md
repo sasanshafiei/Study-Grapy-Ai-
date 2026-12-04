@@ -145,6 +145,7 @@ events as `duplicate_event_ids` with the current scores. A batch commits all or 
 | Gap after the stored sequence (state lost) | 200 with true `attempts_seen` < `through_seq`: CE's StateMismatch; nothing stored |
 | Other epoch | 409 `epoch_mismatch` |
 | Non-consecutive sequences inside one topic, > `max_events` | 422 |
+| `POST /ai/v1/mastery/delete` for the stream (D9) | 200 with the deleted counts (0 when already gone); 409 `reference_conflict` if the stream is another course's |
 
 ## Configuration
 
@@ -173,7 +174,7 @@ Step 1, ai-service in real mode (`MASTERY_PROVIDER=real` in `.env`, then
 
 ```sh
 curl -s localhost:8001/health
-#   "real_profiles": ["mastery"], "mock_profiles": ["index", "chat", "quiz"]
+#   "real_profiles": ["mastery"], "mock_profiles": ["index", "chat", "quiz", "recommendations"]
 docker compose exec ai-service python -m app.mastery.admin status
 #   provider: real / model: studygraph-bkt / 1.0.1-assist09 / configured epoch: <the .env value>
 #   integrity: ok
@@ -226,6 +227,34 @@ docker compose exec ai-service python -m app.mastery.admin status   # same count
 ```
 
 Then CE's `probe` must be `compatible` before delivery is turned back on.
+
+## Retention (decision 0003, D9)
+
+AI learner state is kept only while it is needed:
+
+- **A learner leaves a course.** Core-api calls `POST /ai/v1/mastery/delete` with the stream's
+  `learner_ref`, `course_ref` and the pinned epoch. The service deletes every event and topic state
+  of that stream in that epoch (`learner_ref` is CE's HMAC of the user and the course, so this is
+  one learner in one course) and answers with the counts. Deleting again succeeds with zeros. The
+  AI service still reads no core table: it learns about the unenrolment only from this call, and
+  CE's unenrolment hook that makes it is **not built yet**, so nothing is deleted automatically today.
+  If the learner rejoins, CE must restart that stream at `topic_seq` 1; continuing the old numbering
+  is reported as lost state.
+- **After an epoch rotation.** Once the new epoch is pinned on both sides and CE's `probe` is
+  `compatible`, drop the old epochs:
+
+  ```sh
+  docker compose exec ai-service python -m app.mastery.admin purge-epochs --keep "$MASTERY_STATE_EPOCH" --yes
+  ```
+
+  It refuses unless `--keep` equals the service's `MASTERY_STATE_EPOCH`, prints counts only and
+  compacts the file.
+- **Deleted means gone from the file.** The store runs with SQLite `secure_delete` and checkpoints
+  the write-ahead log after each deletion, so deleted rows are overwritten, not left in free pages
+  (a test checks the file bytes).
+- **Backups.** A backup taken before a deletion still holds the deleted learner. Never restore it
+  over a newer deletion; delete such backups (or let them expire) instead. The restore rule above
+  (only a current backup) already excludes them.
 
 ## Rehearsal (disposable stack)
 

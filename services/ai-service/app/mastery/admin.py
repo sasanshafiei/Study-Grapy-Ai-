@@ -2,6 +2,7 @@
 
     python -m app.mastery.admin status [--path FILE]
     python -m app.mastery.admin backup --out FILE [--path FILE]
+    python -m app.mastery.admin purge-epochs --keep EPOCH --yes [--path FILE]
 
 `status` is read-only and prints aggregates only: the configured epoch and model, and per stored
 epoch the number of learner streams, topics and events, the newest answer time and how many topics
@@ -12,17 +13,23 @@ backup file.
 `backup` writes a consistent copy with SQLite's online backup (safe while the service runs; WAL
 included), checks it with `PRAGMA integrity_check` and refuses to overwrite an existing file.
 There is deliberately no restore command: see "Backup and restore" in docs/ai2-mastery-provider.md.
+
+`purge-epochs` (decision 0003, D9) deletes every stored epoch except `--keep`, after an epoch
+rotation. `--keep` must equal MASTERY_STATE_EPOCH, so the live epoch cannot be purged by a typo,
+and `--yes` is required. It prints counts only, then compacts the file (VACUUM) so the deleted
+rows leave it. Backups taken before the purge still hold the old epochs: delete them too.
 """
 
 from __future__ import annotations
 
 import argparse
 import os
+import re
 import sqlite3
 import sys
 from pathlib import Path
 
-from . import model
+from . import model, store
 
 DEFAULT_PATH = "/data/mastery/state.sqlite3"
 
@@ -100,14 +107,44 @@ def cmd_backup(args) -> int:
     return 0
 
 
+def cmd_purge_epochs(args) -> int:
+    configured = os.environ.get("MASTERY_STATE_EPOCH", "")
+    if not re.fullmatch(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}", args.keep):
+        print("refused: --keep must be a lower-case canonical UUID", file=sys.stderr)
+        return 2
+    if args.keep != configured:
+        print("refused: --keep must equal MASTERY_STATE_EPOCH (the epoch the service runs)", file=sys.stderr)
+        return 2
+    if not args.yes:
+        print("refused: add --yes to delete every other epoch (this cannot be undone)", file=sys.stderr)
+        return 2
+    path = Path(args.path)
+    if not path.is_file():
+        raise FileNotFoundError(f"no state file at {path}")
+    conn = store.connect(path)
+    try:
+        purged = store.purge_epochs(conn, args.keep)
+        conn.execute("VACUUM")
+    finally:
+        conn.close()
+    if not purged:
+        print("nothing to purge: only the configured epoch is stored")
+    for epoch, (topics, events) in purged.items():
+        print(f"purged epoch {epoch}: {topics} topics, {events} events")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m app.mastery.admin", description=__doc__.splitlines()[0])
     sub = parser.add_subparsers(dest="command", required=True)
-    for name, func in (("status", cmd_status), ("backup", cmd_backup)):
+    for name, func in (("status", cmd_status), ("backup", cmd_backup), ("purge-epochs", cmd_purge_epochs)):
         cmd = sub.add_parser(name)
         cmd.add_argument("--path", default=os.environ.get("MASTERY_STATE_PATH", DEFAULT_PATH))
         if name == "backup":
             cmd.add_argument("--out", required=True, help="new file; an existing file is never overwritten")
+        if name == "purge-epochs":
+            cmd.add_argument("--keep", required=True, help="the configured MASTERY_STATE_EPOCH; every other epoch goes")
+            cmd.add_argument("--yes", action="store_true", help="confirm the deletion")
         cmd.set_defaults(func=func)
     args = parser.parse_args(argv)
     try:
