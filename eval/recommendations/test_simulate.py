@@ -76,3 +76,71 @@ def test_paired_report_over_seeds():
             assert set(scenarios) == set(simulate.SCENARIOS)
             for row in scenarios.values():
                 assert len(row["diff_by_seed"]) == 2 and row["pooled"]["p"] <= row["pooled"]["p_holm"] <= 1.0
+                assert sum(row["learners_by_seed"]) == row["pooled"]["learners"] <= 2 * 60
+
+
+def test_static_scenarios_score_the_one_generated_weak_topic():
+    rng = random.Random(21)
+    for name, scenario in simulate.SCENARIOS.items():
+        if scenario.get("learning"):
+            continue
+        for lr in (simulate.make_learner(rng, scenario) for _ in range(200)):
+            assert lr.targets == {lr.weak}
+            assert all(lr.truth[lr.weak] < p for t, p in lr.truth.items() if t != lr.weak), name
+
+
+def test_learning_scenario_scores_the_topics_unlearned_at_the_end():
+    params = mastery_model.load_params()
+    medium = params.emission("mcq", "medium")
+    scenario = simulate.SCENARIOS["learning (BKT learners, 4-12 answers)"]
+    learners = [simulate.make_learner(random.Random(i), scenario, params) for i in range(1000)]
+    for lr in learners:
+        assert lr.targets == {t for t, p in lr.truth.items() if p == medium.guess}
+        assert lr.targets <= set(lr.answers)  # only practised topics can be weak
+    # The regression: the topic generated to be weak is often learned by the end, other topics
+    # often are not, and some learners have nothing left to find.
+    assert sum(lr.weak not in lr.targets for lr in learners) > 100
+    assert sum(len(lr.targets - {lr.weak}) > 0 for lr in learners) > 100
+    assert sum(not lr.targets for lr in learners) > 10
+
+
+def _learner(targets, truth):
+    topics = list(truth)
+    answers = {t: [(False, "medium", simulate.START)] * 3 for t in topics}
+    return simulate.Learner(topics, topics[0], truth, answers, {}, set(), frozenset(targets))
+
+
+def test_score_uses_any_weak_topic_and_leaves_out_learners_without_one():
+    a, b, c, d = (uuid.UUID(int=i) for i in range(1, 5))
+    truth = {a: 0.25, b: 0.25, c: 0.81, d: 0.81}
+    two_weak = _learner({a, b}, truth)
+    none_left = _learner(set(), {a: 0.81, b: 0.81, c: 0.81, d: 0.81})
+    m = simulate.score([(two_weak, [c, c, b, a]), (none_left, [a, b, c])])
+    assert (m["learners"], m["learners_scored"], m["learners_without_weak_topic"]) == (2, 1, 1)
+    assert m["hit_at_3"] == 1.0 and m["hit_at_1"] == 0.0  # b is the 2nd distinct topic; c is not weak
+    assert m["item_hit_at_3"] == 1.0  # the third item is b
+    assert m["weak_topics_per_scored_learner"] == 2.0
+    assert m["hit_at_3_by_chance"] == round(1 - 20 / 56, 4)  # 3 of 8 topics at random, 2 weak
+    assert m["strong_topic_share_of_top3"] == round(4 / 6, 4)  # c of [c, b, a]; all of [a, b, c] (none left)
+    e = uuid.UUID(int=5)  # a topic that was not practised
+    assert simulate.hit(two_weak, [c, c, c, a])  # a is the 2nd distinct topic, though the 4th item
+    assert not simulate.hit(two_weak, [c, d, e, a])  # a is only the 4th distinct topic
+    empty = simulate.score([(none_left, [a])])
+    assert empty["learners_scored"] == 0 and empty["hit_at_3"] is None and empty["hit_at_3_ci95"] == [0.0, 0.0]
+
+
+def test_paired_vectors_cover_the_same_learners_with_a_weak_topic():
+    _, hits = simulate.evaluate(learners=120, seed=3)
+    rng = random.Random(3 * 1000 + list(simulate.SCENARIOS).index("learning (BKT learners, 4-12 answers)"))
+    params = mastery_model.load_params()
+    scenario = simulate.SCENARIOS["learning (BKT learners, 4-12 answers)"]
+    expected = sum(bool(simulate.make_learner(rng, scenario, params).targets) for _ in range(120))
+    for setting in hits.values():
+        for name, systems in setting.items():
+            lengths = {len(v) for v in systems.values()}
+            assert len(lengths) == 1
+            if name.startswith("learning"):
+                assert lengths == {expected} and expected < 120
+            else:
+                assert lengths == {120}
+    assert simulate.paired([], []) == {"learners": 0, "diff": 0.0, "ci95": [0.0, 0.0], "a_only": 0, "b_only": 0, "p": 1.0}

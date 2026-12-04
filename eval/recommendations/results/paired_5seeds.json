@@ -7,12 +7,19 @@
     2030
   ],
   "learners_per_scenario": 2000,
-  "metric": "hit_at_3 (weak topic among the first 3 distinct topics)",
+  "metric": "hit_at_3 (a weak topic among the first 3 distinct topics; learners with a weak topic only)",
   "test": "exact McNemar, two-sided; pooled p Holm-adjusted per pair over scenarios x limits; 0.0 = below 1e-300",
   "comparisons": {
     "ranker, recent answers + mastery vs rule_based/1 (core-api today)": {
       "equal limit: 2 items per weak topic": {
         "sparse (2-5 answers per topic)": {
+          "learners_by_seed": [
+            2000,
+            2000,
+            2000,
+            2000,
+            2000
+          ],
           "hit_at_3_by_seed": {
             "ranker, recent answers + mastery": [
               0.8315,
@@ -39,6 +46,7 @@
           "seeds_a_better_p05": 5,
           "seeds_b_better_p05": 0,
           "pooled": {
+            "learners": 10000,
             "diff": 0.2187,
             "ci95": [
               0.2105,
@@ -51,6 +59,13 @@
           }
         },
         "typical (4-12 answers)": {
+          "learners_by_seed": [
+            2000,
+            2000,
+            2000,
+            2000,
+            2000
+          ],
           "hit_at_3_by_seed": {
             "ranker, recent answers + mastery": [
               0.9005,
@@ -77,6 +92,7 @@
           "seeds_a_better_p05": 2,
           "seeds_b_better_p05": 0,
           "pooled": {
+            "learners": 10000,
             "diff": 0.0027,
             "ci95": [
               0.0015,
@@ -89,6 +105,13 @@
           }
         },
         "rich (10-30 answers)": {
+          "learners_by_seed": [
+            2000,
+            2000,
+            2000,
+            2000,
+            2000
+          ],
           "hit_at_3_by_seed": {
             "ranker, recent answers + mastery": [
               0.9055,
@@ -115,6 +138,7 @@
           "seeds_a_better_p05": 5,
           "seeds_b_better_p05": 0,
           "pooled": {
+            "learners": 10000,
             "diff": 0.0074,
             "ci95": [
               0.0057,
@@ -127,6 +151,13 @@
           }
         },
         "close (weak 0.30-0.50, others 0.55-0.80)": {
+          "learners_by_seed": [
+            2000,
+            2000,
+            2000,
+            2000,
+            2000
+          ],
           "hit_at_3_by_seed": {
             "ranker, recent answers + mastery": [
               0.805,
@@ -153,6 +184,7 @@
           "seeds_a_better_p05": 0,
           "seeds_b_better_p05": 0,
           "pooled": {
+            "learners": 10000,
             "diff": 0.0012,
             "ci95": [
               -0.0007,
@@ -165,46 +197,61 @@
           }
         },
         "learning (BKT learners, 4-12 answers)": {
+          "learners_by_seed": [
+            1634,
+            1670,
+            1645,
+            1653,
+            1623
+          ],
           "hit_at_3_by_seed": {
             "ranker, recent answers + mastery": [
-              0.8095,
-              0.8175,
-              0.806,
-              0.8035,
-              0.821
+              0.9688,
+              0.9677,
+              0.9702,
+              0.9619,
+              0.971
             ],
             "rule_based/1 (core-api today)": [
-              0.807,
-              0.8155,
-              0.804,
-              0.803,
-              0.8205
+              0.967,
+              0.9665,
+              0.969,
+              0.9607,
+              0.9717
             ]
           },
           "diff_by_seed": [
-            0.0025,
-            0.002,
-            0.002,
-            0.0005,
-            0.0005
+            0.0018,
+            0.0012,
+            0.0012,
+            0.0012,
+            -0.0006
           ],
           "seeds_a_better_p05": 0,
           "seeds_b_better_p05": 0,
           "pooled": {
-            "diff": 0.0015,
+            "learners": 8225,
+            "diff": 0.001,
             "ci95": [
-              0.0005,
-              0.0025
+              0.0001,
+              0.0018
             ],
-            "a_only": 20,
-            "b_only": 5,
-            "p": 0.004077315330505371,
-            "p_holm": 0.020386576652526855
+            "a_only": 10,
+            "b_only": 2,
+            "p": 0.03857421875,
+            "p_holm": 0.154296875
           }
         }
       },
       "equal limit: 3 items per weak topic": {
         "sparse (2-5 answers per topic)": {
+          "learners_by_seed": [
+            2000,
+            2000,
+            2000,
+            2000,
+            2000
+          ],
           "hit_at_3_by_seed": {
             "ranker, recent answers + mastery": [
               0.7995,
@@ -231,6 +278,7 @@
           "seeds_a_better_p05": 5,
           "seeds_b_better_p05": 0,
           "pooled": {
+            "learners": 10000,
             "diff": 0.1995,
             "ci95": [
               0.1913,
@@ -243,6 +291,13 @@
           }
         },
         "typical (4-12 answers)": {
+          "learners_by_seed": [
+            2000,
+            2000,
+            2000,
+            2000,
+            2000
+          ],
           "hit_at_3_by_seed": {
             "ranker, recent answers + mastery": [
               0.8895,
@@ -269,6 +324,7 @@
           "seeds_a_better_p05": 0,
           "seeds_b_better_p05": 0,
           "pooled": {
+            "learners": 10000,
             "diff": 0.0013,
             "ci95": [
               -0.0003,
@@ -281,6 +337,13 @@
           }
         },
         "rich (10-30 answers)": {
+          "learners_by_seed": [
+            2000,
+            2000,
+            2000,
+            2000,
+            2000
+          ],
           "hit_at_3_by_seed": {
             "ranker, recent answers + mastery": [
               0.9015,
@@ -307,6 +370,7 @@
           "seeds_a_better_p05": 5,
           "seeds_b_better_p05": 0,
           "pooled": {
+            "learners": 10000,
             "diff": 0.0079,
             "ci95": [
               0.0057,
@@ -319,6 +383,13 @@
           }
         },
         "close (weak 0.30-0.50, others 0.55-0.80)": {
+          "learners_by_seed": [
+            2000,
+            2000,
+            2000,
+            2000,
+            2000
+          ],
           "hit_at_3_by_seed": {
             "ranker, recent answers + mastery": [
               0.7585,
@@ -345,6 +416,7 @@
           "seeds_a_better_p05": 0,
           "seeds_b_better_p05": 0,
           "pooled": {
+            "learners": 10000,
             "diff": -0.0032,
             "ci95": [
               -0.0063,
@@ -353,45 +425,53 @@
             "a_only": 106,
             "b_only": 138,
             "p": 0.04696981138487365,
-            "p_holm": 0.14090943415462093
+            "p_holm": 0.154296875
           }
         },
         "learning (BKT learners, 4-12 answers)": {
+          "learners_by_seed": [
+            1634,
+            1670,
+            1645,
+            1653,
+            1623
+          ],
           "hit_at_3_by_seed": {
             "ranker, recent answers + mastery": [
-              0.7835,
-              0.797,
-              0.776,
-              0.7755,
-              0.797
+              0.9608,
+              0.9605,
+              0.9605,
+              0.9546,
+              0.9661
             ],
             "rule_based/1 (core-api today)": [
-              0.782,
-              0.7935,
-              0.775,
-              0.775,
-              0.7915
+              0.9584,
+              0.9599,
+              0.9568,
+              0.954,
+              0.9643
             ]
           },
           "diff_by_seed": [
-            0.0015,
-            0.0035,
-            0.001,
-            0.0005,
-            0.0055
+            0.0024,
+            0.0006,
+            0.0036,
+            0.0006,
+            0.0018
           ],
           "seeds_a_better_p05": 1,
           "seeds_b_better_p05": 0,
           "pooled": {
-            "diff": 0.0024,
+            "learners": 8225,
+            "diff": 0.0018,
             "ci95": [
               0.0006,
-              0.0042
+              0.0031
             ],
-            "a_only": 54,
-            "b_only": 30,
-            "p": 0.011634454119925829,
-            "p_holm": 0.046537816479703314
+            "a_only": 21,
+            "b_only": 6,
+            "p": 0.005924612283706665,
+            "p_holm": 0.029623061418533325
           }
         }
       }
@@ -399,6 +479,13 @@
     "ranker, recent answers only vs rule_based/1 (core-api today)": {
       "equal limit: 2 items per weak topic": {
         "sparse (2-5 answers per topic)": {
+          "learners_by_seed": [
+            2000,
+            2000,
+            2000,
+            2000,
+            2000
+          ],
           "hit_at_3_by_seed": {
             "ranker, recent answers only": [
               0.8295,
@@ -425,6 +512,7 @@
           "seeds_a_better_p05": 5,
           "seeds_b_better_p05": 0,
           "pooled": {
+            "learners": 10000,
             "diff": 0.2167,
             "ci95": [
               0.2086,
@@ -437,6 +525,13 @@
           }
         },
         "typical (4-12 answers)": {
+          "learners_by_seed": [
+            2000,
+            2000,
+            2000,
+            2000,
+            2000
+          ],
           "hit_at_3_by_seed": {
             "ranker, recent answers only": [
               0.8965,
@@ -463,6 +558,7 @@
           "seeds_a_better_p05": 0,
           "seeds_b_better_p05": 0,
           "pooled": {
+            "learners": 10000,
             "diff": 0.0001,
             "ci95": [
               -0.0003,
@@ -475,6 +571,13 @@
           }
         },
         "rich (10-30 answers)": {
+          "learners_by_seed": [
+            2000,
+            2000,
+            2000,
+            2000,
+            2000
+          ],
           "hit_at_3_by_seed": {
             "ranker, recent answers only": [
               0.899,
@@ -501,6 +604,7 @@
           "seeds_a_better_p05": 0,
           "seeds_b_better_p05": 0,
           "pooled": {
+            "learners": 10000,
             "diff": 0.0003,
             "ci95": [
               -0.0001,
@@ -513,6 +617,13 @@
           }
         },
         "close (weak 0.30-0.50, others 0.55-0.80)": {
+          "learners_by_seed": [
+            2000,
+            2000,
+            2000,
+            2000,
+            2000
+          ],
           "hit_at_3_by_seed": {
             "ranker, recent answers only": [
               0.8055,
@@ -539,6 +650,7 @@
           "seeds_a_better_p05": 0,
           "seeds_b_better_p05": 0,
           "pooled": {
+            "learners": 10000,
             "diff": -0.0004,
             "ci95": [
               -0.0014,
@@ -551,46 +663,61 @@
           }
         },
         "learning (BKT learners, 4-12 answers)": {
+          "learners_by_seed": [
+            1634,
+            1670,
+            1645,
+            1653,
+            1623
+          ],
           "hit_at_3_by_seed": {
             "ranker, recent answers only": [
-              0.8075,
-              0.816,
-              0.8045,
-              0.8025,
-              0.8205
+              0.967,
+              0.9671,
+              0.969,
+              0.9607,
+              0.9704
             ],
             "rule_based/1 (core-api today)": [
-              0.807,
-              0.8155,
-              0.804,
-              0.803,
-              0.8205
+              0.967,
+              0.9665,
+              0.969,
+              0.9607,
+              0.9717
             ]
           },
           "diff_by_seed": [
-            0.0005,
-            0.0005,
-            0.0005,
-            -0.0005,
-            0.0
+            0.0,
+            0.0006,
+            0.0,
+            0.0,
+            -0.0012
           ],
           "seeds_a_better_p05": 0,
           "seeds_b_better_p05": 0,
           "pooled": {
-            "diff": 0.0002,
+            "learners": 8225,
+            "diff": -0.0001,
             "ci95": [
-              -0.0004,
-              0.0008
+              -0.0005,
+              0.0003
             ],
-            "a_only": 5,
-            "b_only": 3,
-            "p": 0.7265625,
+            "a_only": 1,
+            "b_only": 2,
+            "p": 1.0,
             "p_holm": 1.0
           }
         }
       },
       "equal limit: 3 items per weak topic": {
         "sparse (2-5 answers per topic)": {
+          "learners_by_seed": [
+            2000,
+            2000,
+            2000,
+            2000,
+            2000
+          ],
           "hit_at_3_by_seed": {
             "ranker, recent answers only": [
               0.797,
@@ -617,6 +744,7 @@
           "seeds_a_better_p05": 5,
           "seeds_b_better_p05": 0,
           "pooled": {
+            "learners": 10000,
             "diff": 0.1972,
             "ci95": [
               0.1891,
@@ -629,6 +757,13 @@
           }
         },
         "typical (4-12 answers)": {
+          "learners_by_seed": [
+            2000,
+            2000,
+            2000,
+            2000,
+            2000
+          ],
           "hit_at_3_by_seed": {
             "ranker, recent answers only": [
               0.8875,
@@ -655,6 +790,7 @@
           "seeds_a_better_p05": 0,
           "seeds_b_better_p05": 0,
           "pooled": {
+            "learners": 10000,
             "diff": -0.0001,
             "ci95": [
               -0.0008,
@@ -667,6 +803,13 @@
           }
         },
         "rich (10-30 answers)": {
+          "learners_by_seed": [
+            2000,
+            2000,
+            2000,
+            2000,
+            2000
+          ],
           "hit_at_3_by_seed": {
             "ranker, recent answers only": [
               0.895,
@@ -693,6 +836,7 @@
           "seeds_a_better_p05": 0,
           "seeds_b_better_p05": 0,
           "pooled": {
+            "learners": 10000,
             "diff": 0.0007,
             "ci95": [
               -0.0006,
@@ -705,6 +849,13 @@
           }
         },
         "close (weak 0.30-0.50, others 0.55-0.80)": {
+          "learners_by_seed": [
+            2000,
+            2000,
+            2000,
+            2000,
+            2000
+          ],
           "hit_at_3_by_seed": {
             "ranker, recent answers only": [
               0.762,
@@ -731,6 +882,7 @@
           "seeds_a_better_p05": 0,
           "seeds_b_better_p05": 0,
           "pooled": {
+            "learners": 10000,
             "diff": -0.0001,
             "ci95": [
               -0.0019,
@@ -743,40 +895,48 @@
           }
         },
         "learning (BKT learners, 4-12 answers)": {
+          "learners_by_seed": [
+            1634,
+            1670,
+            1645,
+            1653,
+            1623
+          ],
           "hit_at_3_by_seed": {
             "ranker, recent answers only": [
-              0.7835,
-              0.795,
-              0.773,
-              0.7755,
-              0.793
+              0.9584,
+              0.9593,
+              0.9568,
+              0.954,
+              0.9643
             ],
             "rule_based/1 (core-api today)": [
-              0.782,
-              0.7935,
-              0.775,
-              0.775,
-              0.7915
+              0.9584,
+              0.9599,
+              0.9568,
+              0.954,
+              0.9643
             ]
           },
           "diff_by_seed": [
-            0.0015,
-            0.0015,
-            -0.002,
-            0.0005,
-            0.0015
+            0.0,
+            -0.0006,
+            0.0,
+            0.0,
+            0.0
           ],
           "seeds_a_better_p05": 0,
           "seeds_b_better_p05": 0,
           "pooled": {
-            "diff": 0.0006,
+            "learners": 8225,
+            "diff": -0.0001,
             "ci95": [
-              -0.0006,
-              0.0018
+              -0.0008,
+              0.0006
             ],
-            "a_only": 22,
-            "b_only": 16,
-            "p": 0.417692190836533,
+            "a_only": 4,
+            "b_only": 5,
+            "p": 1.0,
             "p_holm": 1.0
           }
         }
@@ -785,6 +945,13 @@
     "ranker, recent answers + mastery vs ranker, recent answers only": {
       "equal limit: 2 items per weak topic": {
         "sparse (2-5 answers per topic)": {
+          "learners_by_seed": [
+            2000,
+            2000,
+            2000,
+            2000,
+            2000
+          ],
           "hit_at_3_by_seed": {
             "ranker, recent answers + mastery": [
               0.8315,
@@ -811,6 +978,7 @@
           "seeds_a_better_p05": 0,
           "seeds_b_better_p05": 0,
           "pooled": {
+            "learners": 10000,
             "diff": 0.002,
             "ci95": [
               0.0006,
@@ -819,10 +987,17 @@
             "a_only": 36,
             "b_only": 16,
             "p": 0.0077874363057435225,
-            "p_holm": 0.046724617834461135
+            "p_holm": 0.03893718152871761
           }
         },
         "typical (4-12 answers)": {
+          "learners_by_seed": [
+            2000,
+            2000,
+            2000,
+            2000,
+            2000
+          ],
           "hit_at_3_by_seed": {
             "ranker, recent answers + mastery": [
               0.9005,
@@ -849,6 +1024,7 @@
           "seeds_a_better_p05": 2,
           "seeds_b_better_p05": 0,
           "pooled": {
+            "learners": 10000,
             "diff": 0.0026,
             "ci95": [
               0.0015,
@@ -861,6 +1037,13 @@
           }
         },
         "rich (10-30 answers)": {
+          "learners_by_seed": [
+            2000,
+            2000,
+            2000,
+            2000,
+            2000
+          ],
           "hit_at_3_by_seed": {
             "ranker, recent answers + mastery": [
               0.9055,
@@ -887,6 +1070,7 @@
           "seeds_a_better_p05": 5,
           "seeds_b_better_p05": 0,
           "pooled": {
+            "learners": 10000,
             "diff": 0.0071,
             "ci95": [
               0.0054,
@@ -899,6 +1083,13 @@
           }
         },
         "close (weak 0.30-0.50, others 0.55-0.80)": {
+          "learners_by_seed": [
+            2000,
+            2000,
+            2000,
+            2000,
+            2000
+          ],
           "hit_at_3_by_seed": {
             "ranker, recent answers + mastery": [
               0.805,
@@ -925,6 +1116,7 @@
           "seeds_a_better_p05": 0,
           "seeds_b_better_p05": 0,
           "pooled": {
+            "learners": 10000,
             "diff": 0.0016,
             "ci95": [
               -0.0001,
@@ -937,46 +1129,61 @@
           }
         },
         "learning (BKT learners, 4-12 answers)": {
+          "learners_by_seed": [
+            1634,
+            1670,
+            1645,
+            1653,
+            1623
+          ],
           "hit_at_3_by_seed": {
             "ranker, recent answers + mastery": [
-              0.8095,
-              0.8175,
-              0.806,
-              0.8035,
-              0.821
+              0.9688,
+              0.9677,
+              0.9702,
+              0.9619,
+              0.971
             ],
             "ranker, recent answers only": [
-              0.8075,
-              0.816,
-              0.8045,
-              0.8025,
-              0.8205
+              0.967,
+              0.9671,
+              0.969,
+              0.9607,
+              0.9704
             ]
           },
           "diff_by_seed": [
-            0.002,
-            0.0015,
-            0.0015,
-            0.001,
-            0.0005
+            0.0018,
+            0.0006,
+            0.0012,
+            0.0012,
+            0.0006
           ],
           "seeds_a_better_p05": 0,
           "seeds_b_better_p05": 0,
           "pooled": {
-            "diff": 0.0013,
+            "learners": 8225,
+            "diff": 0.0011,
             "ci95": [
-              0.0005,
-              0.0021
+              0.0004,
+              0.0018
             ],
-            "a_only": 15,
-            "b_only": 2,
-            "p": 0.002349853515625,
-            "p_holm": 0.016448974609375
+            "a_only": 9,
+            "b_only": 0,
+            "p": 0.00390625,
+            "p_holm": 0.0234375
           }
         }
       },
       "equal limit: 3 items per weak topic": {
         "sparse (2-5 answers per topic)": {
+          "learners_by_seed": [
+            2000,
+            2000,
+            2000,
+            2000,
+            2000
+          ],
           "hit_at_3_by_seed": {
             "ranker, recent answers + mastery": [
               0.7995,
@@ -1003,6 +1210,7 @@
           "seeds_a_better_p05": 0,
           "seeds_b_better_p05": 0,
           "pooled": {
+            "learners": 10000,
             "diff": 0.0023,
             "ci95": [
               -0.0,
@@ -1015,6 +1223,13 @@
           }
         },
         "typical (4-12 answers)": {
+          "learners_by_seed": [
+            2000,
+            2000,
+            2000,
+            2000,
+            2000
+          ],
           "hit_at_3_by_seed": {
             "ranker, recent answers + mastery": [
               0.8895,
@@ -1041,6 +1256,7 @@
           "seeds_a_better_p05": 0,
           "seeds_b_better_p05": 0,
           "pooled": {
+            "learners": 10000,
             "diff": 0.0014,
             "ci95": [
               -0.0002,
@@ -1053,6 +1269,13 @@
           }
         },
         "rich (10-30 answers)": {
+          "learners_by_seed": [
+            2000,
+            2000,
+            2000,
+            2000,
+            2000
+          ],
           "hit_at_3_by_seed": {
             "ranker, recent answers + mastery": [
               0.9015,
@@ -1079,6 +1302,7 @@
           "seeds_a_better_p05": 5,
           "seeds_b_better_p05": 0,
           "pooled": {
+            "learners": 10000,
             "diff": 0.0072,
             "ci95": [
               0.0053,
@@ -1091,6 +1315,13 @@
           }
         },
         "close (weak 0.30-0.50, others 0.55-0.80)": {
+          "learners_by_seed": [
+            2000,
+            2000,
+            2000,
+            2000,
+            2000
+          ],
           "hit_at_3_by_seed": {
             "ranker, recent answers + mastery": [
               0.7585,
@@ -1117,6 +1348,7 @@
           "seeds_a_better_p05": 0,
           "seeds_b_better_p05": 0,
           "pooled": {
+            "learners": 10000,
             "diff": -0.0031,
             "ci95": [
               -0.0058,
@@ -1129,41 +1361,49 @@
           }
         },
         "learning (BKT learners, 4-12 answers)": {
+          "learners_by_seed": [
+            1634,
+            1670,
+            1645,
+            1653,
+            1623
+          ],
           "hit_at_3_by_seed": {
             "ranker, recent answers + mastery": [
-              0.7835,
-              0.797,
-              0.776,
-              0.7755,
-              0.797
+              0.9608,
+              0.9605,
+              0.9605,
+              0.9546,
+              0.9661
             ],
             "ranker, recent answers only": [
-              0.7835,
-              0.795,
-              0.773,
-              0.7755,
-              0.793
+              0.9584,
+              0.9593,
+              0.9568,
+              0.954,
+              0.9643
             ]
           },
           "diff_by_seed": [
-            0.0,
-            0.002,
-            0.003,
-            0.0,
-            0.004
+            0.0024,
+            0.0012,
+            0.0036,
+            0.0006,
+            0.0018
           ],
-          "seeds_a_better_p05": 0,
+          "seeds_a_better_p05": 1,
           "seeds_b_better_p05": 0,
           "pooled": {
-            "diff": 0.0018,
+            "learners": 8225,
+            "diff": 0.0019,
             "ci95": [
-              0.0003,
-              0.0033
+              0.0008,
+              0.0031
             ],
-            "a_only": 38,
-            "b_only": 20,
-            "p": 0.024746035842440797,
-            "p_holm": 0.12373017921220399
+            "a_only": 19,
+            "b_only": 3,
+            "p": 0.0008554458618164062,
+            "p_holm": 0.005988121032714844
           }
         }
       }
