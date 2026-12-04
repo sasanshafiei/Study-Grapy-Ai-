@@ -43,7 +43,9 @@ def test_capabilities_pass_ce_probe(client):
     body = reply.json()
     assert body["mock"] is False and body["ordering"] == "per_topic"
     assert ce_protocol.validate_capabilities(200, body, PINS).status == "compatible"
-    assert client.get("/health").json()["real_profiles"] == ["mastery"]
+    health = client.get("/health").json()
+    assert health["real_profiles"] == ["mastery"] and health["mock_profiles"] == ["index", "chat", "quiz"]
+    assert health["mock"] is True  # index, chat and quiz are still the fixture
 
 
 def test_shared_fixture_request_is_accepted_by_ce(client):
