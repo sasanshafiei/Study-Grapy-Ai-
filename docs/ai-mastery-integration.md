@@ -1,8 +1,10 @@
 # AI-2 mastery integration: studygraph.mastery/1 (M8)
 
 **Status: core-api side implemented; delivery OFF by default (`MASTERY_DELIVERY_ENABLED=false`).**
-The mastery profile of the shared release candidate is approved by CE-1 and AI-2
-([decision 0002](decisions/0002-mastery-signoff.md)). The fixture provider reports `mock: true` on both operations, which CE refuses.
+The mastery profile of the shared release candidate is proposed for approval in
+[decision 0002](decisions/0002-mastery-signoff.md). CE-1 approved it on 2026-12-04; AI-2's
+agreement to CE-1's revisions is pending, so the profile is still PROPOSED and delivery stays off
+(see "Activation prerequisites"). The fixture provider reports `mock: true` on both operations, which CE refuses.
 [Provider handoff](ai-provider-handoff.md)
 
 Ownership: core-api owns the attempts (immutable events), the delivery state and the stored
