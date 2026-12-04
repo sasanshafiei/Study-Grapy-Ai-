@@ -24,6 +24,15 @@ class Settings(BaseSettings):
 
     database_url: SecretStr = SecretStr("postgresql+psycopg://studygraph:studygraph@db:5432/studygraph")
     redis_url: SecretStr = SecretStr("redis://redis:6379/0")
+    # Secret that signs access and refresh tokens (CE-3). Never logged or shown.
+    # When it is unset, every protected request fails closed with 401
+    # not_authenticated and POST /auth/login answers 503 auth_unavailable.
+    # When it is set it must be at least 32 characters (validated below).
+    jwt_secret: SecretStr | None = None
+    # Token lifetimes. The web client keeps the access token in session storage
+    # and does not refresh automatically yet, so the default covers a study day.
+    jwt_access_ttl_seconds: int = Field(default=12 * 3600, ge=60, le=7 * 86400)
+    jwt_refresh_ttl_seconds: int = Field(default=30 * 86400, ge=3600, le=365 * 86400)
     ai_service_url: str = "http://ai-service:8000"
     environment: str = "development"
     # Browser origins allowed to call the API cross-origin (F12, app/cors.py): a JSON array of exact
@@ -345,6 +354,13 @@ class Settings(BaseSettings):
         from .cors import validate_allowed_origins  # local: dependency-free
 
         validate_allowed_origins(self.cors_allowed_origins, self.environment)  # raises ValueError
+        # An empty value is treated as unset (fail closed); a short one is a
+        # configuration error, not a weak-but-working secret.
+        secret = None if self.jwt_secret is None else self.jwt_secret.get_secret_value()
+        if secret and len(secret.strip()) < 32:
+            raise ValueError("JWT_SECRET must be at least 32 characters when set")
+        if self.jwt_refresh_ttl_seconds <= self.jwt_access_ttl_seconds:
+            raise ValueError("JWT_REFRESH_TTL_SECONDS must exceed JWT_ACCESS_TTL_SECONDS")
         if not self.parse_timeout_seconds < self.parse_task_soft_time_limit_seconds < self.parse_task_time_limit_seconds:
             raise ValueError(
                 "PARSE_TIMEOUT_SECONDS < PARSE_TASK_SOFT_TIME_LIMIT_SECONDS < PARSE_TASK_TIME_LIMIT_SECONDS is required"
