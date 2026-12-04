@@ -40,7 +40,8 @@ def _open_existing(path: Path) -> sqlite3.Connection:
     return sqlite3.connect(f"file:{path.as_posix()}?mode=ro", uri=True, timeout=30)
 
 
-def summary(conn: sqlite3.Connection, version: str) -> list[dict]:
+def summary(conn: sqlite3.Connection, key: str) -> list[dict]:
+    """Counts per stored epoch; `key` is `store.state_key` of the served parameters."""
     tables = {r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type = 'table'")}
     if not {"topic_state", "applied_events"} <= tables:
         return []
@@ -49,7 +50,7 @@ def summary(conn: sqlite3.Connection, version: str) -> list[dict]:
         "(SELECT COUNT(*) FROM topic_state t WHERE t.epoch = e.epoch), "
         "(SELECT COUNT(*) FROM topic_state t WHERE t.epoch = e.epoch AND t.model_version <> ?) "
         "FROM applied_events e GROUP BY e.epoch ORDER BY e.epoch",
-        (version,),
+        (key,),
     ).fetchall()
     return [{"epoch": r[0], "learners": r[1], "events": r[2], "newest_answer": r[3], "topics": r[4],
              "topics_on_other_version": r[5]} for r in rows]
@@ -75,7 +76,7 @@ def cmd_status(args) -> int:
     conn = _open_existing(Path(args.path))
     try:
         integrity = conn.execute("PRAGMA integrity_check").fetchone()[0]
-        _print_summary(summary(conn, params.version), configured)
+        _print_summary(summary(conn, store.state_key(params)), configured)
     finally:
         conn.close()
     print(f"integrity: {integrity}")
@@ -94,7 +95,7 @@ def cmd_backup(args) -> int:
         source.backup(target)
         target.execute("PRAGMA journal_mode=DELETE")  # one self-contained file, no -wal/-shm beside it
         integrity = target.execute("PRAGMA integrity_check").fetchone()[0]
-        epochs = summary(target, model.load_params(os.environ.get("MASTERY_PARAMS_PATH") or None).version)
+        epochs = summary(target, store.state_key(model.load_params(os.environ.get("MASTERY_PARAMS_PATH") or None)))
     finally:
         target.close()
         source.close()

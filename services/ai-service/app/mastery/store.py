@@ -6,7 +6,9 @@ pseudonymous learner stream, every applied event (needed for exactly-once dedupl
 (state_epoch, learner_ref, event_id)) and one folded state per topic.
 
 Events are kept with the features the model uses, so a parameter upgrade re-folds a topic
-from its own history instead of mixing two parameter sets in one chain. Nothing here is a
+from its own history instead of mixing two parameter sets in one chain. A topic records the model
+name and version that folded it (`state_key`), so a new model with a reused version string is
+re-folded too. Nothing here is a
 user id, course id, answer or question; references are CE's HMAC pseudonyms.
 
 Retention (decision 0003, D9): `delete_learner` removes a learner's whole stream in one epoch
@@ -18,7 +20,9 @@ a checkpoint after each deletion moves them out of the write-ahead log.
 
 from __future__ import annotations
 
+import random
 import sqlite3
+import time
 from dataclasses import dataclass, replace
 from datetime import datetime
 from pathlib import Path
@@ -90,14 +94,49 @@ def step(params: model.BktParams, state: TopicState, event: Event) -> TopicState
     )
 
 
+SETUP_SECONDS = 30.0  # how long a connection keeps retrying the first-start setup
+
+
+def state_key(params: model.BktParams) -> str:
+    """What a stored topic records about the parameters that folded it: name and version together."""
+    return f"{params.name}/{params.version}"
+
+
+def _prepare(conn: sqlite3.Connection) -> None:
+    """Put the file in WAL mode and create the schema, retrying while another connection does the same.
+
+    Switching the journal mode and creating the tables take an exclusive lock. When several
+    connections open a brand-new file at once (first start, the first concurrent batches), SQLite
+    refuses some of them at once with "database is locked" instead of waiting for the busy timeout,
+    and `PRAGMA journal_mode=WAL` can also return the old mode without an error. WAL is stored in the
+    file, so after the first success this is one read.
+    """
+    deadline = time.monotonic() + SETUP_SECONDS
+    while True:
+        try:
+            if conn.execute("PRAGMA journal_mode").fetchone()[0].lower() != "wal":
+                mode = conn.execute("PRAGMA journal_mode=WAL").fetchone()[0]
+                if mode.lower() != "wal":
+                    raise sqlite3.OperationalError(f"database is locked (journal mode is still {mode})")
+            conn.executescript(SCHEMA)
+            return
+        except sqlite3.OperationalError as exc:
+            if "locked" not in str(exc) or time.monotonic() >= deadline:
+                raise
+        time.sleep(random.uniform(0.01, 0.05))
+
+
 def connect(path: str | Path) -> sqlite3.Connection:
     """One connection per request; autocommit mode so callers control BEGIN IMMEDIATE / COMMIT."""
     Path(path).parent.mkdir(parents=True, exist_ok=True)
     conn = sqlite3.connect(str(path), timeout=30, isolation_level=None, check_same_thread=False)
-    conn.execute("PRAGMA journal_mode=WAL")
-    conn.execute("PRAGMA synchronous=FULL")
-    conn.execute("PRAGMA secure_delete=ON")  # deleted learner data is overwritten, not left in free pages
-    conn.executescript(SCHEMA)
+    try:
+        _prepare(conn)
+        conn.execute("PRAGMA synchronous=FULL")
+        conn.execute("PRAGMA secure_delete=ON")  # deleted learner data is overwritten, not left in free pages
+    except BaseException:
+        conn.close()
+        raise
     return conn
 
 
@@ -119,7 +158,7 @@ def load_topic(conn, params: model.BktParams, epoch: str, learner: str, topic: s
     if row is None:
         return empty_state(params, course_ref)
     state = TopicState(row[0], row[1], row[2], row[3], parse_timestamp(row[4]))
-    if row[5] != params.version:  # parameters changed: re-fold the topic from its stored history
+    if row[5] != state_key(params):  # parameters changed: re-fold the topic from its stored history
         refolded = empty_state(params, row[0])
         for event in _events_of_topic(conn, epoch, learner, topic):
             refolded = step(params, refolded, event)
@@ -197,5 +236,5 @@ def save_topic(conn, params: model.BktParams, epoch: str, learner: str, topic: s
         "p_learned = excluded.p_learned, correct_streak = excluded.correct_streak, "
         "last_practice = excluded.last_practice, model_version = excluded.model_version",
         (epoch, learner, topic, state.course_ref, state.through_seq, state.p_learned, state.correct_streak,
-         format_timestamp(state.last_practice), params.version),
+         format_timestamp(state.last_practice), state_key(params)),
     )
