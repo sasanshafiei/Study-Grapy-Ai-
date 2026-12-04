@@ -29,7 +29,9 @@ parameter sets.
 
 Next-answer prediction on held-out students: 3,331 training and 832 test users, 206,531 / 52,778
 answers, 145 skills; difficulty = tercile of the problem's correct rate on training users only.
-Full output: `eval/mastery/results/assist09.json`.
+Full output: `eval/mastery/results/assist09.json`. These numbers are from AI-2's run, recorded
+in that file. The CE-1 review on 2026-12-04 checked the code, the tests and the synthetic run, but
+did not re-run the real dataset, which is not in the repository.
 
 **Dataset.** Download the "corrected, collapsed" skill builder CSV from
 <https://sites.google.com/site/assistmentsdata/home/2009-2010-assistment-data/skill-builder-data-2009-2010>
@@ -49,13 +51,15 @@ Check it with `sha256sum` or `Get-FileHash -Algorithm SHA256`.
 | **BKT as served (MCQ guess floor 0.25)** | **0.713** | **0.602** | **0.604** | **0.200** | **0.587** | **0.037** |
 
 - **Choice of metrics.** F1 and accuracy on the "correct" class are left out of the table but kept in
-  the JSON. 65 % of answers are correct, so the constant predictor scores F1 0.785, above every
-  real model. Macro-F1 and balanced accuracy weight both classes equally. ECE is the expected
+  the JSON. 65 % of answers are correct, so the constant predictor scores F1 0.785 on that class:
+  above both logistic models (0.780 and 0.782) and just below BKT (0.790), although its accuracy is
+  the lowest (0.646). Macro-F1 and balanced accuracy weight both classes equally. ECE is the expected
   calibration error over 10 equal-width bins.
 - **The served configuration is now evaluated (audit B4).** The last row applies the MCQ guess
   floor exactly as `BktParams.emission` does; a test checks that it matches the service.
   The floor applies only to MCQ answers, which are 7.5 % of the test answers, so it changes the
-  scores by under 0.001.
+  scores by under 0.001. This shows that the floor rarely binds on ASSISTments, not what it does
+  in a course whose quizzes are mostly MCQ.
 - **Calibration** (`reliability_bkt_served` in the JSON). The served model overestimates the
   chance of a correct answer at the top of the scale:
   - predicted 0.68 vs observed 0.62 in the 0.6–0.7 bin;
@@ -108,6 +112,12 @@ what poorly calibrated labels would cost:
   is ordered easy > medium > hard. If it is not, serve "medium" for every event.
 - Serving "medium" for every event is a change of input, not of parameters. It still needs a new
   model version, because the outputs change.
+
+**True/false items are not evaluated.** ASSISTments has no true/false items, so the served
+`true_false` guess floor (0.5, with slip capped at 0.49) has no offline evidence. With that floor a
+true/false answer, right or wrong, moves mastery less than an MCQ answer of the same difficulty.
+- **What to do:** once StudyGraph attempts exist, compare predicted and observed correct rates on
+  true/false items separately from MCQ.
 
 **B5: no forgetting.** As in standard BKT, mastery drops only after wrong answers and never with
 time; a topic not practised for months keeps its last value. The review schedule partly
