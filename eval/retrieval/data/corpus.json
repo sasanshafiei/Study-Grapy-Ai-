@@ -1,0 +1,59 @@
+{
+  "licence": "Original text written for this evaluation by the StudyGraph AI-1 team; CC0. Simplified introductory biology, not a substitute for course material.",
+  "course": "Introductory Biology (evaluation course)",
+  "documents": [
+    {"id": "c1", "origin": "class", "title": "Lecture 1: Cell Structure", "pages": [
+      "All living organisms are made of one or more cells. The cell theory states that every cell arises from a pre-existing cell. Robert Hooke first described cells in 1665 while examining cork.",
+      "Prokaryotic cells lack a membrane-bound nucleus. Their DNA is located in a region called the nucleoid. Bacteria and archaea are prokaryotes.",
+      "Eukaryotic cells keep their DNA inside a nucleus surrounded by a double membrane called the nuclear envelope. Nuclear pores allow RNA molecules to leave the nucleus.",
+      "The plasma membrane is a phospholipid bilayer with embedded proteins. It is selectively permeable, so small nonpolar molecules such as oxygen cross it easily while ions need transport proteins.",
+      "Ribosomes build proteins by joining amino acids in the order specified by messenger RNA. The rough endoplasmic reticulum is studded with ribosomes and folds proteins destined for secretion. The Golgi apparatus modifies, sorts and packages proteins into vesicles.",
+      "Lysosomes contain digestive enzymes that work best at an acidic pH of about 4.5. Plant cells have a cell wall made of cellulose and a large central vacuole that stores water and maintains turgor pressure."
+    ]},
+    {"id": "c2", "origin": "class", "title": "Lecture 2: Energy in Cells", "pages": [
+      "ATP is the main energy currency of the cell. Energy is released when the bond to the terminal phosphate group of ATP is hydrolysed, producing ADP and inorganic phosphate.",
+      "Photosynthesis converts light energy into chemical energy stored in glucose. In plants it takes place in chloroplasts. The overall reaction uses six molecules of carbon dioxide and six molecules of water to produce one glucose molecule and six molecules of oxygen.",
+      "The light-dependent reactions take place in the thylakoid membranes. Water is split during these reactions, which releases oxygen gas. The products ATP and NADPH carry energy to the Calvin cycle.",
+      "The Calvin cycle takes place in the stroma of the chloroplast. The enzyme rubisco fixes carbon dioxide by attaching it to ribulose bisphosphate.",
+      "Cellular respiration breaks down glucose to release energy. Glycolysis occurs in the cytoplasm and produces a net gain of two ATP molecules per glucose. The Krebs cycle runs in the mitochondrial matrix.",
+      "The electron transport chain is located in the inner mitochondrial membrane. Oxygen acts as the final electron acceptor and is reduced to water. Aerobic respiration yields roughly 30 to 32 ATP per glucose molecule.",
+      "When oxygen is absent, cells rely on fermentation to regenerate NAD+. Human muscle cells produce lactate during intense exercise, while yeast produces ethanol and carbon dioxide."
+    ]},
+    {"id": "c3", "origin": "class", "title": "Lecture 3: Genetics Basics", "pages": [
+      "A gene is a segment of DNA that codes for a functional product, usually a protein. DNA is built from four bases: adenine, thymine, guanine and cytosine. Adenine pairs with thymine and guanine pairs with cytosine.",
+      "Transcription copies a gene into messenger RNA in the nucleus. In RNA the base uracil replaces thymine. Translation of messenger RNA into protein happens at the ribosome.",
+      "Mitosis produces two genetically identical daughter cells and is used for growth and repair. Meiosis produces four haploid gametes, each with half the chromosome number of the parent cell.",
+      "Gregor Mendel studied inheritance in pea plants. An organism with two different alleles for a trait is called heterozygous. A cross between two heterozygous parents gives a 3 to 1 ratio of dominant to recessive phenotypes.",
+      "A mutation is a permanent change in the DNA sequence. A point mutation changes a single base and may alter one amino acid in the encoded protein."
+    ]},
+    {"id": "c4", "origin": "class", "title": "Lecture 4: Enzymes", "pages": [
+      "Enzymes are biological catalysts that speed up reactions by lowering the activation energy. They are not consumed by the reactions they catalyse.",
+      "The substrate binds to the active site of the enzyme. The induced fit model states that the active site changes shape slightly when the substrate binds.",
+      "Each enzyme has an optimum temperature and pH. Most human enzymes work best near 37 degrees Celsius, and high temperatures denature enzymes by disrupting their three-dimensional shape.",
+      "A competitive inhibitor binds to the active site and competes with the substrate. A non-competitive inhibitor binds elsewhere on the enzyme and changes the shape of the active site."
+    ]},
+    {"id": "e1", "origin": "external", "title": "Mitochondrion", "sections": [
+      [null, "A mitochondrion is an organelle found in most eukaryotic cells."],
+      ["Structure", "Mitochondria have an outer membrane and a folded inner membrane whose folds are called cristae. The cristae increase the surface area available for the electron transport chain."],
+      ["Origin", "The endosymbiotic theory proposes that mitochondria descend from free-living bacteria engulfed by an ancestral cell. Mitochondria contain their own circular DNA."],
+      ["Inheritance", "In most animals, mitochondrial DNA is inherited from the mother only."],
+      ["Energy yield", "Older textbooks state that aerobic respiration yields 36 to 38 ATP per glucose molecule."]
+    ]},
+    {"id": "e2", "origin": "external", "title": "DNA replication", "sections": [
+      [null, "DNA replication is the process by which a cell copies its DNA before division."],
+      ["Mechanism", "Replication is semiconservative: each new double helix keeps one original strand. The enzyme helicase unwinds the double helix, and DNA polymerase adds nucleotides only in the 5' to 3' direction."],
+      ["Leading and lagging strands", "The lagging strand is synthesised in short pieces called Okazaki fragments, which DNA ligase joins together."],
+      ["History", "The Meselson-Stahl experiment of 1958 provided evidence for semiconservative replication."]
+    ]},
+    {"id": "e3", "origin": "external", "title": "Energy flow in ecosystems", "sections": [
+      [null, "Energy enters most ecosystems as sunlight captured by producers."],
+      ["Trophic levels", "Only about 10 percent of the energy at one trophic level is passed to the next. Primary consumers eat producers, and secondary consumers eat primary consumers."],
+      ["Decomposers", "Decomposers such as fungi and bacteria break down dead organic matter and recycle nutrients."]
+    ]},
+    {"id": "e4", "origin": "external", "title": "Carbon fixation pathways", "sections": [
+      [null, "Not all plants fix carbon in the same way."],
+      ["C4 plants", "C4 plants such as maize first fix carbon dioxide into a four-carbon compound, which reduces photorespiration in hot climates."],
+      ["CAM plants", "CAM plants such as cacti open their stomata at night to reduce water loss."]
+    ]}
+  ]
+}

@@ -1,0 +1,125 @@
+{
+ "source": "rehearsal generate-drafts, qwen3:4b-instruct",
+ "questions": [
+  {
+   "draft": {
+    "type": "mcq",
+    "difficulty": "medium",
+    "bloom_level": "understand",
+    "topic_id": "Photosynthesis",
+    "stem": "What is the primary role of photosynthesis in plants?",
+    "choices": [
+     {
+      "id": "a",
+      "text": "To convert light energy into chemical energy stored in glucose"
+     },
+     {
+      "id": "b",
+      "text": "To break down glucose into energy"
+     },
+     {
+      "id": "c",
+      "text": "To release oxygen into the atmosphere"
+     },
+     {
+      "id": "d",
+      "text": "To produce carbon dioxide from water"
+     }
+    ],
+    "answer_key": {
+     "choice_id": "a"
+    },
+    "explanation": "Photosynthesis converts light energy into chemical energy stored in glucose."
+   },
+   "citations": [
+    {
+     "quote": "[lecture2-energy-in-cells.pdf, p. 2] Lecture 2: Energy in Cells - page 2 Photosynthesis converts light energy into chemical energy stored in glucose. In plants it takes place in chloroplasts. The overall reaction uses six molecules of carbon dioxide and six molecules of water to produce one glucose molecule and six molecules of oxygen."
+    }
+   ]
+  },
+  {
+   "draft": {
+    "type": "mcq",
+    "difficulty": "medium",
+    "bloom_level": "understand",
+    "topic_id": "Photosynthesis",
+    "stem": "In which organelle does photosynthesis occur in plants?",
+    "choices": [
+     {
+      "id": "a",
+      "text": "Chloroplast"
+     },
+     {
+      "id": "b",
+      "text": "Mitochondria"
+     },
+     {
+      "id": "c",
+      "text": "Nucleus"
+     },
+     {
+      "id": "d",
+      "text": "Endoplasmic reticulum"
+     }
+    ],
+    "answer_key": {
+     "choice_id": "a"
+    },
+    "explanation": "In plants it takes place in chloroplasts."
+   },
+   "citations": [
+    {
+     "quote": "[lecture2-energy-in-cells.pdf, p. 2] Lecture 2: Energy in Cells - page 2 Photosynthesis converts light energy into chemical energy stored in glucose. In plants it takes place in chloroplasts. The overall reaction uses six molecules of carbon dioxide and six molecules of water to produce one glucose molecule and six molecules of oxygen."
+    }
+   ]
+  },
+  {
+   "draft": {
+    "type": "true_false",
+    "difficulty": "easy",
+    "bloom_level": null,
+    "topic_id": "Cellular respiration",
+    "stem": "Cellular respiration releases energy from glucose.",
+    "choices": [
+     {
+      "id": "true",
+      "text": "True"
+     },
+     {
+      "id": "false",
+      "text": "False"
+     }
+    ],
+    "answer_key": {
+     "choice_id": "true"
+    },
+    "explanation": "Cellular respiration breaks down glucose to release energy."
+   },
+   "citations": [
+    {
+     "quote": "[lecture2-energy-in-cells.pdf, p. 5] Lecture 2: Energy in Cells - page 5 Cellular respiration breaks down glucose to release energy. Glycolysis occurs in the cytoplasm and produces a net gain of two ATP molecules per glucose. The Krebs cycle runs in the mitochondrial matrix."
+    }
+   ]
+  },
+  {
+   "draft": {
+    "type": "short",
+    "difficulty": "medium",
+    "bloom_level": "apply",
+    "topic_id": "Enzymes and enzyme inhibition",
+    "stem": "An enzyme is exposed to a temperature of 45 degrees Celsius. How does this affect its function based on the information provided?",
+    "choices": null,
+    "answer_key": {
+     "rubric": "Correct answer must include the idea that high temperature disrupts the enzyme's three-dimensional shape and reduces function.",
+     "model_answer": "The enzyme's function is reduced because high temperatures denature enzymes by disrupting their three-dimensional shape."
+    },
+    "explanation": "Most human enzymes work best near 37 degrees Celsius, and high temperatures denature enzymes by disrupting their three-dimensional shape."
+   },
+   "citations": [
+    {
+     "quote": "[lecture4-enzymes.pdf, p. 3] Lecture 4: Enzymes - page 3 Each enzyme has an optimum temperature and pH. Most human enzymes work best near 37 degrees Celsius, and high temperatures denature enzymes by disrupting their three-dimensional shape."
+    }
+   ]
+  }
+ ]
+}
