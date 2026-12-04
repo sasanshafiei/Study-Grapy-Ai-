@@ -56,9 +56,12 @@ def test_m8_flag_defaults():
         {"ai_recommendations_enabled": True},
         {"mastery_queue": "ingestion.maintenance"},
         {"mastery_delivery_enabled": True, "mastery_pseudonym_key": None},
+        {"mastery_delivery_enabled": True, "mastery_pseudonym_key": SecretStr("")},
         {"mastery_delivery_enabled": True, "mastery_state_epoch": None},
         {"mastery_state_epoch": "0B9E8F5E-1F3A-4C55-9D0A-6F1D2C3B4A59"},
         {"mastery_pseudonym_key": SecretStr("short")},
+        {"mastery_pseudonym_key": SecretStr(" " * 40)},
+        {"mastery_pseudonym_key": SecretStr(" " + "k" * 40)},
         {"mastery_pseudonym_namespace": "Has Spaces"},
         {"mastery_model_version": "1.0 beta"},
         {"mastery_task_soft_time_limit_seconds": 20},
@@ -75,6 +78,18 @@ def test_pins_are_complete_or_absent_and_never_show_the_key():
     p = pins()
     assert PIN_KEY not in repr(p) and "key=set" in repr(p)
     assert PIN_KEY not in repr(settings())
+
+
+def test_an_empty_pin_or_key_means_unset_as_compose_passes_it(monkeypatch):
+    # docker-compose.yml passes ${MASTERY_...:-}: an unset value arrives as "" and must not stop start-up;
+    # it counts as missing, so nothing is sent or shown (and delivery refuses to start, see above).
+    for name in ("MASTERY_MODEL_NAME", "MASTERY_MODEL_VERSION", "MASTERY_STATE_EPOCH",
+                 "MASTERY_PSEUDONYM_NAMESPACE", "MASTERY_PSEUDONYM_KEY"):  # fmt: skip
+        monkeypatch.setenv(name, "")
+    s = Settings()
+    assert s.mastery_delivery_enabled is False and pins_of(s) is None
+    assert pins(mastery_pseudonym_key=SecretStr("")) is None
+    assert pins(mastery_pseudonym_key=None) is None
 
 
 def test_pseudonyms_are_keyed_namespaced_and_stable():

@@ -15,6 +15,19 @@
 # only: staging and production get their own secrets and never use these defaults or db-init.
 x-runtime-database-url: &runtime-database-url postgresql+psycopg://studygraph_app:${STUDYGRAPH_APP_DB_PASSWORD:-studygraph-app-dev-only}@db:5432/studygraph
 
+# Mastery pins (M8, docs/ai-mastery-integration.md, "Configuration"): the approved model, the state
+# epoch and the pseudonym namespace and key, from the untracked .env. Merged into the environment of
+# core-api (shows only predictions made under these pins), worker-mastery (sends) and
+# worker-maintenance (dispatches only while the pins are complete), and of no other service: never
+# give the key or the namespace to ai-service. Empty means "not configured": nothing is sent or shown,
+# and delivery refuses to start. ai-service gets the same MASTERY_STATE_EPOCH variable itself.
+x-mastery-pins: &mastery-pins
+  MASTERY_MODEL_NAME: ${MASTERY_MODEL_NAME:-}
+  MASTERY_MODEL_VERSION: ${MASTERY_MODEL_VERSION:-}
+  MASTERY_STATE_EPOCH: ${MASTERY_STATE_EPOCH:-}
+  MASTERY_PSEUDONYM_NAMESPACE: ${MASTERY_PSEUDONYM_NAMESPACE:-}
+  MASTERY_PSEUDONYM_KEY: ${MASTERY_PSEUDONYM_KEY:-}
+
 # Shared by the M3 worker services below.
 x-ingestion-worker: &ingestion-worker
   build: ./services/core-api
@@ -118,6 +131,8 @@ services:
       ANALYTICS_ENABLED: "false"
       STUDY_EVENTS_ENABLED: "false"
       AI_RECOMMENDATIONS_ENABLED: "false"
+      # M8 mastery pins (x-mastery-pins above); predictions are shown only when they match.
+      <<: *mastery-pins
     # Loopback only: reachable from this machine (browser, the CE-2 dev server, curl), not from the
     # network. Another device needs staging or an untracked override (docs/database-security.md).
     ports:
@@ -146,6 +161,7 @@ services:
       AI_SERVICE_TOKEN: ${AI_SERVICE_TOKEN:-}
       # AI-2 mastery provider (services/ai-service/app/mastery). "fixture" keeps the mock;
       # "real" needs MASTERY_STATE_EPOCH, the same epoch CE pins (docs/ai2-mastery-provider.md).
+      # Never add MASTERY_PSEUDONYM_KEY or MASTERY_PSEUDONYM_NAMESPACE here: CE sends only pseudonyms.
       MASTERY_PROVIDER: ${MASTERY_PROVIDER:-fixture}
       MASTERY_STATE_EPOCH: ${MASTERY_STATE_EPOCH:-}
       MASTERY_STATE_PATH: /data/mastery/state.sqlite3
@@ -186,6 +202,8 @@ services:
       ENVIRONMENT: development
       MASTERY_DELIVERY_ENABLED: "false"
       ANALYTICS_ENABLED: "false"
+      # Dispatch needs the complete pins (x-mastery-pins above), never AI_SERVICE_TOKEN: it calls no upstream.
+      <<: *mastery-pins
     command: >-
       celery -A app.worker worker -Q ingestion.maintenance -c 2 -P prefork -n maintenance@%h
       --without-mingle --without-gossip --without-heartbeat -l INFO
@@ -272,6 +290,7 @@ services:
       AI_SERVICE_TOKEN: ${AI_SERVICE_TOKEN:-}
       MASTERY_DELIVERY_ENABLED: "false"
       ENVIRONMENT: development
+      <<: *mastery-pins
     depends_on:
       db:
         condition: service_healthy
