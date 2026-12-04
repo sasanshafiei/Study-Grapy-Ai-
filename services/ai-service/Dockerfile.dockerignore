@@ -4,6 +4,7 @@
 !services/ai-service/app/
 !services/ai-service/app/*.py
 !services/ai-service/requirements.txt
+!services/ai-service/requirements-ai1.txt
 !contracts/
 !contracts/ai-service.openapi.yaml
 !contracts/fixtures/

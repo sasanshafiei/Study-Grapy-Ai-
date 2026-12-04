@@ -176,13 +176,19 @@ fi
 docker exec "$REDIS_CONTAINER" redis-cli --no-auth-warning \
   SET studygraph:disposable-test "studygraph-disposable-test:$REDIS_TOKEN" >/dev/null
 
+# AI-1's provider SQL (services/ai-service/app/ai1, stdlib + psycopg only) is mounted read-only so that
+# tests/test_ai1_store_db.py runs the provider's own calls against these migrations.
+AI1_PROVIDER_DIR="$(cd "$CORE_API_DIR/../ai-service/app/ai1" 2>/dev/null && pwd || true)"
+AI1_MOUNT=()
+if [ -n "$AI1_PROVIDER_DIR" ]; then AI1_MOUNT=(-v "$AI1_PROVIDER_DIR:/ai1-provider:ro" -e AI1_PROVIDER_DIR=/ai1-provider); fi
+
 run_in_network() {  # run a command in the test image on the internal network
   local env_file="$1"
   shift
   created_runner=1
   docker run --rm --name "$RUNNER_CONTAINER" --label "$LABEL" \
     --network "$NETWORK" --env-file "$env_file" -e PYTHONDONTWRITEBYTECODE=1 \
-    "$TEST_IMAGE" "$@"
+    ${AI1_MOUNT[@]+"${AI1_MOUNT[@]}"} "$TEST_IMAGE" "$@"
 }
 
 echo "==> Running pytest in $RUNNER_CONTAINER"

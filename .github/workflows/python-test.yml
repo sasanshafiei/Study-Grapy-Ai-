@@ -6,8 +6,9 @@ name: Python lint and test
 on:
   push:
     branches: [ "main" ]
+  # Every pull request, including stacked PRs whose base is another PR's branch (ai-tests.yml already runs
+  # on all pull requests), so each PR's merged tree gets the full lint, OpenAPI and core-api test run.
   pull_request:
-    branches: [ "main" ]
 
 permissions:
   contents: read
