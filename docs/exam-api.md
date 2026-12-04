@@ -11,7 +11,9 @@ implementation had to decide something the contract left open are listed in
 the proposed `studygraph.exam/1` profile for questions matching the exam's blueprint rows, checks the complete
 response (bank validation, references, citations verified against indexed class chunks) and stores every draft
 through the bank's create path as an unapproved question; nothing is approved or added to an exam. It needs
-`EXAMS_ENABLED` and `EXAM_GENERATION_ENABLED` (off by default) and an AI service that serves exam/1. Errors: 422
+`EXAMS_ENABLED`, `EXAM_GENERATION_ENABLED` and, because exam/1 is not approved yet,
+`EXAM_GENERATION_ACCEPT_PROPOSED_PROTOCOL` (all off by default; settings refuse generation without the last two),
+and an AI service that serves exam/1. Errors: 422
 `nothing_to_generate`, `generation_too_large`, `exam_insufficient_material`; 429 `exam_generation_busy`; 502
 `exam_generation_rejected` (nothing saved); 503 `exam_generation_unavailable`; 504 `exam_generation_timeout`.
 Details: `docs/ai1-contract-proposals.md` item 4. Regeneration and quality flags are not implemented.

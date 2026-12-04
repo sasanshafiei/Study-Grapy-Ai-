@@ -92,7 +92,8 @@ def ws(world, make_api, fake):
     fake.generate = lambda request: response_for(request, source)
 
     def api(user=professor, **overrides):
-        settings = {**ex.ENABLED, "exam_generation_enabled": True, "ai_service_url": fake.url, "ai_service_token": TOKEN,
+        settings = {**ex.ENABLED, "exam_generation_enabled": True, "exam_generation_accept_proposed_protocol": True,
+                    "ai_service_url": fake.url, "ai_service_token": TOKEN,
                     "quiz_probe_deadline_seconds": 2, "exam_generate_deadline_seconds": 5, **overrides}  # fmt: skip
         return make_api(settings_overrides=settings).as_user(user)
 
@@ -119,9 +120,19 @@ def bank(ws, status="draft"):
 
 def test_off_by_default():
     assert Settings().exam_generation_enabled is False
+    assert Settings().exam_generation_accept_proposed_protocol is False
     with pytest.raises(ValueError, match="requires EXAMS_ENABLED"):
         Settings(exam_generation_enabled=True)
-    assert Settings(exams_enabled=True, exam_generation_enabled=True).exam_generation_enabled is True
+    # EXAMS_ENABLED alone never activates the PROPOSED exam/1 protocol, and neither does the generation switch.
+    assert Settings(exams_enabled=True).exam_generation_enabled is False
+    with pytest.raises(ValueError, match="PROPOSED and unapproved"):
+        Settings(exams_enabled=True, exam_generation_enabled=True)
+    with pytest.raises(ValueError, match="requires EXAMS_ENABLED"):
+        Settings(exam_generation_enabled=True, exam_generation_accept_proposed_protocol=True)
+    # The acknowledgement alone turns nothing on.
+    assert Settings(exams_enabled=True, exam_generation_accept_proposed_protocol=True).exam_generation_enabled is False
+    on = Settings(exams_enabled=True, exam_generation_enabled=True, exam_generation_accept_proposed_protocol=True)
+    assert on.exam_generation_enabled is True
 
 
 def test_drafts_are_saved_as_unapproved_bank_questions_and_reviewed_by_the_professor(ws, fake):

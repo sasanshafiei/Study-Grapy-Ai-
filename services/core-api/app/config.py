@@ -336,10 +336,14 @@ class Settings(BaseSettings):
     # authorization (EXAM_EXPORT_ENABLED: only the file endpoints). EXAM_GENERATION_ENABLED (M9-A2) turns on
     # AI drafts from a blueprint over the PROPOSED studygraph.exam/1 (app/exams/generation.py); it needs
     # EXAMS_ENABLED and an AI service that serves exam/1 (the AI-1 real provider). Drafts are unapproved
-    # bank questions; nothing is approved or added to an exam automatically.
+    # bank questions; nothing is approved or added to an exam automatically. Because exam/1 is not yet an
+    # approved shared protocol, EXAM_GENERATION_ENABLED is also refused unless
+    # EXAM_GENERATION_ACCEPT_PROPOSED_PROTOCOL=true says so explicitly (disposable or rehearsal stacks only,
+    # until the CE + AI sign-off in docs/ai1-contract-proposals.md item 4 is recorded).
     exams_enabled: bool = False
     exam_export_enabled: bool = False
     exam_generation_enabled: bool = False
+    exam_generation_accept_proposed_protocol: bool = False
     exam_generate_deadline_seconds: float = Field(default=120.0, gt=0, le=900)
     exam_max_body_bytes: int = Field(default=64 * 1024, ge=4096, le=MIB)
     exam_body_timeout_seconds: float = Field(default=10.0, gt=0, le=120)
@@ -456,6 +460,11 @@ class Settings(BaseSettings):
             raise ValueError("AI_RECOMMENDATIONS_ENABLED cannot be true: no AI recommendation integration exists in M8")
         if self.exam_generation_enabled and not self.exams_enabled:
             raise ValueError("EXAM_GENERATION_ENABLED requires EXAMS_ENABLED")
+        if self.exam_generation_enabled and not self.exam_generation_accept_proposed_protocol:
+            raise ValueError(
+                "EXAM_GENERATION_ENABLED cannot be true while studygraph.exam/1 is PROPOSED and unapproved: set "
+                "EXAM_GENERATION_ACCEPT_PROPOSED_PROTOCOL=true only on a disposable stack until CE + AI sign-off"
+            )
         if self.exam_export_enabled and not self.exams_enabled:
             raise ValueError("EXAM_EXPORT_ENABLED requires EXAMS_ENABLED")
         if not self.exam_export_cpu_seconds < self.exam_export_timeout_seconds:

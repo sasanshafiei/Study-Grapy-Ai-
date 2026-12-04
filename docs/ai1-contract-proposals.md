@@ -93,7 +93,9 @@ existing `503 quiz_ai_unavailable`. `docs/quiz-api.md` lists the new row.
 exactly CE's bank-question body (`app/exams/validation.py`) plus its verbatim citations.
 
 CE adapter (`app/exams/generation.py`), `POST /api/v1/courses/{course_id}/exams/{exam_id}/generate-drafts`
-(`{"row_ids": null | [...]}`), owner professor only, behind `EXAMS_ENABLED` and `EXAM_GENERATION_ENABLED`:
+(`{"row_ids": null | [...]}`), owner professor only, behind `EXAMS_ENABLED`, `EXAM_GENERATION_ENABLED` and the explicit
+`EXAM_GENERATION_ACCEPT_PROPOSED_PROTOCOL` acknowledgement (all off by default; settings refuse
+`EXAM_GENERATION_ENABLED` without it, so `EXAMS_ENABLED` alone can never activate this unapproved profile):
 
 1. Reads the exam's stored blueprint rows. Rows without a topic, type or difficulty are reported as skipped.
 2. One exam/1 request (class material only, at most 50 questions).
@@ -162,7 +164,8 @@ web citation shape above.
 ## Rehearsal evidence (disposable stack, `qwen3:4b-instruct` via local Ollama, 4 December 2026)
 
 Run with `INDEX_SEND_TOPICS`, `CHAT_HISTORY_EXCHANGES=2` and `EXAM_GENERATION_ENABLED` switched on in the
-rehearsal's own compose override only; every request went through Core API with real logins. Measured on an Apple
+rehearsal's own compose override only (before the `EXAM_GENERATION_ACCEPT_PROPOSED_PROTOCOL` acknowledgement was
+added; a rerun needs it as well); every request went through Core API with real logins. Measured on an Apple
 M3 Pro; times include Core API.
 
 - **Topics (1).** New course with three topics imported before its upload. The index request carried 3 topics;
