@@ -145,6 +145,7 @@ async def chat(course_id: uuid.UUID, request: Request, user: CurrentUser = Depen
             total_deadline=settings.chat_probe_deadline_seconds
             + settings.chat_answer_deadline_seconds
             + DEADLINE_MARGIN_SECONDS,
+            memory=getattr(state, "chat_memory", None),
         )
         return ChatStream(lambda: run_chat(job), lease, settings.chat_delivery_deadline_seconds)
     except BaseException:

@@ -14,7 +14,7 @@ from starlette.concurrency import run_in_threadpool
 
 from ..auth import CurrentUser, get_current_user
 from ..errors import ApiError
-from ..exams import bank, builder, finalize
+from ..exams import bank, builder, finalize, generation
 from ..exams import openapi as wire
 from ..exams.access import exam_item_not_found, exam_not_found
 from ..exams.http import (
@@ -48,6 +48,7 @@ from ..schemas.exams import (
     Exam,
     ExamList,
     FillResponse,
+    GeneratedDrafts,
     Preview,
 )
 from .exam_questions import authorize
@@ -285,6 +286,46 @@ async def fill(course_id: ResourceId, exam_id: ResourceId, request: Request, use
         return respond(200, result, FillResponse, etag(result["exam"]["version"]))
 
     return await guarded(run, "exams.fill")
+
+
+@router.post(
+    "/courses/{course_id}/exams/{exam_id}/generate-drafts", response_model=None, status_code=201,
+    summary="AI drafts for blueprint rows, saved as unapproved bank questions (PROPOSED exam/1; EXAM_GENERATION_ENABLED)",
+    responses={**wire.BASE, 201: {"model": GeneratedDrafts, "description": "Unapproved draft bank questions created"},
+               400: wire.error_codes("invalid_body"), 408: wire.error_codes("request_timeout"),
+               409: wire.error_codes("question_limit_reached"), 413: wire.error_codes("body_too_large"),
+               415: wire.error_codes("unsupported_media_type unsupported_encoding"),
+               422: wire.error_codes("invalid_fields invalid_blueprint nothing_to_generate generation_too_large "
+                                     "exam_insufficient_material invalid_question"),
+               429: wire.error_codes("exam_generation_busy"), 502: wire.error_codes("exam_generation_rejected"),
+               503: wire.error_codes("exam_busy exams_unavailable exam_generation_unavailable"),
+               504: wire.error_codes("exam_generation_timeout")},
+    openapi_extra=wire.json_body(wire.GENERATE, required=True),
+)
+async def generate_drafts(course_id: ResourceId, exam_id: ResourceId, request: Request,
+                          user: CurrentUser = Depends(get_current_user)):  # fmt: skip
+    async def run():
+        course = await authorize(request, user, course_id)
+        state = request.app.state
+        if not state.settings.exam_generation_enabled:
+            raise ApiError(503, "exam_generation_unavailable", "Generating exam questions is not available yet.")
+        body = await read_body(request, state.settings)
+        require_exact_keys(body, frozenset({"row_ids"}))
+        raw = body["row_ids"]
+        if raw is not None and (not isinstance(raw, list) or len(raw) > 50):
+            raise ApiError(422, "invalid_blueprint", "row_ids is null or a list of blueprint row ids.",
+                           extra={"row": None, "reason": "unknown_row"})  # fmt: skip
+        row_ids = None if raw is None else [canonical_uuid(r) for r in raw]
+        lease = state.exam_generation_limiter.try_acquire(user.id)
+        if lease is None:
+            raise ApiError(429, "exam_generation_busy", "Questions are already being generated. Wait for them to finish.")
+        try:
+            result = await generation.generate_drafts(state, user, course, exam_id_of(exam_id), row_ids)
+        finally:
+            lease.release()
+        return respond(201, result, GeneratedDrafts)
+
+    return await guarded(run, "exams.generate_drafts")
 
 
 @router.get(

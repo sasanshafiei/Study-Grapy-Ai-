@@ -120,6 +120,7 @@ Other students' keys are independent.
   |---|---|---|
   | `ai_unavailable` (upstream HTTP error, transport error, redirect, framing) | 503 | `quiz_ai_unavailable` |
   | `upstream_timeout`, `deadline` | 504 | `quiz_timeout` |
+  | `insufficient_material` (the provider's 422 `insufficient_evidence`: no course passage relates to a requested topic; retrying cannot help) | 422 | `quiz_insufficient_material` |
   | `rejected_protocol`, `rejected_provenance` | 502 | `quiz_rejected` |
   | `access_lost`, `cancelled`, `lease_expired`, `server_error` | 503 | `quiz_generation_failed` |
 

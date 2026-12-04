@@ -329,6 +329,25 @@ class FillResponse(_Strict):
     filled: list[Filled]
 
 
+class SkippedRow(_Strict):
+    blueprint_row_id: str
+    reason: Literal["criteria_incomplete"]
+
+
+class GenerationModel(_Strict):
+    name: str
+    version: str
+
+
+class GeneratedDrafts(_Strict):
+    """M9-A2 (PROPOSED studygraph.exam/1): ids of the new unapproved draft bank questions, for professor review."""
+
+    request_id: str
+    model: GenerationModel
+    question_ids: list[str]
+    skipped_rows: list[SkippedRow]
+
+
 class DuplicateItem(_Strict):
     item_id: str
     question_id: str

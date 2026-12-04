@@ -6,6 +6,7 @@ Every database test runs through the guarded fixtures (disposable PostgreSQL onl
 from __future__ import annotations
 
 import asyncio
+import json
 import logging
 import threading
 import time
@@ -325,6 +326,40 @@ def test_upstream_failures_fail_the_session_without_retry(world, quiz_api, setup
     assert response.status_code == 503 and response.json()["code"] == "quiz_ai_unavailable"
     assert _last_session(world, setup)["failure_code"] == "ai_unavailable"
     assert len([r for r in fake.requests if r.path == "/ai/v1/quiz/generate"]) == 1
+
+
+def _error(code, message="m", retryable=False):
+    return json.dumps({"error": {"code": code, "message": message, "retryable": retryable}}).encode()
+
+
+def test_not_enough_material_is_reported_as_such_not_as_try_again_later(world, quiz_api, setup, fake):
+    api = quiz_api()
+    warm(api)
+    fake.raw.append(http_response(422, _error("insufficient_evidence", "No passage supports topic X.")))
+    response = generate(api, setup.course, setup.topics)
+    assert response.status_code == 422 and response.json()["code"] == "quiz_insufficient_material"
+    assert "not enough course material" in response.json()["detail"]
+    assert _last_session(world, setup)["failure_code"] == "insufficient_material"
+    assert len([r for r in fake.requests if r.path == "/ai/v1/quiz/generate"]) == 1  # never retried
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        _error("invalid_request"),  # another 422 code: unchanged handling
+        b'{"error": {"code": "insufficient_evidence"}}',  # not the exact shared Error body
+        b'{"error": {"code": "insufficient_evidence", "message": "m", "retryable": "no"}}',
+        b'{"code": "insufficient_evidence"}',
+        b"not json",
+    ],
+)
+def test_other_422_bodies_keep_the_existing_handling(world, quiz_api, setup, fake, body):
+    api = quiz_api()
+    warm(api)
+    fake.raw.append(http_response(422, body))
+    response = generate(api, setup.course, setup.topics)
+    assert response.status_code == 503 and response.json()["code"] == "quiz_ai_unavailable"
+    assert _last_session(world, setup)["failure_code"] == "ai_unavailable"
 
 
 def test_upstream_deadline_fails_the_session(world, quiz_api, setup, fake):

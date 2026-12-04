@@ -160,6 +160,9 @@ def quiz_view(session: Session, user_id: uuid.UUID, course_id: uuid.UUID, quiz_i
 # Internal failure codes (quiz_sessions.failure_code) -> (HTTP status of the POST outcome, public code, message).
 FAILURES: dict[str, tuple[int, str, str]] = {
     "ai_unavailable": (503, "quiz_ai_unavailable", "The quiz service is not available right now. Try again later."),
+    "insufficient_material": (
+        422, "quiz_insufficient_material", "There is not enough course material on these topics yet."
+    ),
     "upstream_timeout": (504, "quiz_timeout", "Generating the quiz took too long. Try again."),
     "deadline": (504, "quiz_timeout", "Generating the quiz took too long. Try again."),
     "rejected_protocol": (502, "quiz_rejected", "The generated quiz did not pass our checks. Try again."),

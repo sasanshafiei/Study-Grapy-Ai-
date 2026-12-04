@@ -130,3 +130,48 @@ def test_invalid_content_is_refused(meta, rows, message):
 def test_repr_never_contains_document_text():
     request = build_request(metadata(), sections())
     assert "H₂O" not in repr(request) and "Le Chatelier" not in repr(request)
+
+
+# --- proposed course topics (docs/ai1-contract-proposals.md item 1): body only, never the identity ---------
+
+T1 = uuid.UUID("cccccccc-cccc-4ccc-8ccc-cccccccccccc")
+T2 = uuid.UUID("22222222-2222-4222-8222-222222222222")
+
+
+def topic(topic_id, name, course=COURSE_A):
+    return {"id": topic_id, "course_id": course, "name": name}
+
+
+def test_topics_ride_in_the_body_outside_digest_and_key():
+    plain = build_request(metadata(), sections())
+    tagged = build_request(metadata(), sections(), [topic(T1, "Photosynthesis"), topic(T2, "Respiration")])
+    assert (tagged.content_digest, tagged.idempotency_key) == (plain.content_digest, plain.idempotency_key)
+    body = json.loads(tagged.body)
+    assert body["topics"] == [{"topic_id": str(T2), "name": "Respiration"}, {"topic_id": str(T1), "name": "Photosynthesis"}]
+    assert {k: v for k, v in body.items() if k != "topics"} == json.loads(plain.body)
+    assert tagged.topic_count == 2 and plain.topic_count == 0
+    # a topic edit never changes the identity, so a replay returns the first (immutable) generation
+    renamed = build_request(metadata(), sections(), [topic(T1, "Light reactions")])
+    assert renamed.idempotency_key == plain.idempotency_key
+
+
+def test_no_topics_sends_exactly_the_published_body():
+    plain = build_request(metadata(), sections())
+    assert build_request(metadata(), sections(), []).body == plain.body
+    assert build_request(metadata(), sections(), None).body == plain.body
+
+
+@pytest.mark.parametrize(
+    "rows, message",
+    [
+        ([topic(T1, "Photosynthesis", course=COURSE_B)], "another course"),
+        ([{"id": "nope", "course_id": COURSE_A, "name": "x"}], "not a UUID"),
+        ([topic(T1, "  ")], "empty"),
+        ([topic(T1, "A"), topic(T1, "B")], "repeated"),
+        ([topic(T1, "x" * 201)], "longer than"),
+        ([topic(uuid.uuid4(), f"t{i}") for i in range(201)], "more than 200"),
+    ],
+)
+def test_invalid_topics_are_refused(rows, message):
+    with pytest.raises(InvalidIndexContent, match=message):
+        build_request(metadata(), sections(), rows)

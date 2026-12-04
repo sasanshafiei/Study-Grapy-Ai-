@@ -124,9 +124,15 @@ def validate_capabilities(status: int, body: object) -> Capabilities:
 
 
 def build_request(
-    request_id: uuid.UUID, course_id: uuid.UUID, scope: str, question: str, limits: Limits
+    request_id: uuid.UUID,
+    course_id: uuid.UUID,
+    scope: str,
+    question: str,
+    limits: Limits,
+    history: list[dict] | None = None,
 ) -> dict:
-    return {
+    """The chat/1 request. `history` (PROPOSED, app/chat/history.py) is added only when there is some."""
+    request = {
         "protocol": PROTOCOL,
         "request_id": str(request_id),
         "course_id": str(course_id),
@@ -136,6 +142,9 @@ def build_request(
         "max_citations": limits.max_citations,
         "max_answer_chars": limits.max_answer_chars,
     }
+    if history:
+        request["history"] = [{"role": turn["role"], "text": turn["text"]} for turn in history]
+    return request
 
 
 def _citation(value: object, allowed_origins: frozenset[str], max_marker: int) -> ProposedCitation:

@@ -207,7 +207,7 @@ def _attempt(claim: Claim, ctx: IndexContext, max_bytes: int, locators=frozenset
         )
     try:
         with ctx.session_factory() as session:
-            request = request_for(session, claim.document_id)
+            request = request_for(session, claim.document_id, with_topics=ctx.settings.index_send_topics)
             session.rollback()
     except InvalidIndexContent as exc:
         raise _AttemptFailed(Failure("index_invalid_content", str(exc), permanent=True)) from None
@@ -220,8 +220,9 @@ def _attempt(claim: Claim, ctx: IndexContext, max_bytes: int, locators=frozenset
             Failure("index_payload_too_large", f"{len(request.body)} bytes, limit {max_bytes}", permanent=True)
         )
     log.info(
-        "index_request job_id=%s document_id=%s sections=%d bytes=%d key=%s",
-        claim.job_id, claim.document_id, request.section_count, len(request.body), request.idempotency_key[:16],
+        "index_request job_id=%s document_id=%s sections=%d topics=%d bytes=%d key=%s",
+        claim.job_id, claim.document_id, request.section_count, request.topic_count, len(request.body),
+        request.idempotency_key[:16],
     )  # fmt: skip
     result = ctx.client.index(request)
     if result.outcome is Outcome.INDEXED:
