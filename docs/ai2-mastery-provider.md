@@ -1,7 +1,9 @@
 # AI-2 mastery provider: studygraph.mastery/1 (real implementation)
 
-**Status: implemented behind `MASTERY_PROVIDER=real` (default `fixture`).** Needs CE-1 + AI-2
-sign-off of the items at the end before CE turns on `MASTERY_DELIVERY_ENABLED`.
+**Status: implemented behind `MASTERY_PROVIDER=real` (default `fixture`).** The open points are
+proposed in [decision 0002](decisions/0002-mastery-signoff.md). CE-1 has approved them; AI-2's
+agreement to CE-1's revisions is pending. CE turns on `MASTERY_DELIVERY_ENABLED` only after the
+joint sign-off, and then in CE's order.
 Code: `services/ai-service/app/mastery/`. Offline fit and baseline: `eval/mastery/`.
 Wire contract: [ai-mastery-integration.md](ai-mastery-integration.md) (unchanged).
 
@@ -160,7 +162,8 @@ rehearsal on a stack you will delete (below), never on the shared development da
 
 Before step 1:
 
-- The sign-off items at the end of this document are agreed (D1–D4).
+- The sign-off items at the end of this document are jointly agreed by CE-1 and AI-2 (decision
+  0002, D1–D4 and D10).
 - CE-1 has approved the model to pin: `studygraph-bkt` / **`1.0.1-assist09`**. Never pin
   `1.0.0-assist09` (saturation bug).
 - The deployment's `MASTERY_STATE_EPOCH` exists in `.env` (lower-case UUID, generated once).
@@ -249,10 +252,15 @@ cd eval/mastery && python -m pytest -q test_bkt_fit.py    # parameter recovery; 
 python run_baseline.py --csv <skill_builder CSV> --out results/assist09.json --version 1.0.1-assist09
 ```
 
-## Sign-off needed
+## Sign-off (decision 0002: CE-1 approved, AI-2's agreement to the revisions pending)
 
-1. AI never writes core tables; the provider keeps its own SQLite state (contradicts CONTRIBUTING).
+1. For mastery the AI service has no PostgreSQL access (no reads, no writes); the provider keeps
+   its own SQLite state and CE-1 writes `mastery_scores` (D2, `CONTRIBUTING.md` updated). AI-1's
+   restricted index routines are a separate, unchanged boundary.
 2. On lost state the non-duplicate ids are listed under `applied_event_ids` although nothing was
-   applied, because the protocol has no third bucket. CE discards the response on StateMismatch.
-3. Model identity `studygraph-bkt` / version from the parameter file; epoch value and its owner.
-4. Recovery after state loss stays CE's M10 procedure (new epoch, replay from `topic_seq = 1`).
+   applied, because the protocol has no third bucket. CE discards the response on StateMismatch (D3).
+3. Model identity `studygraph-bkt` / `1.0.1-assist09` from the parameter file, owned by AI-2; the
+   epoch is generated and stored per deployment by CE-1 (D4).
+4. After real state loss, a development or demo stack is discarded and rebuilt with a new epoch; a
+   persistent environment stays blocked until CE's M10 reconciliation exists, which is not
+   implemented (D10).

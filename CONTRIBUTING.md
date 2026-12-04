@@ -25,8 +25,18 @@ someone else's directory without their review.
 ## Database
 
 - All schema changes go through CE-1's migrations. Don't edit tables by hand.
-- The AI service may read `chunks/topics/questions/attempts` and write only
-  `chunks/chunk_topics/mastery_scores/recommendations/analytics_*`.
+- No AI component gets table privileges.
+- Mastery, recommendations and learning analytics (AI-2): no direct reads or writes of core
+  PostgreSQL tables. Core-api owns authorization, database access, event construction, validation
+  and persistence, and sends AI-2 what it needs over approved internal contracts; AI-2 keeps its
+  own SQLite state ([decision 0002](docs/decisions/0002-mastery-signoff.md), D2; joint sign-off
+  pending). AI-2 may write
+  CE-side integration adapters in scoped PRs that CE-1 reviews.
+- Indexing and retrieval (AI-1, proposed): access only through the restricted routines
+  `commit_index_generation` and `retrieve_index_chunks`, with separate `studygraph_ai_indexer` and
+  `studygraph_ai_retriever` identities ([ai-indexing-integration.md §8](docs/ai-indexing-integration.md),
+  [database-security.md](docs/database-security.md)), pending AI-1 and CE-1 approval of that profile.
+- Migrations, database privileges, integrity constraints and destructive operations stay with CE-1.
 
 ## Commits
 
