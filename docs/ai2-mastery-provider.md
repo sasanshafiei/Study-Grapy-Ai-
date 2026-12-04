@@ -25,7 +25,9 @@ Parameters live in a JSON file whose `model.name`/`model.version` are what CE pi
 (`studygraph-bkt` / `1.0.1-assist09`), fitted by `eval/mastery/run_baseline.py --write-params`;
 `params/bkt_prior.json` keeps the literature priors (`0.1.1-prior`) for comparison. After a
 parameter upgrade each topic is re-folded from its stored events, so one chain never mixes two
-parameter sets.
+parameter sets. A topic records the model name and version that folded it (`name/version`), so
+a renamed model that reuses a version string is re-folded too. Topics stored before this key
+carried only the version, so each is re-folded once, with the same result, on its next batch.
 
 ## Offline evaluation (ASSISTments 2009-2010 skill builder, corrected)
 
@@ -134,7 +136,10 @@ Fixed expanding intervals (plan cut item 4): 1 day if the last answer was wrong 
 ## State and guarantees
 
 SQLite at `MASTERY_STATE_PATH` on the `ai_mastery_state` volume; the AI side writes no core
-table. Exactly once per `(state_epoch, learner_ref, event_id)`; a retried batch returns its
+table. On first start several connections may open the new file at once; switching it to WAL and
+creating the tables need an exclusive lock, so each connection retries that setup for up to 30 s
+instead of failing with `database is locked` (a restored backup is switched back to WAL the same
+way). Exactly once per `(state_epoch, learner_ref, event_id)`; a retried batch returns its
 events as `duplicate_event_ids` with the current scores. A batch commits all or nothing.
 
 | Situation | Reply |
@@ -145,6 +150,7 @@ events as `duplicate_event_ids` with the current scores. A batch commits all or 
 | Gap after the stored sequence (state lost) | 200 with true `attempts_seen` < `through_seq`: CE's StateMismatch; nothing stored |
 | Other epoch | 409 `epoch_mismatch` |
 | Non-consecutive sequences inside one topic, > `max_events` | 422 |
+| `POST /ai/v1/mastery/delete` for the stream (D9) | 200 with the deleted counts (0 when already gone); 409 `reference_conflict` if the stream is another course's |
 
 ## Configuration
 
@@ -173,7 +179,7 @@ Step 1, ai-service in real mode (`MASTERY_PROVIDER=real` in `.env`, then
 
 ```sh
 curl -s localhost:8001/health
-#   "real_profiles": ["mastery"], "mock_profiles": ["index", "chat", "quiz"]
+#   "real_profiles": ["mastery"], "mock_profiles": ["index", "chat", "quiz", "recommendations"]
 docker compose exec ai-service python -m app.mastery.admin status
 #   provider: real / model: studygraph-bkt / 1.0.1-assist09 / configured epoch: <the .env value>
 #   integrity: ok
@@ -193,7 +199,8 @@ Step 3, CE's `python -m app.mastery.admin probe` must print `compatible`. What a
 | `unavailable` (`probe_http_503`, connection error) | ai-service down, or its `AI_SERVICE_TOKEN` shorter than 32 characters | Fix and recreate |
 
 After step 4 (delivery on), each answered question should raise the events count in `status` within
-one maintenance tick. `0 topics on another parameter version` is expected until a parameter upgrade.
+one maintenance tick. `0 topics on another parameter version` is expected until a parameter upgrade
+(or, once, for topics stored before the key named the model as well as its version).
 
 ## Backup and restore
 
@@ -226,6 +233,39 @@ docker compose exec ai-service python -m app.mastery.admin status   # same count
 ```
 
 Then CE's `probe` must be `compatible` before delivery is turned back on.
+
+## Retention (decision 0003, D9)
+
+AI learner state is kept only while it is needed:
+
+- **A learner leaves a course.** Core-api calls `POST /ai/v1/mastery/delete` with the stream's
+  `learner_ref`, `course_ref` and the pinned epoch. The service deletes every event and topic state
+  of that stream in that epoch (`learner_ref` is CE's HMAC of the user and the course, so this is
+  one learner in one course) and answers with the counts. Deleting again succeeds with zeros. The
+  AI service still reads no core table: it learns about the unenrolment only from this call, and
+  CE's unenrolment hook that makes it is **not built yet**, so nothing is deleted automatically today.
+  The service keeps no record of a deletion: a later batch of the stream that starts at
+  `topic_seq` 1 recreates state, and one that continues the old numbering is reported as lost
+  state. Pending and in-flight events, retries and re-enrolment are therefore CE prerequisites of
+  the hook ([ai-mastery-integration.md](ai-mastery-integration.md), `POST /ai/v1/mastery/delete`).
+- **After an epoch rotation.** Once the new epoch is pinned on both sides and CE's `probe` is
+  `compatible`, drop the old epochs:
+
+  ```sh
+  docker compose exec ai-service python -m app.mastery.admin purge-epochs --keep "$MASTERY_STATE_EPOCH" --yes
+  ```
+
+  It refuses unless `--keep` equals the service's `MASTERY_STATE_EPOCH`, prints counts only and
+  compacts the file.
+- **Deleted rows leave the file, with one exception.** The store runs with SQLite `secure_delete`
+  and checkpoints the write-ahead log (`TRUNCATE`) after each deletion, so deleted rows are
+  overwritten, not left in free pages (a test checks the file bytes). If another connection is
+  reading at that moment (a concurrent request, `admin status` or `backup`), the checkpoint stays
+  incomplete after the 30 s busy timeout and the deleted rows remain in the `-wal` file until a later
+  deletion or purge completes its checkpoint. The deletion itself is committed either way.
+- **Backups.** A backup taken before a deletion still holds the deleted learner. Never restore it
+  over a newer deletion; delete such backups (or let them expire) instead. The restore rule above
+  (only a current backup) already excludes them.
 
 ## Rehearsal (disposable stack)
 

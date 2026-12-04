@@ -1,0 +1,233 @@
+{
+  "capabilities": {
+    "protocol": "studygraph.recommendations/1",
+    "service": "ai-service",
+    "mock": false,
+    "model": {
+      "name": "studygraph-rank",
+      "version": "0.1.0"
+    },
+    "max_items": 6,
+    "max_evidence": 500,
+    "max_candidates": 300
+  },
+  "request": {
+    "protocol": "studygraph.recommendations/1",
+    "request_id": "00000000-0000-0000-0000-000000000041",
+    "learner_ref": "120ab869f38192d83a0fef1a1fb2b4be61691eb86cab95f203c086b969b1ee5f",
+    "course_ref": "4ec3bcaa5c1dc95341f1188d7b43f71ce41ac506b6d2120784f1446323bae804",
+    "max_items": 6,
+    "evidence": [
+      {
+        "evidence_id": "e1",
+        "kind": "recent_window",
+        "topic_id": "00000000-0000-0000-0000-000000000011",
+        "window": 5,
+        "correct": 1
+      },
+      {
+        "evidence_id": "e2",
+        "kind": "prediction",
+        "topic_id": "00000000-0000-0000-0000-000000000011",
+        "mastery": 0.3,
+        "model_version": "1.0.1-assist09",
+        "through_seq": 5,
+        "next_review_at": "2026-01-03T09:00:00.000Z"
+      },
+      {
+        "evidence_id": "e3",
+        "kind": "prediction",
+        "topic_id": "00000000-0000-0000-0000-000000000012",
+        "mastery": 0.2,
+        "model_version": "1.0.1-assist09",
+        "through_seq": 3,
+        "next_review_at": null
+      },
+      {
+        "evidence_id": "e4",
+        "kind": "recent_window",
+        "topic_id": "00000000-0000-0000-0000-000000000014",
+        "window": 10,
+        "correct": 9
+      }
+    ],
+    "candidates": [
+      {
+        "candidate_id": "c1",
+        "type": "review_topic",
+        "topic_id": "00000000-0000-0000-0000-000000000011"
+      },
+      {
+        "candidate_id": "c2",
+        "type": "class_material",
+        "topic_id": "00000000-0000-0000-0000-000000000011",
+        "document_id": "00000000-0000-0000-0000-000000000021"
+      },
+      {
+        "candidate_id": "c3",
+        "type": "practice_quiz",
+        "topic_id": "00000000-0000-0000-0000-000000000011"
+      },
+      {
+        "candidate_id": "c4",
+        "type": "external_resource",
+        "topic_id": "00000000-0000-0000-0000-000000000011",
+        "document_id": "00000000-0000-0000-0000-000000000022"
+      },
+      {
+        "candidate_id": "c5",
+        "type": "review_topic",
+        "topic_id": "00000000-0000-0000-0000-000000000012"
+      },
+      {
+        "candidate_id": "c6",
+        "type": "practice_quiz",
+        "topic_id": "00000000-0000-0000-0000-000000000012"
+      },
+      {
+        "candidate_id": "c7",
+        "type": "review_topic",
+        "topic_id": "00000000-0000-0000-0000-000000000013"
+      },
+      {
+        "candidate_id": "c8",
+        "type": "practice_quiz",
+        "topic_id": "00000000-0000-0000-0000-000000000013"
+      },
+      {
+        "candidate_id": "c9",
+        "type": "review_topic",
+        "topic_id": "00000000-0000-0000-0000-000000000014"
+      },
+      {
+        "candidate_id": "c10",
+        "type": "practice_quiz",
+        "topic_id": "00000000-0000-0000-0000-000000000014"
+      }
+    ]
+  },
+  "response": {
+    "protocol": "studygraph.recommendations/1",
+    "request_id": "00000000-0000-0000-0000-000000000041",
+    "mock": false,
+    "model": {
+      "name": "studygraph-rank",
+      "version": "0.1.0"
+    },
+    "items": [
+      {
+        "candidate_id": "c1",
+        "reason_code": "low_recent_accuracy",
+        "evidence_ids": [
+          "e1",
+          "e2"
+        ]
+      },
+      {
+        "candidate_id": "c2",
+        "reason_code": "low_recent_accuracy",
+        "evidence_ids": [
+          "e1",
+          "e2"
+        ]
+      },
+      {
+        "candidate_id": "c5",
+        "reason_code": "low_prediction",
+        "evidence_ids": [
+          "e3"
+        ]
+      },
+      {
+        "candidate_id": "c6",
+        "reason_code": "low_prediction",
+        "evidence_ids": [
+          "e3"
+        ]
+      },
+      {
+        "candidate_id": "c8",
+        "reason_code": "not_practised",
+        "evidence_ids": []
+      }
+    ]
+  },
+  "invalid_responses": [
+    {
+      "path": [
+        "mock"
+      ],
+      "value": true,
+      "schema_valid": true
+    },
+    {
+      "path": [
+        "request_id"
+      ],
+      "value": "00000000-0000-0000-0000-000000000042",
+      "schema_valid": true
+    },
+    {
+      "path": [
+        "model",
+        "version"
+      ],
+      "value": "0.2.0",
+      "schema_valid": true
+    },
+    {
+      "path": [
+        "items",
+        0,
+        "candidate_id"
+      ],
+      "value": "c99",
+      "schema_valid": true
+    },
+    {
+      "path": [
+        "items",
+        0,
+        "evidence_ids"
+      ],
+      "value": [
+        "e4"
+      ],
+      "schema_valid": true
+    },
+    {
+      "path": [
+        "items",
+        0,
+        "reason_code"
+      ],
+      "value": "not_practised",
+      "schema_valid": true
+    },
+    {
+      "path": [
+        "items",
+        0,
+        "reason_code"
+      ],
+      "value": "you_are_bad",
+      "schema_valid": false
+    },
+    {
+      "path": [
+        "items",
+        0,
+        "title"
+      ],
+      "value": "Kinetics",
+      "schema_valid": false
+    },
+    {
+      "path": [
+        "explanation"
+      ],
+      "value": "because",
+      "schema_valid": false
+    }
+  ]
+}

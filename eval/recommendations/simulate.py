@@ -3,7 +3,7 @@
 Each learner has a course of 8 topics: 6 practised (one weak, five stronger) and 2 not practised.
 Every practised topic has a true probability of a correct answer; answers are drawn from it and
 interleaved in time. From those answers we build exactly what core-api would have:
-- the evidence of the proposed studygraph.recommendations/1 (last <= 10 answers per topic and,
+- the evidence of the agreed studygraph.recommendations/1 (last <= 10 answers per topic and,
   in the "with predictions" condition, the served BKT mastery after all answers);
 - the inputs of core-api's own rule_based/1 (services/core-api/app/dashboard/recommendations.py,
   loaded unchanged with a stand-in for its database-backed materials module).
@@ -183,7 +183,7 @@ def ranker_request(learner: Learner, params, with_predictions: bool) -> dict:
                 p = mastery_model.update(params, p, "mcq", difficulty, correct)
             evidence.append({"evidence_id": f"p{len(evidence)}", "kind": "prediction", "topic_id": str(topic),
                              "mastery": round(p, 6), "model_version": params.version,
-                             "through_seq": len(answers)})  # fmt: skip
+                             "through_seq": len(answers), "next_review_at": None})  # fmt: skip
     for topic in sorted(learner.topics, key=lambda t: (-learner.class_chunks.get(t, 0), str(t))):
         kinds = ["review_topic"] + (["class_material"] if topic in learner.class_chunks else [])
         kinds += ["practice_quiz"] + (["external_resource"] if topic in learner.external else [])
