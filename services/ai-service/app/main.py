@@ -162,6 +162,12 @@ def register(profile, action, method):
 
 REAL_PROFILES = []
 MOCK_PROFILES = []
+if os.environ.get("AI1_PROVIDER", "fixture").strip().lower() == "real":
+    from .ai1 import routes as ai1_routes
+
+    ai1_routes.register(app, SPEC, validator, authorize, read_payload, WireError)
+    REAL_PROFILES.extend(["index", "chat", "quiz"])
+
 if os.environ.get("MASTERY_PROVIDER", "fixture").strip().lower() == "real":
     # AI-2's real provider replaces only the mastery fixture; imported lazily so fixture mode is unchanged.
     from .mastery import routes as mastery_routes
