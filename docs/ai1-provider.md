@@ -85,7 +85,8 @@ unchanged fixture image.
    and `max_question_chars` 4000 (CE caps questions at 2000).
 3. **studygraph.exam/1** is a proposal (`POST /ai/v1/exam/generate`, `GET /ai/v1/exam/capabilities`); it is
    not in the shared contract. CE's professor-only adapter (`app/exams/generation.py`) stores validated drafts as
-   unapproved bank questions; `EXAM_GENERATION_ENABLED` is off by default.
+   unapproved bank questions; `EXAM_GENERATION_ENABLED` is off by default and is refused unless
+   `EXAM_GENERATION_ACCEPT_PROPOSED_PROTOCOL=true` acknowledges that exam/1 is still PROPOSED.
 4. **studygraph.usage/1** headers are a proposal; CE ignores unknown headers.
 5. **Topic tags and history.** The provider accepts two proposed optional fields, index `topics` and chat
    `history` (`ai1-contract-proposals.md`, schemas in `wire.py`); without them a request is the published one.
