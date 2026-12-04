@@ -58,6 +58,9 @@ def register(app, spec, make_validator, authorize, read_payload, wire_error) -> 
     cap_out = make_validator(cap_op["responses"]["200"]["content"]["application/json"]["schema"])
     upd_in = make_validator(upd_op["requestBody"]["content"]["application/json"]["schema"])
     upd_out = make_validator(upd_op["responses"]["200"]["content"]["application/json"]["schema"])
+    del_op = paths["/ai/v1/mastery/delete"]["post"]
+    del_in = make_validator(del_op["requestBody"]["content"]["application/json"]["schema"])
+    del_out = make_validator(del_op["responses"]["200"]["content"]["application/json"]["schema"])
     cap_out.validate(capabilities)
 
     async def mastery_capabilities(request: Request):
@@ -88,6 +91,29 @@ def register(app, spec, make_validator, authorize, read_payload, wire_error) -> 
         upd_out.validate(result)
         return JSONResponse(result)
 
+    def forget(payload: dict) -> tuple[int, int]:
+        conn = store.connect(path)
+        try:
+            return service.delete_learner(conn, epoch, payload)
+        finally:
+            conn.close()
+
+    async def mastery_delete(request: Request):
+        authorize(request, PROTOCOL)
+        payload = await read_payload(request)
+        if not del_in.is_valid(payload):
+            raise wire_error(422, "invalid_request", "Request does not match the protocol schema.")
+        try:
+            counts = await run_in_threadpool(forget, payload)
+        except service.MasteryError as exc:
+            raise wire_error(exc.status, exc.code, exc.message) from None
+        except sqlite3.OperationalError:
+            raise wire_error(503, "state_unavailable", "Learner state is temporarily unavailable.") from None
+        result = service.build_delete_result(payload, counts)
+        del_out.validate(result)
+        return JSONResponse(result)
+
     app.add_api_route("/ai/v1/mastery/capabilities", mastery_capabilities, methods=["GET"],
                       name=cap_op["operationId"])
     app.add_api_route("/ai/v1/mastery/update", mastery_update, methods=["POST"], name=upd_op["operationId"])
+    app.add_api_route("/ai/v1/mastery/delete", mastery_delete, methods=["POST"], name=del_op["operationId"])

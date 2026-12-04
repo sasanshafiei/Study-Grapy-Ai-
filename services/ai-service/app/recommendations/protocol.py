@@ -1,23 +1,33 @@
 """studygraph.recommendations/1: strict request checks and the response checks core-api applies.
 
-Follows the PROPOSAL in docs/ai-recommendations-contract.md (not yet in the shared OpenAPI):
-core-api sends the candidates and the evidence, the AI may only select and order candidates and
-attach a reason code and evidence ids. Nothing else is accepted in either direction.
+Follows docs/ai-recommendations-contract.md, agreed in decision 0003 and described by the shared
+OpenAPI (`/ai/v1/recommendations/*`): core-api sends the candidates and the evidence, the AI may
+only select and order candidates and attach a reason code and evidence ids. Nothing else is
+accepted in either direction.
 
 `check_response` mirrors the proposal's "Validation" list so that core-api can reuse it verbatim:
 any failure rejects the whole response (core-api then serves rule_based/1).
 
-Points the proposal leaves open, decided here and listed for CE-1 + AI-2 sign-off:
+Points the proposal left open, agreed by CE-1 and AI-2 (decision 0003, D5):
 - `max_items` is 1..6 (rule_based/1 and the dashboard show at most 6);
 - at most one evidence of each kind per topic (otherwise which one counts is ambiguous);
 - `document_id` is required for class_material / external_resource and forbidden otherwise;
-- size limits: 500 evidence entries, 300 candidates.
+- size limits: 500 evidence entries, 300 candidates;
+- prediction evidence carries `next_review_at` (a timestamp, or null when there is none).
+
+The response check also ties each reason code to the evidence it cites:
+- `low_recent_accuracy` cites at least one `recent_window` evidence;
+- `low_prediction` cites at least one `prediction` evidence;
+- `review_due` cites a `prediction` evidence whose `next_review_at` is not null;
+- `not_practised` cites no evidence.
+Every pattern is matched in full (`fullmatch`), so a trailing newline is refused.
 """
 
 from __future__ import annotations
 
 import re
 import uuid
+from datetime import datetime
 
 PROTOCOL = "studygraph.recommendations/1"
 REASON_CODES = frozenset({"low_recent_accuracy", "low_prediction", "not_practised", "review_due"})
@@ -34,12 +44,15 @@ RESPONSE_KEYS = {"protocol", "request_id", "mock", "model", "items"}
 ITEM_KEYS = {"candidate_id", "reason_code", "evidence_ids"}
 EVIDENCE_KEYS = {
     "recent_window": {"evidence_id", "kind", "topic_id", "window", "correct"},
-    "prediction": {"evidence_id", "kind", "topic_id", "mastery", "model_version", "through_seq"},
+    "prediction": {"evidence_id", "kind", "topic_id", "mastery", "model_version", "through_seq", "next_review_at"},
 }
+# The shared OpenAPI's Timestamp (RFC 3339 with an explicit offset).
+_TIMESTAMP = re.compile(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,6})?(Z|[+-]\d{2}:\d{2})")
+REASON_EVIDENCE = {"low_recent_accuracy": "recent_window", "low_prediction": "prediction", "review_due": "prediction"}
 
-_REF = re.compile(r"^[0-9a-f]{64}$")
-_LOCAL_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:-]{0,63}$")
-_VERSION = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:/+-]{0,99}$")
+_REF = re.compile(r"[0-9a-f]{64}")
+_LOCAL_ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9._:-]{0,63}")
+_VERSION = re.compile(r"[A-Za-z0-9][A-Za-z0-9._:/+-]{0,99}")
 
 
 class ProtocolError(ValueError):
@@ -78,9 +91,19 @@ def _int(value: object, label: str, low: int, high: int) -> int:
 
 
 def _local_id(value: object, label: str) -> str:
-    if not isinstance(value, str) or not _LOCAL_ID.match(value):
+    if not isinstance(value, str) or not _LOCAL_ID.fullmatch(value):
         _fail(f"{label} must match {_LOCAL_ID.pattern}")
     return value
+
+
+def _valid_timestamp(value: str) -> bool:
+    if not _TIMESTAMP.fullmatch(value):
+        return False
+    try:
+        datetime.fromisoformat(value.replace("Z", "+00:00"))
+    except ValueError:
+        return False
+    return True
 
 
 def validate_request(request: object) -> dict:
@@ -90,7 +113,7 @@ def validate_request(request: object) -> dict:
         _fail(f"protocol must be {PROTOCOL}")
     _uuid(req["request_id"], "request_id")
     for ref in ("learner_ref", "course_ref"):
-        if not isinstance(req[ref], str) or not _REF.match(req[ref]):
+        if not isinstance(req[ref], str) or not _REF.fullmatch(req[ref]):
             _fail(f"{ref} must be 64 lowercase hex characters")
     _int(req["max_items"], "max_items", 1, MAX_ITEMS)
 
@@ -119,9 +142,12 @@ def validate_request(request: object) -> dict:
             mastery = ev["mastery"]
             if isinstance(mastery, bool) or not isinstance(mastery, (int, float)) or not 0.0 <= mastery <= 1.0:
                 _fail(f"{label}.mastery must be a number in [0, 1]")
-            if not isinstance(ev["model_version"], str) or not _VERSION.match(ev["model_version"]):
+            if not isinstance(ev["model_version"], str) or not _VERSION.fullmatch(ev["model_version"]):
                 _fail(f"{label}.model_version is invalid")
             _int(ev["through_seq"], f"{label}.through_seq", 1, 2**31 - 1)
+            review = ev["next_review_at"]
+            if review is not None and (not isinstance(review, str) or not _valid_timestamp(review)):
+                _fail(f"{label}.next_review_at must be an RFC 3339 timestamp or null")
 
     candidates = req["candidates"]
     if not isinstance(candidates, list) or len(candidates) > MAX_CANDIDATES:
@@ -159,7 +185,7 @@ def check_response(request: dict, response: object, model_name: str, model_versi
     if not isinstance(items, list) or len(items) > request["max_items"]:
         _fail("items must be a list of at most max_items")
     candidate_topic = {c["candidate_id"]: c["topic_id"] for c in request["candidates"]}
-    evidence_topic = {e["evidence_id"]: e["topic_id"] for e in request["evidence"]}
+    evidence_by_id = {e["evidence_id"]: e for e in request["evidence"]}
     seen: set[str] = set()
     for i, item in enumerate(items):
         _keys(item, ITEM_KEYS, f"items[{i}]")
@@ -174,7 +200,26 @@ def check_response(request: dict, response: object, model_name: str, model_versi
         ids = item["evidence_ids"]
         if not isinstance(ids, list) or not all(isinstance(e, str) for e in ids) or len(set(ids)) != len(ids):
             _fail(f"items[{i}].evidence_ids must be a list without repeats")
+        cited = []
         for eid in ids:
-            if not isinstance(eid, str) or evidence_topic.get(eid) != candidate_topic[cid]:
+            ev = evidence_by_id.get(eid)
+            if ev is None or ev["topic_id"] != candidate_topic[cid]:
                 _fail(f"items[{i}].evidence_ids: {eid!r} was not sent for this candidate's topic")
+            cited.append(ev)
+        _check_reason(item["reason_code"], cited, f"items[{i}]")
     return res
+
+
+def _check_reason(reason: str, cited: list[dict], label: str) -> None:
+    """A reason code must be backed by evidence of its own kind (and not_practised by none)."""
+    if reason == "not_practised":
+        if cited:
+            _fail(f"{label}: not_practised cites evidence")
+        return
+    kind = REASON_EVIDENCE[reason]
+    backing = [ev for ev in cited if ev["kind"] == kind]
+    if reason == "review_due":
+        backing = [ev for ev in backing if ev["next_review_at"] is not None]
+    if not backing:
+        extra = " with a review date" if reason == "review_due" else ""
+        _fail(f"{label}: {reason} cites no {kind} evidence{extra}")

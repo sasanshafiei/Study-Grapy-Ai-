@@ -238,6 +238,31 @@ batch retried, backoff, `blocked` after `MASTERY_MAX_FAILURES`), never a global 
 marks the model `incompatible` (`ai_state_mismatch`): every stream stops, predictions are hidden,
 all events are retained.
 
+### `POST /ai/v1/mastery/delete` (decision 0003, D9; no CE caller yet)
+
+Body `{"protocol", "request_id", "state_epoch", "course_ref", "learner_ref"}`; reply echoes them with
+`mock`, `deleted_topics` and `deleted_events`. The AI service deletes everything it stores for that
+`learner_ref` in that epoch. It is idempotent (zeros when already gone), refuses another epoch (409
+`epoch_mismatch`) and a stream stored under another `course_ref` (409 `reference_conflict`). The CE
+side still has to call it when a learner leaves a course and treat a 409 like any other delivery
+failure. Until that hook exists, no AI learner state is deleted, and the operation is not called on
+real learner data.
+
+Open CE prerequisites for that hook (not designed yet; it must not modify existing outbox history,
+reset sequence numbers or weaken the outbox constraints):
+
+- **Pending and in-flight events.** The AI side keeps no record of a deletion. After it, a batch of
+  the same stream whose topics start at `topic_seq` 1 is applied and silently recreates state, and
+  one that continues a higher `topic_seq` is a state mismatch, which marks the model `incompatible`
+  for every stream. The hook must make sure that no batch of the stream is in flight, or can be
+  dispatched, once the deletion is sent.
+- **Retries.** The deletion is idempotent; the hook retries it until it succeeds and records that.
+- **Re-enrolment.** `topic_seq` comes from the immutable attempts (unique per user and topic) and
+  delivered outbox rows cannot be rewritten, so a re-enrolled learner's numbering continues and the
+  AI side would report a state mismatch. Restarting the stream at `topic_seq` 1 is not an option.
+  Re-enrolment after a deletion needs its own CE + AI design (and contract change) before the hook
+  ships.
+
 ## Pins, epochs and state loss
 
 Pinned in the environment (all required while delivery is enabled; malformed values refuse start):
@@ -263,6 +288,9 @@ predictions made under the old pin until new ones arrive; a batch built for anot
 4. Update `MASTERY_STATE_EPOCH`, call `clear_model_block`, re-enable dispatch. A probe started
    before the switch cannot overwrite the new state (database-time fence); responses carry the
    epoch and are checked against the pin.
+
+5. Once CE's probe is `compatible` under the new epoch, AI-2 runs `python -m app.mastery.admin
+   purge-epochs --keep <new epoch> --yes` on ai-service, which deletes the old epochs' state (D9).
 
 No automatic reset or full-corpus replay exists in M8.
 

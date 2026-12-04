@@ -1,9 +1,24 @@
-# studygraph.recommendations/1 — proposed AI recommendation ranking (NOT implemented)
+# studygraph.recommendations/1 — agreed AI recommendation ranking
 
-**Status: PROPOSAL.** M8 ships only the deterministic `rule_based/1` recommendations
-([dashboard-api.md](dashboard-api.md)). `AI_RECOMMENDATIONS_ENABLED` exists so that the switch is
-documented, and Settings refuses `true`: there is no integration to turn on. Nothing here changes
-the shared OpenAPI contract; AI-2 and CE must approve it first.
+**Status: AGREED by CE-1 and AI-2 ([decision 0003](decisions/0003-recommendations-metric-retention.md),
+D5). The AI side is implemented (WP-G); the CE adapter is not.** M8 ships only the deterministic
+`rule_based/1` recommendations ([dashboard-api.md](dashboard-api.md)). `AI_RECOMMENDATIONS_ENABLED`
+exists so that the switch is documented, and Settings refuses `true`: core-api does not call the
+ranker yet.
+
+## Where it lives
+
+- Shared OpenAPI ([contracts/ai-service.openapi.yaml](../contracts/ai-service.openapi.yaml)):
+  `GET /ai/v1/recommendations/capabilities` and `POST /ai/v1/recommendations/rank`, header
+  `X-StudyGraph-Protocol: studygraph.recommendations/1`, the same bearer token, strict JSON, byte
+  limit and error envelope as the other profiles.
+- Fixture ([contracts/fixtures/recommendations.json](../contracts/fixtures/recommendations.json)):
+  served with `mock: true` by default. Its response is the real ranker's output for its request.
+- Real ranker: `RECOMMENDATIONS_PROVIDER=real` on ai-service serves `studygraph-rank` / `0.1.0`
+  (`services/ai-service/app/recommendations/`). It is stateless: it reads only the request and
+  keeps nothing. Capabilities: `max_items` 6, `max_evidence` 500, `max_candidates` 300.
+- Rules the JSON schema cannot express are checked by `protocol.validate_request` (request) and
+  `protocol.check_response` (response); core-api can reuse the latter as its response check.
 
 ## Principle: the AI ranks candidates, core-api decides
 
@@ -18,7 +33,7 @@ text or evidence that core-api did not send.
  "course_ref": "<64 hex>", "max_items": 6,
  "evidence": [{"evidence_id": "e1", "kind": "recent_window", "topic_id": "<uuid>", "window": 5, "correct": 2},
               {"evidence_id": "e2", "kind": "prediction", "topic_id": "<uuid>", "mastery": 0.41,
-               "model_version": "1.4.0", "through_seq": 12}],
+               "model_version": "1.4.0", "through_seq": 12, "next_review_at": "2026-12-10T09:00:00Z"}],
  "candidates": [{"candidate_id": "c1", "type": "review_topic", "topic_id": "<uuid>"},
                 {"candidate_id": "c2", "type": "class_material", "topic_id": "<uuid>", "document_id": "<uuid>"},
                 {"candidate_id": "c3", "type": "external_resource", "topic_id": "<uuid>", "document_id": "<uuid>"},
@@ -38,12 +53,24 @@ text or evidence that core-api did not send.
  "items": [{"candidate_id": "c2", "reason_code": "low_recent_accuracy", "evidence_ids": ["e1"]}]}
 ```
 
+## Agreed bounds (decision 0003, D5)
+
+- `max_items` 1–6; at most one evidence entry of each kind per topic;
+- `document_id` required for `class_material` and `external_resource`, forbidden otherwise;
+- at most 500 evidence entries and 300 candidates;
+- prediction evidence also carries `next_review_at` (or null), so `review_due` can be used;
+- pinned model identity `studygraph-rank` / `0.1.0`; a new version is a reviewed pin upgrade.
+
 ## Validation (all or nothing, then fall back to rule_based/1)
 
 - exact keys, echoed request id, `mock` literally `false`, a pinned model identity;
 - every `candidate_id` was sent, no repeats, at most `max_items`;
 - `reason_code` from a fixed allowlist (`low_recent_accuracy`, `low_prediction`, `not_practised`,
   `review_due`); every `evidence_ids` entry was sent and refers to the candidate's topic;
+- the reason code is backed by its evidence: `low_recent_accuracy` cites a `recent_window`,
+  `low_prediction` a `prediction`, `review_due` a `prediction` whose `next_review_at` is not null,
+  and `not_practised` cites nothing;
+- ids, refs and versions match their patterns in full (a trailing newline is refused);
 - no URL, title, text or id that core-api did not send; any other field rejects the response.
 
 Core-api renders the text from templates and the persisted records (title, URL, licence), labels
