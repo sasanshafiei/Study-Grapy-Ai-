@@ -23,7 +23,7 @@ def test_missing_an_easy_item_is_stronger_evidence_than_missing_a_hard_one():
 
 
 def test_served_parameters_are_the_assistments_fit():
-    assert (PARAMS.name, PARAMS.version) == ("studygraph-bkt", "1.0.0-assist09")
+    assert (PARAMS.name, PARAMS.version) == ("studygraph-bkt", "1.0.1-assist09")
     assert all(e.guess <= 0.3 and e.slip <= 0.3 for e in PARAMS.emissions.values())
 
 
@@ -43,6 +43,29 @@ def test_mastery_converges_and_stays_a_probability():
         p = model.update(PARAMS, p, "true_false", "easy", False)
         assert 0.0 <= p <= 1.0
     assert 0.0 < model.predict_correct(PARAMS, p, "mcq", "easy") < 1.0
+
+
+@pytest.mark.parametrize("qtype", model.QTYPES)
+@pytest.mark.parametrize("difficulty", model.DIFFICULTIES)
+def test_long_correct_streak_never_saturates_and_wrong_answers_still_count(qtype, difficulty):
+    """Regression (1.0.0): ~30 correct answers in a row gave exactly 1.0, and wrong answers kept it there."""
+    p = PARAMS.p_init
+    for _ in range(200):
+        p = model.update(PARAMS, p, qtype, difficulty, True)
+        assert model.P_MIN <= p <= model.P_MAX < 1.0
+    assert p == model.P_MAX
+    wrong = 0
+    while p >= 0.5:  # every wrong answer counts; 4 (easy mcq) to 24 (hard true/false) reach < 0.5
+        lower = model.update(PARAMS, p, qtype, difficulty, False)
+        assert lower < p
+        p, wrong = lower, wrong + 1
+        assert wrong <= 30
+
+
+def test_a_state_saved_as_exactly_one_can_fall_again():
+    for stored in (1.0, 0.0):  # values 1.0.0 could have stored
+        assert model.P_MIN <= model.update(PARAMS, stored, "mcq", "medium", False) < 1.0
+    assert model.update(PARAMS, 1.0, "mcq", "medium", False) < model.P_MAX
 
 
 @pytest.mark.parametrize("patch", [

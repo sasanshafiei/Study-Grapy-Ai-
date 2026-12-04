@@ -1,0 +1,24 @@
+{
+  "map": "general-chemistry",
+  "version": "v0",
+  "rule": "core-api harvest baseline (docs/external-harvesting.md): one approved query per topic, and it must be exactly derive_query(topic name). Approve each after import with: python -m app.harvest.admin approve-query --course COURSE_ID --topic TOPIC_ID --text QUERY",
+  "queries": [
+    {"topic": "Units and significant figures", "query": "Units and significant figures"},
+    {"topic": "Classification of matter", "query": "Classification of matter"},
+    {"topic": "Atomic theory", "query": "Atomic theory"},
+    {"topic": "Periodic trends", "query": "Periodic trends"},
+    {"topic": "Ionic and covalent bonds", "query": "Ionic and covalent bonds"},
+    {"topic": "Molecular geometry", "query": "Molecular geometry"},
+    {"topic": "Mole concept", "query": "Mole concept"},
+    {"topic": "Balancing equations", "query": "Balancing equations"},
+    {"topic": "Limiting reactant", "query": "Limiting reactant"},
+    {"topic": "Molarity and dilution", "query": "Molarity and dilution"},
+    {"topic": "Concentration units", "query": "Concentration units"},
+    {"topic": "Enthalpy", "query": "Enthalpy"},
+    {"topic": "Calorimetry", "query": "Calorimetry"},
+    {"topic": "Equilibrium constants", "query": "Equilibrium constants"},
+    {"topic": "Le Chatelier's principle", "query": "Le Chatelier's principle"},
+    {"topic": "pH and pOH", "query": "pH and pOH"},
+    {"topic": "Titration", "query": "Titration"}
+  ]
+}

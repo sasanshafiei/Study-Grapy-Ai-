@@ -62,11 +62,23 @@ def _present(value: object) -> bool:
     return value is not None and (not isinstance(value, str) or value != "")
 
 
+def _key_secret(settings) -> str | None:
+    """The key's value, or None when it is unset or exactly empty.
+
+    An empty value is what Compose passes for an unset `${MASTERY_PSEUDONYM_KEY:-}`; like every
+    other empty pin it means "not configured" (fail closed), never a key.
+    """
+    key = settings.mastery_pseudonym_key
+    if key is None or key.get_secret_value() == "":
+        return None
+    return key.get_secret_value()
+
+
 def validate_pins(settings) -> None:
     """Malformed pins are refused at start-up; missing ones only while delivery is enabled."""
     name, version = settings.mastery_model_name, settings.mastery_model_version
     epoch, namespace = settings.mastery_state_epoch, settings.mastery_pseudonym_namespace
-    key = settings.mastery_pseudonym_key
+    secret = _key_secret(settings)
     for label, value in (("MASTERY_MODEL_NAME", name), ("MASTERY_MODEL_VERSION", version)):
         if _present(value) and not MODEL_FIELD.match(value):
             raise ValueError(f"{label} must match {MODEL_FIELD.pattern}")
@@ -74,8 +86,7 @@ def validate_pins(settings) -> None:
         raise ValueError("MASTERY_STATE_EPOCH must be a lower-case canonical UUID")
     if _present(namespace) and not NAMESPACE.match(namespace):
         raise ValueError(f"MASTERY_PSEUDONYM_NAMESPACE must match {NAMESPACE.pattern}")
-    if key is not None:
-        secret = key.get_secret_value()
+    if secret is not None:
         if len(secret) < MIN_KEY_LENGTH or secret != secret.strip() or any(ch.isspace() for ch in secret):
             raise ValueError(f"MASTERY_PSEUDONYM_KEY must be at least {MIN_KEY_LENGTH} characters, without spaces")
     if settings.mastery_delivery_enabled:
@@ -83,7 +94,7 @@ def validate_pins(settings) -> None:
             label
             for label, value in (
                 ("MASTERY_MODEL_NAME", name), ("MASTERY_MODEL_VERSION", version), ("MASTERY_STATE_EPOCH", epoch),
-                ("MASTERY_PSEUDONYM_NAMESPACE", namespace), ("MASTERY_PSEUDONYM_KEY", key),
+                ("MASTERY_PSEUDONYM_NAMESPACE", namespace), ("MASTERY_PSEUDONYM_KEY", secret),
             )
             if not _present(value)
         ]  # fmt: skip
@@ -93,17 +104,17 @@ def validate_pins(settings) -> None:
 
 def pins_of(settings) -> Pins | None:
     """The complete pin set, or None when any part is missing (then nothing is sent or shown)."""
-    key = settings.mastery_pseudonym_key
+    secret = _key_secret(settings)
     values = (
         settings.mastery_model_name, settings.mastery_model_version, settings.mastery_state_epoch,
         settings.mastery_pseudonym_namespace,
     )  # fmt: skip
-    if not all(_present(v) for v in values) or key is None:
+    if not all(_present(v) for v in values) or secret is None:
         return None
     return Pins(
         model_name=settings.mastery_model_name,
         model_version=settings.mastery_model_version,
         state_epoch=uuid.UUID(settings.mastery_state_epoch),
         namespace=settings.mastery_pseudonym_namespace,
-        _key=key.get_secret_value().encode("utf-8"),
+        _key=secret.encode("utf-8"),
     )

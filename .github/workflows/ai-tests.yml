@@ -1,0 +1,35 @@
+name: AI service and evaluation tests
+
+# Runs the ai-service unit tests and the offline evaluation tests (BKT fitter and the
+# recommendation simulation). Neither needs the network, a database or the ASSISTments
+# dataset: the full ASSISTments run stays manual (eval/mastery/run_baseline.py).
+# pull_request has no branch filter so stacked PRs (base = another feature branch) are tested too.
+on:
+  push:
+    branches: [ "main" ]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  ai-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: |
+            services/ai-service/requirements*.txt
+            eval/mastery/requirements.txt
+      - name: Install ai-service and evaluation dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r services/ai-service/requirements-dev.txt -r eval/mastery/requirements.txt
+      - name: ai-service tests
+        run: python -m pytest -q services/ai-service/tests
+      - name: Evaluation tests (BKT fitter, recommendation simulation)
+        run: python -m pytest -q eval/mastery eval/recommendations

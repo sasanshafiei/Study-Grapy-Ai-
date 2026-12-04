@@ -202,6 +202,40 @@ predictions made under the old pin until new ones arrive; a batch built for anot
 
 No automatic reset or full-corpus replay exists in M8.
 
+## Configuration
+
+`docker-compose.yml` passes the five pins (`x-mastery-pins`) from the untracked `.env`, and only to
+the services that use them:
+
+| Service | Mastery pins | Why |
+| --- | --- | --- |
+| core-api | all five | The dashboard shows a prediction only when its model, version, epoch and key id equal the pins; the key id is an HMAC under the key. |
+| worker-mastery | all five, and `AI_SERVICE_TOKEN` | Computes the pseudonyms, probes the model, validates responses. |
+| worker-maintenance | all five, no token | Dispatches only while the pins are complete; calls no upstream. |
+| ai-service | `MASTERY_STATE_EPOCH` only (the same variable) | Never the namespace or the key: it receives pseudonyms only. Its model identity comes from its parameter file. |
+| every other service | none | |
+
+An empty value means "not configured", the key included (Compose passes `""` for an unset
+`${VAR:-}`): nothing is sent or shown, and a worker with `MASTERY_DELIVERY_ENABLED=true` refuses to
+start. A malformed value (a short key or one with spaces, an upper-case epoch, an invalid model
+field) refuses start-up of every consumer. `contracts/tests/test_compose_mastery_wiring.py` checks
+this wiring without Docker; `MASTERY_DELIVERY_ENABLED` stays literally `"false"` in the tracked file.
+
+Set once per deployment, in the untracked `.env` or the deployment's secret store:
+
+- `MASTERY_MODEL_NAME` / `MASTERY_MODEL_VERSION`: the model ai-service serves
+  (`GET /ai/v1/mastery/capabilities`), pinned only after an explicit CE-1 approval of that version.
+- `MASTERY_STATE_EPOCH`: a lower-case UUID (`python3 -c 'import uuid; print(uuid.uuid4())'`; macOS
+  `uuidgen` prints upper case, which both sides refuse).
+- `MASTERY_PSEUDONYM_NAMESPACE`: per deployment, e.g. `studygraph-staging`.
+- `MASTERY_PSEUDONYM_KEY`: `openssl rand -hex 32`; never committed, logged or reused across deployments.
+
+Never change the epoch, namespace or key of a deployment that has delivered events. A new key or
+namespace gives every learner a new `learner_ref` while `topic_seq` continues, and a new epoch starts
+an empty AI state: either way the provider reports lost state (`ai_state_mismatch`) and delivery
+stops until reconciliation (M10, above). A new model version is a reviewed pin upgrade: predictions
+made under the old pin are hidden until new ones arrive.
+
 ## Operations
 
 - Flags: `MASTERY_DELIVERY_ENABLED` on **worker-maintenance** (dispatch) and **worker-mastery**
@@ -209,10 +243,47 @@ No automatic reset or full-corpus replay exists in M8.
 - Observe: `mastery_streams` (`state`, `last_error_code`, `failure_count`, `batch_claims`),
   `mastery_outbox` (`status`, `outcome`), `mastery_model_state` (`status`, `reason`). Logs carry
   `batch_id` and fixed codes only.
-- A blocked stream: inspect `last_error_code`; fix the cause; `retry_stream` with an admin actor.
-- A blocked model: inspect `reason`; reconcile; `clear_model_block`.
+- A blocked stream: inspect `last_error_code`; fix the cause; `retry-stream` (below).
+- A blocked model: inspect `reason`; fix the cause; `clear-model-block` (below).
 - `BROKER_VISIBILITY_TIMEOUT_SECONDS` must exceed twice `MASTERY_TASK_TIME_LIMIT_SECONDS` (validated);
   exactly one Beat schedules both M8 ticks.
+
+### Operator commands
+
+Run inside a core-api or worker container (the same image, `DATABASE_URL` and pins as the workers):
+
+```sh
+python -m app.mastery.admin status --database studygraph
+python -m app.mastery.admin probe
+python -m app.mastery.admin clear-model-block --database studygraph --actor-email ADMIN_EMAIL \
+    --expect-reason model_mismatch --reason pins_fixed
+python -m app.mastery.admin retry-stream --database studygraph --actor-email ADMIN_EMAIL \
+    --user-id USER_UUID --course-id COURSE_UUID --reason upstream_fixed
+```
+
+- `--database` must repeat the name `DATABASE_URL` points to; the target passes the migration safety
+  rules (and `MIGRATIONS_REQUIRE_DATABASE_COMMENT` when set) and must be at the schema revision of
+  this code. `--actor-email` must name an active admin, checked in the same transaction as the change.
+- `status` is read-only: the model state, this process's pins (the key only as `set`), and stream and
+  outbox counts by state and error code. No user, course, e-mail or pseudonym is printed.
+- `probe` asks the AI service with this process's pins and prints `compatible`, `incompatible` or
+  `unavailable` with the reason (exit code 0 only when compatible). It **records nothing**: an
+  incompatible result recorded by hand would block the model.
+- `clear-model-block` is compare-and-set: it clears only while the block's reason is still
+  `--expect-reason`. Repeating it prints `not blocked`. It never touches events, predictions, streams,
+  pins or flags. It refuses, before connecting, `ai_state_mismatch` and the epoch codes
+  (`epoch_mismatch`, `response_state_epoch_mismatch`, `epoch_changed`). It needs the complete pins in
+  the process and refuses, in the same transaction, while CE's stored mastery state (scores, open
+  batches, the last compatible probe) was built under another state epoch or pseudonym key than
+  those pins: a rotated epoch or key is unreconciled state loss, not a configuration fix.
+- `retry-stream` acts on exactly one stream (no bulk mode) and refuses a stream whose last error is
+  `ai_state_mismatch` or one of the epoch codes.
+
+| Situation | Typical codes | Recovery |
+| --- | --- | --- |
+| Model incompatible after a configuration mistake | `model_mismatch`, `protocol_mismatch`, `mock_service`, `response_*` other than `response_state_epoch_mismatch` | Fix the pins or the AI configuration; recreate the affected services (this also empties their probe caches); `probe` until `compatible`; `clear-model-block --expect-reason <reason>`. Events wait as they are; the next tick delivers the backlog in order. Workers cache probe results for `MASTERY_CAPABILITIES_CACHE_SECONDS` (30 s): if a worker was not recreated and the old reason returns, wait that long and clear again. |
+| One stream blocked | `upstream_*`, `protocol_*`, `claim_limit_exhausted` | Fix the cause; `retry-stream` for that student and course. The same batch is resent. |
+| AI learner state lost, or a state epoch changed | `ai_state_mismatch`, `epoch_mismatch`, `response_state_epoch_mismatch`, `epoch_changed` | Not an operator command. Development/demo: discard the disposable stack (database and `ai_mastery_state` volume), choose a new epoch, seed again. Elsewhere the model stays blocked (predictions hidden; the baseline and `rule_based/1` keep working) until the reconciliation procedure above exists (M10). |
 
 ## Activation prerequisites
 
@@ -223,3 +294,14 @@ No automatic reset or full-corpus replay exists in M8.
 4. Revision 0007 applied; worker-mastery deployed; `MASTERY_DELIVERY_ENABLED=true` on
    worker-maintenance and worker-mastery.
 5. Retention and reconciliation policies approved before any delivered-row cleanup is added.
+
+Order, once the prerequisites hold (see "Configuration"):
+
+1. ai-service: `MASTERY_PROVIDER=real` with the deployment's `MASTERY_STATE_EPOCH`; recreate it. From
+   now on its `ai_mastery_state` volume must persist (never `down -v`).
+2. The five pins in `.env`; recreate core-api, worker-mastery and worker-maintenance (delivery still off).
+3. Probe the model with these pins: it must be `compatible` (not mock; same name, version and epoch).
+   Otherwise fix the configuration first; never enable delivery against an incompatible model.
+4. `MASTERY_DELIVERY_ENABLED=true` on worker-maintenance and worker-mastery in a reviewed, untracked
+   override (never in `docker-compose.yml`); recreate both.
+5. Watch `mastery_model_state`, `mastery_streams` and `mastery_outbox` ("Operations").

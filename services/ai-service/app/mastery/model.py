@@ -26,6 +26,11 @@ DIFFICULTIES = ("easy", "medium", "hard")
 QTYPES = ("mcq", "true_false")
 MODEL_FIELD = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:/+-]{0,99}$")
 DEFAULT_PARAMS = Path(__file__).resolve().parent / "params" / "bkt_assist09.json"
+# Without bounds, about 30 correct answers in a row round P(L) to exactly 1.0 in float64; from
+# then on P(not learned) is 0, so the posterior after a wrong answer is 1.0 again and mastery can
+# never fall. Bounding keeps P(not learned) >= 1e-4: each wrong answer then lowers mastery again.
+P_MIN = 1e-4
+P_MAX = 1.0 - 1e-4
 
 
 @dataclass(frozen=True)
@@ -85,13 +90,18 @@ def predict_correct(params: BktParams, p_learned: float, qtype: str, difficulty:
     return p_learned * (1.0 - e.slip) + (1.0 - p_learned) * e.guess
 
 
+def bounded(p_learned: float) -> float:
+    """P(L) kept inside [P_MIN, P_MAX]; see P_MAX for why it may never reach 0 or 1."""
+    return min(P_MAX, max(P_MIN, p_learned))
+
+
 def update(params: BktParams, p_learned: float, qtype: str, difficulty: str, correct: bool) -> float:
     """Condition P(L) on one observed answer, then apply the learning transition."""
+    p_learned = bounded(p_learned)  # also repairs a state stored as exactly 1.0 by 1.0.0
     e = params.emission(qtype, difficulty)
     if correct:
         hit, miss = p_learned * (1.0 - e.slip), (1.0 - p_learned) * e.guess
     else:
         hit, miss = p_learned * e.slip, (1.0 - p_learned) * (1.0 - e.guess)
     posterior = hit / (hit + miss)
-    learned = posterior + (1.0 - posterior) * params.p_transit
-    return min(1.0, max(0.0, learned))
+    return bounded(posterior + (1.0 - posterior) * params.p_transit)

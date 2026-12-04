@@ -1,0 +1,183 @@
+# AI-2 mastery provider: studygraph.mastery/1 (real implementation)
+
+**Status: implemented behind `MASTERY_PROVIDER=real` (default `fixture`).** Needs CE-1 + AI-2
+sign-off of the items at the end before CE turns on `MASTERY_DELIVERY_ENABLED`.
+Code: `services/ai-service/app/mastery/`. Offline fit and baseline: `eval/mastery/`.
+Wire contract: [ai-mastery-integration.md](ai-mastery-integration.md) (unchanged).
+
+## Model
+
+Bayesian Knowledge Tracing, one chain per (learner, topic), with **topic-agnostic** parameters:
+P(init), P(transit), and guess/slip per difficulty (easy, medium, hard). The question type
+raises guess to its chance rate (mcq 0.25, true_false 0.5). `mastery` = P(learned) after the
+last applied event. `hint_used` and `response_ms` are ignored (untrusted telemetry).
+P(learned) is kept within [0.0001, 0.9999] (since `1.0.1-assist09`): unbounded, about 30
+correct answers in a row rounded it to exactly 1.0, after which wrong answers could not lower it.
+
+Why BKT and not item IRT or DKT: events carry no question id, cross-topic order is approximate
+(DKT unsupported by the contract), and course topics are new UUIDs, so per-skill ASSISTments
+parameters cannot transfer. Only what the wire carries is used, offline and online.
+
+Parameters live in a JSON file whose `model.name`/`model.version` are what CE pins
+(`MASTERY_MODEL_NAME`/`_VERSION`). The served default is `params/bkt_assist09.json`
+(`studygraph-bkt` / `1.0.1-assist09`), fitted by `eval/mastery/run_baseline.py --write-params`;
+`params/bkt_prior.json` keeps the literature priors (`0.1.1-prior`) for comparison. After a
+parameter upgrade each topic is re-folded from its stored events, so one chain never mixes two
+parameter sets.
+
+## Offline evaluation (ASSISTments 2009-2010 skill builder, corrected)
+
+Next-answer prediction on held-out students: 3,331 training and 832 test users, 206,531 / 52,778
+answers, 145 skills; difficulty = tercile of the problem's correct rate on training users only.
+Full output: `eval/mastery/results/assist09.json`.
+
+| Model | AUC | F1 | Accuracy | RMSE | Log loss |
+| --- | --- | --- | --- | --- | --- |
+| Majority (constant) | 0.500 | 0.785 | 0.646 | 0.479 | 0.651 |
+| Logistic regression, topic-agnostic (week-1 baseline) | 0.718 | 0.780 | 0.694 | 0.446 | 0.584 |
+| Logistic regression + skill intercepts (not deployable, reference) | 0.722 | 0.782 | 0.696 | 0.445 | 0.580 |
+| BKT, unbounded (reference) | 0.713 | 0.790 | 0.698 | 0.447 | 0.587 |
+| **BKT, guess/slip ≤ 0.3 (served)** | **0.713** | **0.790** | 0.691 | 0.448 | 0.588 |
+
+BKT rows are for `1.0.1-assist09`, fitted with P(learned) bounded as served (1.0.0 scored AUC
+0.710 / log loss 0.589: its fit could not recover from saturated chains).
+The unbounded fit is degenerate (easy-item guess at its 0.45 ceiling, hard-item slip 0.44);
+bounding costs under 0.001 AUC. Served parameters: P(init) 0.75, P(transit) 0.10, guess/slip easy
+0.30/0.05, medium 0.25/0.19, hard 0.08/0.30. P(init) is ASSISTments' population prior and is
+a transfer assumption for chemistry; revisit it once StudyGraph has its own attempts. BKT is
+served instead of the slightly stronger logistic model because it yields an interpretable
+P(learned) per topic, which the dashboard and recommendations need; the gap (0.005 AUC) is small.
+
+## Review scheduling
+
+Fixed expanding intervals (plan cut item 4): 1 day if the last answer was wrong or mastery
+< 0.6, else 1, 2, 4, 7, 14, 30, 60 days by correct streak, anchored at the last event's
+`submitted_at`, clamped to [now, now + 364 days] (overdue = due now).
+
+## State and guarantees
+
+SQLite at `MASTERY_STATE_PATH` on the `ai_mastery_state` volume; the AI side writes no core
+table. Exactly once per `(state_epoch, learner_ref, event_id)`; a retried batch returns its
+events as `duplicate_event_ids` with the current scores. A batch commits all or nothing.
+
+| Situation | Reply |
+| --- | --- |
+| Next sequence of the topic | applied |
+| Same id at an already applied sequence | duplicate |
+| Another id at an applied sequence / id reused elsewhere | 409 `sequence_conflict` / `event_conflict` |
+| Gap after the stored sequence (state lost) | 200 with true `attempts_seen` < `through_seq`: CE's StateMismatch; nothing stored |
+| Other epoch | 409 `epoch_mismatch` |
+| Non-consecutive sequences inside one topic, > `max_events` | 422 |
+
+## Configuration
+
+`MASTERY_PROVIDER=real`, `MASTERY_STATE_EPOCH` (UUID, the value CE pins), `MASTERY_STATE_PATH`,
+optional `MASTERY_PARAMS_PATH`, `MASTERY_MAX_EVENTS` (default 200). Index, chat and quiz stay on
+the fixture service. In `docker-compose.yml` the epoch is the same `.env` variable CE pins; the AI
+service never receives `MASTERY_PSEUDONYM_KEY` or `MASTERY_PSEUDONYM_NAMESPACE`
+([ai-mastery-integration.md](ai-mastery-integration.md#configuration)).
+
+## Activation runbook (AI side)
+
+CE-1's [activation order](ai-mastery-integration.md#activation-prerequisites) is the procedure;
+this section is what the AI side does and checks at each step. Run the first activation as a
+rehearsal on a stack you will delete (below), never on the shared development database.
+
+Before step 1:
+
+- The sign-off items at the end of this document are agreed (D1–D4).
+- CE-1 has approved the model to pin: `studygraph-bkt` / **`1.0.1-assist09`**. Never pin
+  `1.0.0-assist09` (saturation bug).
+- The deployment's `MASTERY_STATE_EPOCH` exists in `.env` (lower-case UUID, generated once).
+
+Step 1, ai-service in real mode (`MASTERY_PROVIDER=real` in `.env`, then
+`docker compose up -d --force-recreate ai-service`):
+
+```sh
+curl -s localhost:8001/health
+#   "real_profiles": ["mastery"], "mock_profiles": ["index", "chat", "quiz"]
+docker compose exec ai-service python -m app.mastery.admin status
+#   provider: real / model: studygraph-bkt / 1.0.1-assist09 / configured epoch: <the .env value>
+#   integrity: ok
+```
+
+If ai-service exits at start, its log names the setting (`MASTERY_STATE_EPOCH` not a lower-case
+UUID, `MASTERY_MAX_EVENTS` out of range, unreadable parameter file or state volume). From here on
+the `ai_mastery_state` volume must persist: never `docker compose down -v`, never delete the volume.
+
+Step 3, CE's `python -m app.mastery.admin probe` must print `compatible`. What an AI-side cause looks like:
+
+| Probe reason | AI-side cause | Fix |
+| --- | --- | --- |
+| `mock_service` | `MASTERY_PROVIDER` is not `real` in the running container | Set it; recreate ai-service |
+| `model_mismatch` | The pin differs from `status` (`MASTERY_PARAMS_PATH` set to another file, or an old pin) | Correct the pin or the parameter path; never edit a parameter file in place |
+| `epoch_mismatch` | ai-service and CE read different `MASTERY_STATE_EPOCH` values | One `.env` value for both; recreate both sides. Harmless at step 3 (`probe` records nothing); once delivery has run it is state loss and no command clears it |
+| `unavailable` (`probe_http_503`, connection error) | ai-service down, or its `AI_SERVICE_TOKEN` shorter than 32 characters | Fix and recreate |
+
+After step 4 (delivery on), each answered question should raise the events count in `status` within
+one maintenance tick. `0 topics on another parameter version` is expected until a parameter upgrade.
+
+## Backup and restore
+
+Back up while the service runs (SQLite online backup; consistent, includes the WAL), then copy the
+file off the volume:
+
+```sh
+STAMP=$(date -u +%Y%m%dT%H%M%SZ)
+docker compose exec ai-service python -m app.mastery.admin backup --out /tmp/state-$STAMP.sqlite3
+docker compose cp ai-service:/tmp/state-$STAMP.sqlite3 ./ai-mastery-backups/
+docker compose exec ai-service rm /tmp/state-$STAMP.sqlite3
+```
+
+The backup refuses to overwrite a file and checks the copy with `PRAGMA integrity_check`. It holds
+CE's pseudonyms and answer outcomes: keep it out of git and where `.env` is kept.
+
+Restore only to replace a lost or corrupt volume, and only from a backup that is **current**: taken
+after the last batch CE delivered (its events count equals what CE's `status` reports as delivered).
+An older backup is lost state with extra steps: CE sees `attempts_seen` below its sequence, records
+`ai_state_mismatch` and stops delivery, which only the state-loss procedure clears (development:
+discard the stack and choose a new epoch; elsewhere CE's M10). With delivery off:
+
+```sh
+docker compose stop ai-service
+docker compose cp ./ai-mastery-backups/state-<STAMP>.sqlite3 ai-service:/data/mastery/restore.sqlite3
+docker compose run --rm --no-deps ai-service sh -c \
+  'cd /data/mastery && rm -f state.sqlite3-wal state.sqlite3-shm && mv restore.sqlite3 state.sqlite3'
+docker compose start ai-service
+docker compose exec ai-service python -m app.mastery.admin status   # same counts as the backup
+```
+
+Then CE's `probe` must be `compatible` before delivery is turned back on.
+
+## Rehearsal (disposable stack)
+
+Goal: answer → outbox → provider → `mastery_scores` → dashboard `prediction.kind == "model"`, twice
+from an empty volume, plus one deliberate misconfiguration that CE's CLI clears.
+
+1. A separate Compose project (`docker compose -p sg-rehearsal …`) with its own `.env`, fresh
+   epoch, key and token; its database marked disposable ([demo-seed.md](demo-seed.md#development-practice-quizzes-ce1-mastery-3)).
+2. Activation steps 1–3 above. Seed `demo` and `practice-quiz --round 1`; answer the ten questions.
+3. Check: `status` shows one learner stream, two topics and ten events in the configured epoch; CE's
+   `status` shows the batch delivered; the dashboard shows a model prediction for both topics.
+4. Drill: set the model version pin to `1.0.0-assist09` on CE, recreate CE's services, answer
+   once more. CE blocks with `model_mismatch` and the event waits. Restore the pin, recreate,
+   `probe` → `compatible`, `clear-model-block --expect-reason model_mismatch`; the waiting event is
+   delivered and `status` shows eleven events.
+5. Back up, then `docker compose -p sg-rehearsal down -v` (allowed only here) and repeat from 1 with
+   a new epoch.
+
+## Tests
+
+```sh
+cd services/ai-service && python -m pytest -q tests      # drives CE's own build_request / validate_update
+cd eval/mastery && python -m pytest -q test_bkt_fit.py    # parameter recovery; fitter == served model
+python run_baseline.py --csv <skill_builder CSV> --out results/assist09.json
+```
+
+## Sign-off needed
+
+1. AI never writes core tables; the provider keeps its own SQLite state (contradicts CONTRIBUTING).
+2. On lost state the non-duplicate ids are listed under `applied_event_ids` although nothing was
+   applied, because the protocol has no third bucket. CE discards the response on StateMismatch.
+3. Model identity `studygraph-bkt` / version from the parameter file; epoch value and its owner.
+4. Recovery after state loss stays CE's M10 procedure (new epoch, replay from `topic_seq = 1`).

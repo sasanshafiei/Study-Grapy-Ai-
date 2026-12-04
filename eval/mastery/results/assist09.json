@@ -1,0 +1,90 @@
+{
+  "source": "ASSISTments skill builder: skill_builder_data_corrected_collapsed.csv",
+  "seed": 7,
+  "rows": {
+    "train": 206531,
+    "test": 52778
+  },
+  "users": {
+    "train": 3331,
+    "test": 832
+  },
+  "topics": 145,
+  "models": {
+    "majority": {
+      "auc": 0.5,
+      "f1": 0.7849,
+      "accuracy": 0.6459,
+      "rmse": 0.4785,
+      "log_loss": 0.6505
+    },
+    "logreg_agnostic": {
+      "auc": 0.7175,
+      "f1": 0.7798,
+      "accuracy": 0.6936,
+      "rmse": 0.4463,
+      "log_loss": 0.5838
+    },
+    "logreg_skill_reference": {
+      "auc": 0.7219,
+      "f1": 0.7815,
+      "accuracy": 0.6957,
+      "rmse": 0.4445,
+      "log_loss": 0.58
+    },
+    "bkt_unbounded_reference": {
+      "auc": 0.7128,
+      "f1": 0.7902,
+      "accuracy": 0.6979,
+      "rmse": 0.4472,
+      "log_loss": 0.587,
+      "train_nll": 0.5347,
+      "theta": [
+        0.8017,
+        0.0874,
+        0.45,
+        0.1927,
+        0.0644,
+        0.0577,
+        0.2037,
+        0.4378
+      ]
+    },
+    "bkt_difficulty": {
+      "auc": 0.7125,
+      "f1": 0.7901,
+      "accuracy": 0.6906,
+      "rmse": 0.4476,
+      "log_loss": 0.5875,
+      "train_nll": 0.5445
+    }
+  },
+  "bkt_params": {
+    "model": {
+      "name": "studygraph-bkt",
+      "version": "1.0.1-assist09"
+    },
+    "source": "ASSISTments skill builder: skill_builder_data_corrected_collapsed.csv",
+    "p_init": 0.752552,
+    "p_transit": 0.095067,
+    "emissions": {
+      "easy": {
+        "guess": 0.3,
+        "slip": 0.050859
+      },
+      "medium": {
+        "guess": 0.249122,
+        "slip": 0.192845
+      },
+      "hard": {
+        "guess": 0.084009,
+        "slip": 0.3
+      }
+    },
+    "guess_floor": {
+      "mcq": 0.25,
+      "true_false": 0.5
+    }
+  },
+  "seconds": 308.4
+}

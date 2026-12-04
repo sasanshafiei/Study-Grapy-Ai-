@@ -40,13 +40,15 @@ async def wire_error(request, exc):
 
 @app.get("/health", include_in_schema=False)
 def health():
-    return {"status": "ok", "service": "ai-service", "mock": True}
+    # mock is true while any profile is still the fixture; the lists say which ones are real.
+    return {"status": "ok", "service": "ai-service", "mock": bool(MOCK_PROFILES),
+            "real_profiles": REAL_PROFILES, "mock_profiles": MOCK_PROFILES}
 
 
 def authorize(request, protocol):
     secret = os.environ.get("AI_SERVICE_TOKEN", "")
     if len(secret) < 32:
-        raise WireError(503, "unconfigured", "Fixture credential is unavailable.")
+        raise WireError(503, "unconfigured", "Service credential is unavailable.")
     values = request.headers.getlist("Authorization")
     if len(values) != 1 or not hmac.compare_digest(values[0].encode(), ("Bearer " + secret).encode()):
         raise WireError(401, "unauthorized", "Service credential required.")
@@ -158,6 +160,18 @@ def register(profile, action, method):
     app.add_api_route(path, handle, methods=[method.upper()], name=op["operationId"])
 
 
+REAL_PROFILES = []
+MOCK_PROFILES = []
+if os.environ.get("MASTERY_PROVIDER", "fixture").strip().lower() == "real":
+    # AI-2's real provider replaces only the mastery fixture; imported lazily so fixture mode is unchanged.
+    from .mastery import routes as mastery_routes
+
+    mastery_routes.register(app, SPEC, validator, authorize, read_payload, WireError)
+    REAL_PROFILES.append("mastery")
+
 for name, action in ACTIONS.items():
+    if name in REAL_PROFILES:
+        continue
+    MOCK_PROFILES.append(name)
     register(name, "capabilities", "get")
     register(name, action, "post")

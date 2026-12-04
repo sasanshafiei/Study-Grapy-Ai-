@@ -94,8 +94,12 @@ def _by_type(candidates: list[dict], order: tuple[str, ...]) -> list[dict]:
     return [c for _, _, c in sorted(eligible, key=lambda e: (e[0], e[1]))]
 
 
-def rank(request: dict, params: mastery_model.BktParams) -> list[dict]:
-    """Ordered response items for a request that passed protocol.validate_request."""
+def rank(request: dict, params: mastery_model.BktParams, per_topic: int | None = None) -> list[dict]:
+    """Ordered response items for a request that passed protocol.validate_request.
+
+    `per_topic` overrides the items-per-weak-topic rule; only the offline evaluation sets it, to
+    compare with rule_based/1 at the same limit. The service never passes it.
+    """
     by_topic: dict[str, list[dict]] = {}
     for cand in request["candidates"]:
         by_topic.setdefault(cand["topic_id"], []).append(cand)
@@ -103,7 +107,8 @@ def rank(request: dict, params: mastery_model.BktParams) -> list[dict]:
     weak_topics = sorted((w for w in weak.values() if w.topic_id in by_topic),
                          key=lambda w: (w.p_correct, -w.window, w.topic_id))  # fmt: skip
     limit = request["max_items"] if practised else min(request["max_items"], COLD_START_ITEMS)
-    per_topic = 3 if len(weak_topics) == 1 else 2
+    if per_topic is None:
+        per_topic = 3 if len(weak_topics) == 1 else 2
 
     items: list[dict] = []
     for est in weak_topics:
@@ -120,11 +125,11 @@ def rank(request: dict, params: mastery_model.BktParams) -> list[dict]:
     return items[:limit]
 
 
-def build_response(request: dict, params: mastery_model.BktParams) -> dict:
+def build_response(request: dict, params: mastery_model.BktParams, per_topic: int | None = None) -> dict:
     return {
         "protocol": PROTOCOL,
         "request_id": request["request_id"],
         "mock": False,
         "model": {"name": MODEL_NAME, "version": MODEL_VERSION},
-        "items": rank(request, params),
+        "items": rank(request, params, per_topic),
     }

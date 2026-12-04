@@ -19,7 +19,7 @@ def valid_request():
         "course_ref": "b" * 64, "max_items": 6,
         "evidence": [{"evidence_id": "e1", "kind": "recent_window", "topic_id": TOPIC, "window": 5, "correct": 2},
                      {"evidence_id": "e2", "kind": "prediction", "topic_id": TOPIC, "mastery": 0.41,
-                      "model_version": "1.0.0-assist09", "through_seq": 12}],
+                      "model_version": "1.0.1-assist09", "through_seq": 12}],
         "candidates": [{"candidate_id": "c1", "type": "review_topic", "topic_id": TOPIC},
                        {"candidate_id": "c2", "type": "class_material", "topic_id": TOPIC, "document_id": DOC}],
     }  # fmt: skip

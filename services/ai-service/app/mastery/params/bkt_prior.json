@@ -1,5 +1,5 @@
 {
-  "model": {"name": "studygraph-bkt", "version": "0.1.0-prior"},
+  "model": {"name": "studygraph-bkt", "version": "0.1.1-prior"},
   "source": "Literature priors (Corbett & Anderson 1995; Baker et al. 2008 ranges). Replace with the ASSISTments fit from eval/mastery/run_baseline.py and bump the version.",
   "p_init": 0.3,
   "p_transit": 0.12,
