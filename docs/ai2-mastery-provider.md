@@ -1,9 +1,9 @@
 # AI-2 mastery provider: studygraph.mastery/1 (real implementation)
 
 **Status: implemented behind `MASTERY_PROVIDER=real` (default `fixture`).** The open points are
-proposed in [decision 0002](decisions/0002-mastery-signoff.md). CE-1 has approved them; AI-2's
-agreement to CE-1's revisions is pending. CE turns on `MASTERY_DELIVERY_ENABLED` only after the
-joint sign-off, and then in CE's order.
+settled in [decision 0002](decisions/0002-mastery-signoff.md), accepted by CE-1 and AI-2 on
+2026-12-04. CE turns on `MASTERY_DELIVERY_ENABLED` only when the other activation prerequisites
+hold, and then in CE's order.
 Code: `services/ai-service/app/mastery/`. Offline fit and baseline: `eval/mastery/`.
 Wire contract: [ai-mastery-integration.md](ai-mastery-integration.md) (unchanged).
 
@@ -164,7 +164,7 @@ rehearsal on a stack you will delete (below), never on the shared development da
 Before step 1:
 
 - The sign-off items at the end of this document are jointly agreed by CE-1 and AI-2 (decision
-  0002, D1–D4 and D10).
+  0002, D1–D4 and D10; accepted 2026-12-04).
 - CE-1 has approved the model to pin: `studygraph-bkt` / **`1.0.1-assist09`**. Never pin
   `1.0.0-assist09` (saturation bug).
 - The deployment's `MASTERY_STATE_EPOCH` exists in `.env` (lower-case UUID, generated once).
@@ -281,7 +281,7 @@ cd eval/mastery && python -m pytest -q test_bkt_fit.py    # parameter recovery; 
 python run_baseline.py --csv <skill_builder CSV> --out results/assist09.json --version 1.0.1-assist09
 ```
 
-## Sign-off (decision 0002: CE-1 approved, AI-2's agreement to the revisions pending)
+## Sign-off (decision 0002, accepted by CE-1 and AI-2 on 2026-12-04)
 
 1. For mastery the AI service has no PostgreSQL access (no reads, no writes); the provider keeps
    its own SQLite state and CE-1 writes `mastery_scores` (D2, `CONTRIBUTING.md` updated). AI-1's
