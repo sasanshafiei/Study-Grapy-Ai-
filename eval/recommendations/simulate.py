@@ -26,7 +26,20 @@ item_hit@3 (weak topic among the first 3 ITEMS, the old metric) is kept for comp
 95% Wilson intervals. The ranker's constants were set before this simulation (0.6 from
 rule_based/1, the 0.65 prior from ASSISTments) and were not tuned on it.
 
+The first four scenarios have static knowledge: each topic keeps one true P(correct). The
+"learning" scenario draws answers from BKT learners instead (each topic starts learned or not and
+may become learned after each answer; the weak topic starts lower and learns slower), with the
+served guess/slip parameters, so it is the case most favourable to the mastery signal; a topic's
+"true" P(correct) there is that of its final state on a medium item.
+
+Paired statistics (--seeds): every system sees the same learners, so systems are compared per
+learner. For each pair of systems, scenario and equal limit: the difference in hit@3, a paired 95%
+interval, and the exact McNemar test on the learners where only one system hits. Each seed is a
+fresh population; the pooled test uses all seeds' learners and its p-values are Holm-adjusted over
+the scenarios and limits of that pair.
+
     python simulate.py --learners 2000 --seed 2026 --out results/simulated.json
+    python simulate.py --learners 2000 --seed 2026 --seeds 5 --paired-out results/paired_5seeds.json
 """
 
 from __future__ import annotations
@@ -59,7 +72,13 @@ SCENARIOS = {
     "typical (4-12 answers)": {"attempts": (4, 12), "weak": (0.20, 0.45), "other": (0.60, 0.95)},
     "rich (10-30 answers)": {"attempts": (10, 30), "weak": (0.20, 0.45), "other": (0.60, 0.95)},
     "close (weak 0.30-0.50, others 0.55-0.80)": {"attempts": (4, 12), "weak": (0.30, 0.50), "other": (0.55, 0.80)},
+    # BKT learners: P(learned) at the start and P(learning) after each answer, per topic
+    "learning (BKT learners, 4-12 answers)": {"attempts": (4, 12), "learning": True,
+                                              "weak": {"init": (0.02, 0.15), "transit": (0.00, 0.05)},
+                                              "other": {"init": (0.50, 0.90), "transit": (0.10, 0.30)}},
 }
+RULE, RECENT, MASTERY = "rule_based/1 (core-api today)", "ranker, recent answers only", "ranker, recent answers + mastery"
+PAIRS = [(MASTERY, RULE), (RECENT, RULE), (MASTERY, RECENT)]  # (a, b): a - b
 
 
 def load_rule_based():
@@ -97,23 +116,47 @@ class Learner:
     external: set[uuid.UUID]
 
 
-def make_learner(rng: random.Random, scenario: dict) -> Learner:
+def make_learner(rng: random.Random, scenario: dict, params=None) -> Learner:
     topics = [uuid.UUID(int=rng.getrandbits(128), version=4) for _ in range(TOPICS)]
     practised = topics[:PRACTISED]
     weak = practised[0]
-    truth = {t: rng.uniform(*scenario["other"]) for t in practised}
-    truth[weak] = rng.uniform(*scenario["weak"])
-    queue = [t for t in practised for _ in range(rng.randint(*scenario["attempts"]))]
-    rng.shuffle(queue)
-    start = datetime(2026, 9, 1, tzinfo=timezone.utc)
-    answers: dict[uuid.UUID, list] = {t: [] for t in practised}
-    for i, topic in enumerate(queue):
-        answers[topic].append((rng.random() < truth[topic], rng.choice(("easy", "medium", "hard")),
-                               start + timedelta(minutes=3 * i)))  # fmt: skip
+    if scenario.get("learning"):
+        truth, answers = _bkt_learner(rng, scenario, params or mastery_model.load_params(), practised, weak)
+    else:
+        truth = {t: rng.uniform(*scenario["other"]) for t in practised}
+        truth[weak] = rng.uniform(*scenario["weak"])
+        queue = [t for t in practised for _ in range(rng.randint(*scenario["attempts"]))]
+        rng.shuffle(queue)
+        answers = {t: [] for t in practised}
+        for i, topic in enumerate(queue):
+            answers[topic].append((rng.random() < truth[topic], rng.choice(("easy", "medium", "hard")),
+                                   START + timedelta(minutes=3 * i)))  # fmt: skip
     rng.shuffle(topics)  # nothing in the order reveals the weak topic
     class_chunks = {t: rng.randint(1, 20) for t in topics if rng.random() < 0.8}
     external = {t for t in topics if rng.random() < 0.5}
     return Learner(topics, weak, truth, answers, class_chunks, external)
+
+
+START = datetime(2026, 9, 1, tzinfo=timezone.utc)
+
+
+def _bkt_learner(rng: random.Random, scenario: dict, params, practised: list[uuid.UUID], weak: uuid.UUID):
+    """Answers from a BKT learner with the served guess/slip (multiple choice, the recorded difficulty)."""
+    spec = {t: scenario["weak" if t == weak else "other"] for t in practised}
+    transit = {t: rng.uniform(*spec[t]["transit"]) for t in practised}
+    learned = {t: rng.random() < rng.uniform(*spec[t]["init"]) for t in practised}
+    queue = [t for t in practised for _ in range(rng.randint(*scenario["attempts"]))]
+    rng.shuffle(queue)
+    answers: dict[uuid.UUID, list] = {t: [] for t in practised}
+    for i, topic in enumerate(queue):
+        difficulty = rng.choice(("easy", "medium", "hard"))
+        e = params.emission("mcq", difficulty)
+        correct = rng.random() < ((1.0 - e.slip) if learned[topic] else e.guess)
+        answers[topic].append((correct, difficulty, START + timedelta(minutes=3 * i)))
+        learned[topic] = learned[topic] or rng.random() < transit[topic]
+    medium = params.emission("mcq", "medium")
+    truth = {t: (1.0 - medium.slip) if learned[t] else medium.guess for t in practised}
+    return truth, answers
 
 
 def ranker_request(learner: Learner, params, with_predictions: bool) -> dict:
@@ -217,30 +260,104 @@ def score(results: list[tuple[Learner, list[uuid.UUID]]]) -> dict:
             "hit_at_3_when_observably_weak": round(hit3_visible / len(visible), 4) if visible else None}  # fmt: skip
 
 
-def run(learners: int, seed: int) -> dict:
+def evaluate(learners: int, seed: int) -> tuple[dict, dict]:
+    """The report, and per learner whether each system put the weak topic in its first 3 distinct topics."""
     params = mastery_model.load_params()
     rules, Material = load_rule_based()
     report = {"seed": seed, "learners_per_scenario": learners,
               "target": "weak topic among the first 3 distinct topics (hit_at_3)",
               "ranker": f"{ranker.MODEL_NAME} {ranker.MODEL_VERSION}", "mastery_params": params.version,
               "settings": {}}  # fmt: skip
+    hits: dict = {}
     populations = {}
     for s, (name, scenario) in enumerate(SCENARIOS.items()):
         rng = random.Random(seed * 1000 + s)
-        populations[name] = [make_learner(rng, scenario) for _ in range(learners)]
+        populations[name] = [make_learner(rng, scenario, params) for _ in range(learners)]
     for setting, limit in SETTINGS.items():
-        report["settings"][setting] = {
-            name: {
-                "rule_based/1 (core-api today)": score(
-                    [(lr, rule_based_topics(lr, rules, Material, limit)) for lr in population]),
-                "ranker, recent answers only": score(
-                    [(lr, ranker_topics(lr, params, False, limit)) for lr in population]),
-                "ranker, recent answers + mastery": score(
-                    [(lr, ranker_topics(lr, params, True, limit)) for lr in population]),
-            }
-            for name, population in populations.items()
-        }  # fmt: skip
-    return report
+        report["settings"][setting], hits[setting] = {}, {}
+        for name, population in populations.items():
+            lists = {RULE: [rule_based_topics(lr, rules, Material, limit) for lr in population],
+                     RECENT: [ranker_topics(lr, params, False, limit) for lr in population],
+                     MASTERY: [ranker_topics(lr, params, True, limit) for lr in population]}  # fmt: skip
+            report["settings"][setting][name] = {system: score(list(zip(population, out))) for system, out in lists.items()}
+            hits[setting][name] = {system: [lr.weak in distinct(topics)[:3] for lr, topics in zip(population, out)]
+                                   for system, out in lists.items()}  # fmt: skip
+    return report, hits
+
+
+def run(learners: int, seed: int) -> dict:
+    return evaluate(learners, seed)[0]
+
+
+def mcnemar_p(a_only: int, b_only: int) -> float:
+    """Exact two-sided McNemar test: under no difference, the discordant learners split 50/50."""
+    n = a_only + b_only
+    if n == 0:
+        return 1.0
+    tail = sum(math.comb(n, i) for i in range(min(a_only, b_only) + 1))
+    return min(1.0, 2 * tail / 2**n)
+
+
+def paired(a: list[bool], b: list[bool]) -> dict:
+    """hit@3 of a minus that of b on the same learners, a paired 95% interval and McNemar's p."""
+    n = len(a)
+    a_only = sum(x and not y for x, y in zip(a, b))
+    b_only = sum(y and not x for x, y in zip(a, b))
+    diff = (a_only - b_only) / n
+    half = 1.96 * math.sqrt(max(0.0, (a_only + b_only) / n - diff * diff) / n)
+    return {"diff": round(diff, 4), "ci95": [round(diff - half, 4), round(diff + half, 4)],
+            "a_only": a_only, "b_only": b_only, "p": mcnemar_p(a_only, b_only)}  # fmt: skip
+
+
+def holm(pvalues: list[float]) -> list[float]:
+    order = sorted(range(len(pvalues)), key=pvalues.__getitem__)
+    adjusted, running = [0.0] * len(pvalues), 0.0
+    for rank, i in enumerate(order):
+        running = max(running, min(1.0, (len(pvalues) - rank) * pvalues[i]))
+        adjusted[i] = running
+    return adjusted
+
+
+def run_seeds(learners: int, first_seed: int, seeds: int) -> dict:
+    """Each seed a fresh population; per-seed and pooled paired comparisons at the equal limits."""
+    per_seed = [evaluate(learners, first_seed + k) for k in range(seeds)]
+    equal = [s for s, limit in SETTINGS.items() if limit is not None]
+    out = {"seeds": [first_seed + k for k in range(seeds)], "learners_per_scenario": learners,
+           "metric": "hit_at_3 (weak topic among the first 3 distinct topics)",
+           "test": "exact McNemar, two-sided; pooled p Holm-adjusted per pair over scenarios x limits; 0.0 = below 1e-300",
+           "comparisons": {}}  # fmt: skip
+    for a, b in PAIRS:
+        rows = {}
+        for setting in equal:
+            for name in SCENARIOS:
+                per = [paired(h[setting][name][a], h[setting][name][b]) for _, h in per_seed]
+                pooled = paired(sum((h[setting][name][a] for _, h in per_seed), []),
+                                sum((h[setting][name][b] for _, h in per_seed), []))  # fmt: skip
+                hit3 = {s: [r["settings"][setting][name][s]["hit_at_3"] for r, _ in per_seed] for s in (a, b)}
+                rows[(setting, name)] = {
+                    "hit_at_3_by_seed": hit3, "diff_by_seed": [p["diff"] for p in per],
+                    "seeds_a_better_p05": sum(p["diff"] > 0 and p["p"] < 0.05 for p in per),
+                    "seeds_b_better_p05": sum(p["diff"] < 0 and p["p"] < 0.05 for p in per),
+                    "pooled": pooled,
+                }
+        for row, adj in zip(rows.values(), holm([r["pooled"]["p"] for r in rows.values()])):
+            row["pooled"]["p_holm"] = adj
+        out["comparisons"][f"{a} vs {b}"] = {
+            setting: {name: rows[(setting, name)] for name in SCENARIOS} for setting in equal}
+    return out
+
+
+def print_paired(report: dict) -> None:
+    for key, settings in report["comparisons"].items():
+        print(f"\n== {key}: hit@3 difference, pooled over seeds {report['seeds']}")
+        print(f"{'limit':40} {'scenario':40} {'diff':>7} {'95% CI':>17} {'p_holm':>9} {'seeds +/-':>9}")
+        for setting, scenarios in settings.items():
+            for name, row in scenarios.items():
+                p = row["pooled"]
+                ci = f"{p['ci95'][0]:+.3f}..{p['ci95'][1]:+.3f}"
+                p_holm = f"{p['p_holm']:9.2g}" if p["p_holm"] > 0 else "  <1e-300"  # below float range
+                print(f"{setting:40} {name:40} {p['diff']:+7.3f} {ci:>17} {p_holm} "
+                      f"{row['seeds_a_better_p05']:>4}/{row['seeds_b_better_p05']:<4}")  # fmt: skip
 
 
 def print_table(report: dict) -> None:
@@ -261,12 +378,20 @@ def main() -> None:
     parser.add_argument("--learners", type=int, default=2000)
     parser.add_argument("--seed", type=int, default=2026)
     parser.add_argument("--out", type=Path)
+    parser.add_argument("--seeds", type=int, default=0, help="also compare systems over this many seeds")
+    parser.add_argument("--paired-out", type=Path)
     args = parser.parse_args()
     report = run(args.learners, args.seed)
     print_table(report)
     if args.out:
         args.out.parent.mkdir(parents=True, exist_ok=True)
         args.out.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+    if args.seeds:
+        paired_report = run_seeds(args.learners, args.seed, args.seeds)
+        print_paired(paired_report)
+        if args.paired_out:
+            args.paired_out.parent.mkdir(parents=True, exist_ok=True)
+            args.paired_out.write_text(json.dumps(paired_report, indent=2) + "\n", encoding="utf-8")
 
 
 if __name__ == "__main__":

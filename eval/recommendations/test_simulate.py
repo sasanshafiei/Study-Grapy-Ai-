@@ -41,3 +41,38 @@ def test_small_run_is_deterministic_and_contract_valid():
         # needs 3); with more data both are within each other's interval (results/simulated.json).
         sparse = first["settings"][setting]["sparse (2-5 answers per topic)"]
         assert sparse["ranker, recent answers + mastery"]["hit_at_3"] > sparse["rule_based/1 (core-api today)"]["hit_at_3"]
+
+
+def test_mcnemar_paired_difference_and_holm():
+    assert simulate.mcnemar_p(0, 0) == 1.0
+    assert simulate.mcnemar_p(10, 0) == simulate.mcnemar_p(0, 10) == 2 / 2**10
+    assert simulate.mcnemar_p(5, 5) == 1.0
+    a = [True] * 30 + [False] * 10 + [True] * 50 + [False] * 10
+    b = [False] * 30 + [True] * 10 + [True] * 50 + [False] * 10
+    row = simulate.paired(a, b)
+    assert (row["a_only"], row["b_only"], row["diff"]) == (30, 10, 0.2)
+    assert row["ci95"][0] < 0.2 < row["ci95"][1] and row["p"] < 0.01
+    assert simulate.holm([0.01, 0.04, 0.03]) == [0.03, 0.06, 0.06]
+
+
+def test_bkt_learners_follow_the_scenario():
+    params = mastery_model.load_params()
+    scenario = simulate.SCENARIOS["learning (BKT learners, 4-12 answers)"]
+    learners = [simulate.make_learner(random.Random(i), scenario, params) for i in range(400)]
+    assert simulate.make_learner(random.Random(3), scenario, params).answers == learners[3].answers
+    for lr in learners:
+        assert len(lr.answers) == simulate.PRACTISED and all(4 <= len(a) <= 12 for a in lr.answers.values())
+    learned = [lr.truth[lr.weak] > 0.5 for lr in learners]
+    others = [lr.truth[t] > 0.5 for lr in learners for t in lr.answers if t != lr.weak]
+    assert sum(learned) / len(learned) < 0.4 < 0.8 < sum(others) / len(others)
+
+
+def test_paired_report_over_seeds():
+    report = simulate.run_seeds(learners=60, first_seed=7, seeds=2)
+    assert report["seeds"] == [7, 8]
+    for settings in report["comparisons"].values():
+        assert set(settings) == {s for s, limit in simulate.SETTINGS.items() if limit is not None}
+        for scenarios in settings.values():
+            assert set(scenarios) == set(simulate.SCENARIOS)
+            for row in scenarios.values():
+                assert len(row["diff_by_seed"]) == 2 and row["pooled"]["p"] <= row["pooled"]["p_holm"] <= 1.0
