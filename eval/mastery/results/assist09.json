@@ -1,5 +1,11 @@
 {
   "source": "ASSISTments skill builder: skill_builder_data_corrected_collapsed.csv",
+  "dataset": {
+    "file": "skill_builder_data_corrected_collapsed.csv",
+    "bytes": 64412812,
+    "sha256": "162ef8d2d28bcbfea6591a282994062bd8d5eaa00636544292a0d268dca6e5da",
+    "matches_expected": true
+  },
   "seed": 7,
   "rows": {
     "train": 206531,
@@ -14,30 +20,46 @@
     "majority": {
       "auc": 0.5,
       "f1": 0.7849,
+      "macro_f1": 0.3924,
       "accuracy": 0.6459,
+      "balanced_accuracy": 0.5,
       "rmse": 0.4785,
-      "log_loss": 0.6505
+      "brier": 0.2289,
+      "log_loss": 0.6505,
+      "ece": 0.0152
     },
     "logreg_agnostic": {
       "auc": 0.7175,
       "f1": 0.7798,
+      "macro_f1": 0.6382,
       "accuracy": 0.6936,
+      "balanced_accuracy": 0.6334,
       "rmse": 0.4463,
-      "log_loss": 0.5838
+      "brier": 0.1992,
+      "log_loss": 0.5838,
+      "ece": 0.0345
     },
     "logreg_skill_reference": {
       "auc": 0.7219,
       "f1": 0.7815,
+      "macro_f1": 0.6403,
       "accuracy": 0.6957,
+      "balanced_accuracy": 0.6353,
       "rmse": 0.4445,
-      "log_loss": 0.58
+      "brier": 0.1975,
+      "log_loss": 0.58,
+      "ece": 0.0318
     },
     "bkt_unbounded_reference": {
       "auc": 0.7128,
       "f1": 0.7902,
+      "macro_f1": 0.6254,
       "accuracy": 0.6979,
+      "balanced_accuracy": 0.6226,
       "rmse": 0.4472,
+      "brier": 0.2,
       "log_loss": 0.587,
+      "ece": 0.0348,
       "train_nll": 0.5347,
       "theta": [
         0.8017,
@@ -53,10 +75,187 @@
     "bkt_difficulty": {
       "auc": 0.7125,
       "f1": 0.7901,
+      "macro_f1": 0.6011,
       "accuracy": 0.6906,
+      "balanced_accuracy": 0.6038,
       "rmse": 0.4476,
+      "brier": 0.2003,
       "log_loss": 0.5875,
+      "ece": 0.038,
       "train_nll": 0.5445
+    },
+    "bkt_served": {
+      "auc": 0.7133,
+      "f1": 0.7903,
+      "macro_f1": 0.6017,
+      "accuracy": 0.691,
+      "balanced_accuracy": 0.6043,
+      "rmse": 0.4473,
+      "brier": 0.2001,
+      "log_loss": 0.5869,
+      "ece": 0.037
+    }
+  },
+  "mcq_share_test": 0.0747,
+  "reliability_bkt_served": {
+    "ece": 0.037,
+    "table": [
+      {
+        "bin": "0.1-0.2",
+        "n": 1354,
+        "mean_predicted": 0.1738,
+        "observed": 0.1787
+      },
+      {
+        "bin": "0.2-0.3",
+        "n": 989,
+        "mean_predicted": 0.2444,
+        "observed": 0.3165
+      },
+      {
+        "bin": "0.3-0.4",
+        "n": 3710,
+        "mean_predicted": 0.3501,
+        "observed": 0.3493
+      },
+      {
+        "bin": "0.4-0.5",
+        "n": 3044,
+        "mean_predicted": 0.4402,
+        "observed": 0.4947
+      },
+      {
+        "bin": "0.5-0.6",
+        "n": 5926,
+        "mean_predicted": 0.5501,
+        "observed": 0.5098
+      },
+      {
+        "bin": "0.6-0.7",
+        "n": 14632,
+        "mean_predicted": 0.6764,
+        "observed": 0.6188
+      },
+      {
+        "bin": "0.7-0.8",
+        "n": 8198,
+        "mean_predicted": 0.7737,
+        "observed": 0.7524
+      },
+      {
+        "bin": "0.8-0.9",
+        "n": 9234,
+        "mean_predicted": 0.8209,
+        "observed": 0.8058
+      },
+      {
+        "bin": "0.9-1.0",
+        "n": 5691,
+        "mean_predicted": 0.9416,
+        "observed": 0.887
+      }
+    ]
+  },
+  "p_init_sensitivity": {
+    "first_3_share": 0.3773,
+    "p_init_fitted": {
+      "p_init": 0.7526,
+      "all_answers": {
+        "auc": 0.7133,
+        "f1": 0.7903,
+        "macro_f1": 0.6017,
+        "accuracy": 0.691,
+        "balanced_accuracy": 0.6043,
+        "rmse": 0.4473,
+        "brier": 0.2001,
+        "log_loss": 0.5869,
+        "ece": 0.037
+      },
+      "first_3_answers": {
+        "auc": 0.6848,
+        "f1": 0.7618,
+        "macro_f1": 0.5393,
+        "accuracy": 0.6468,
+        "balanced_accuracy": 0.5601,
+        "rmse": 0.4613,
+        "brier": 0.2128,
+        "log_loss": 0.6129,
+        "ece": 0.0393
+      },
+      "mastery_mcq_medium": {
+        "no answers": 0.753,
+        "correct": 0.916,
+        "correct, wrong, correct": 0.921,
+        "wrong, wrong": 0.276,
+        "5 correct": 0.999
+      }
+    },
+    "p_init_0.3": {
+      "p_init": 0.3,
+      "all_answers": {
+        "auc": 0.6967,
+        "f1": 0.7135,
+        "macro_f1": 0.6266,
+        "accuracy": 0.6468,
+        "balanced_accuracy": 0.6327,
+        "rmse": 0.4612,
+        "brier": 0.2127,
+        "log_loss": 0.6143,
+        "ece": 0.08
+      },
+      "first_3_answers": {
+        "auc": 0.6903,
+        "f1": 0.5038,
+        "macro_f1": 0.5424,
+        "accuracy": 0.5456,
+        "balanced_accuracy": 0.6064,
+        "rmse": 0.4919,
+        "brier": 0.2419,
+        "log_loss": 0.6775,
+        "ece": 0.1743
+      },
+      "mastery_mcq_medium": {
+        "no answers": 0.3,
+        "correct": 0.62,
+        "correct, wrong, correct": 0.681,
+        "wrong, wrong": 0.145,
+        "5 correct": 0.996
+      }
+    }
+  },
+  "difficulty_check": {
+    "tercile_labels": {
+      "auc": 0.7133,
+      "f1": 0.7903,
+      "macro_f1": 0.6017,
+      "accuracy": 0.691,
+      "balanced_accuracy": 0.6043,
+      "rmse": 0.4473,
+      "brier": 0.2001,
+      "log_loss": 0.5869,
+      "ece": 0.037
+    },
+    "all_medium": {
+      "auc": 0.6743,
+      "f1": 0.792,
+      "macro_f1": 0.5805,
+      "accuracy": 0.6871,
+      "balanced_accuracy": 0.5903,
+      "rmse": 0.456,
+      "brier": 0.2079,
+      "log_loss": 0.6053,
+      "ece": 0.0348
+    },
+    "shuffled_labels": {
+      "auc": 0.6533,
+      "f1": 0.7834,
+      "macro_f1": 0.5957,
+      "accuracy": 0.6828,
+      "balanced_accuracy": 0.5983,
+      "rmse": 0.4652,
+      "brier": 0.2164,
+      "log_loss": 0.6359,
+      "ece": 0.0579
     }
   },
   "bkt_params": {
@@ -86,5 +285,5 @@
       "true_false": 0.5
     }
   },
-  "seconds": 308.4
+  "seconds": 331.9
 }
