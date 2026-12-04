@@ -12,7 +12,7 @@ python simulate.py --learners 2000 --seed 2026 --seeds 5 --paired-out results/pa
 python -m pytest -q   # also runs in CI (ai-tests.yml)
 ```
 
-## Metric (decision D8, proposed, not yet agreed by the team)
+## Metric (decision D8, agreed by CE-1 and AI-2: [decision 0003](../../docs/decisions/0003-recommendations-metric-retention.md))
 
 `hit@3` asks whether a weak topic is among the first 3 **distinct** topics of the list. Both
 systems run at the **same** per-topic limit (2 or 3 items per weak topic). The old metric (the

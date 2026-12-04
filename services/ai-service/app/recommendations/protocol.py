@@ -1,13 +1,13 @@
 """studygraph.recommendations/1: strict request checks and the response checks core-api applies.
 
-Follows the PROPOSAL in docs/ai-recommendations-contract.md (not yet in the shared OpenAPI):
+Follows docs/ai-recommendations-contract.md, agreed in decision 0003 (not yet in the shared OpenAPI):
 core-api sends the candidates and the evidence, the AI may only select and order candidates and
 attach a reason code and evidence ids. Nothing else is accepted in either direction.
 
 `check_response` mirrors the proposal's "Validation" list so that core-api can reuse it verbatim:
 any failure rejects the whole response (core-api then serves rule_based/1).
 
-Points the proposal leaves open, decided here and listed for CE-1 + AI-2 sign-off:
+Points the proposal left open, agreed by CE-1 and AI-2 (decision 0003, D5):
 - `max_items` is 1..6 (rule_based/1 and the dashboard show at most 6);
 - at most one evidence of each kind per topic (otherwise which one counts is ambiguous);
 - `document_id` is required for class_material / external_resource and forbidden otherwise;

@@ -1,9 +1,10 @@
-# studygraph.recommendations/1 — proposed AI recommendation ranking (NOT implemented)
+# studygraph.recommendations/1 — agreed AI recommendation ranking (NOT implemented)
 
-**Status: PROPOSAL.** M8 ships only the deterministic `rule_based/1` recommendations
+**Status: AGREED by CE-1 and AI-2 ([decision 0003](decisions/0003-recommendations-metric-retention.md),
+D5); not implemented.** M8 ships only the deterministic `rule_based/1` recommendations
 ([dashboard-api.md](dashboard-api.md)). `AI_RECOMMENDATIONS_ENABLED` exists so that the switch is
 documented, and Settings refuses `true`: there is no integration to turn on. Nothing here changes
-the shared OpenAPI contract; AI-2 and CE must approve it first.
+the shared OpenAPI contract yet; the route, the OpenAPI entry and a fixture come with WP-G.
 
 ## Principle: the AI ranks candidates, core-api decides
 
@@ -37,6 +38,14 @@ text or evidence that core-api did not send.
  "model": {"name": "…", "version": "…"},
  "items": [{"candidate_id": "c2", "reason_code": "low_recent_accuracy", "evidence_ids": ["e1"]}]}
 ```
+
+## Agreed bounds (decision 0003, D5)
+
+- `max_items` 1–6; at most one evidence entry of each kind per topic;
+- `document_id` required for `class_material` and `external_resource`, forbidden otherwise;
+- at most 500 evidence entries and 300 candidates;
+- prediction evidence also carries `next_review_at` (or null), so `review_due` can be used;
+- pinned model identity `studygraph-rank` / `0.1.0`; a new version is a reviewed pin upgrade.
 
 ## Validation (all or nothing, then fall back to rule_based/1)
 

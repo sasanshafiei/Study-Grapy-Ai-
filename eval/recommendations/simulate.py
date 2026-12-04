@@ -3,7 +3,7 @@
 Each learner has a course of 8 topics: 6 practised (one weak, five stronger) and 2 not practised.
 Every practised topic has a true probability of a correct answer; answers are drawn from it and
 interleaved in time. From those answers we build exactly what core-api would have:
-- the evidence of the proposed studygraph.recommendations/1 (last <= 10 answers per topic and,
+- the evidence of the agreed studygraph.recommendations/1 (last <= 10 answers per topic and,
   in the "with predictions" condition, the served BKT mastery after all answers);
 - the inputs of core-api's own rule_based/1 (services/core-api/app/dashboard/recommendations.py,
   loaded unchanged with a stand-in for its database-backed materials module).
