@@ -15,7 +15,8 @@ Retention (decision 0003, D9): `delete_learner` removes a learner's whole stream
 when core-api reports that the learner left the course (`learner_ref` is CE's HMAC of the user
 AND the course, so one stream is one learner in one course); `purge_epochs` drops every epoch
 but the configured one after a rotation. `secure_delete` overwrites deleted rows in the file, and
-a checkpoint after each deletion moves them out of the write-ahead log.
+a checkpoint after each deletion moves them out of the write-ahead log (unless a reader keeps it
+busy: then they stay in the -wal file until a later deletion or purge completes its checkpoint).
 """
 
 from __future__ import annotations

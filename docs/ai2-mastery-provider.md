@@ -1,9 +1,9 @@
 # AI-2 mastery provider: studygraph.mastery/1 (real implementation)
 
 **Status: implemented behind `MASTERY_PROVIDER=real` (default `fixture`).** The open points are
-proposed in [decision 0002](decisions/0002-mastery-signoff.md). CE-1 has approved them; AI-2's
-agreement to CE-1's revisions is pending. CE turns on `MASTERY_DELIVERY_ENABLED` only after the
-joint sign-off, and then in CE's order.
+settled in [decision 0002](decisions/0002-mastery-signoff.md), accepted by CE-1 and AI-2 on
+2026-12-04. CE turns on `MASTERY_DELIVERY_ENABLED` only when the other activation prerequisites
+hold, and then in CE's order.
 Code: `services/ai-service/app/mastery/`. Offline fit and baseline: `eval/mastery/`.
 Wire contract: [ai-mastery-integration.md](ai-mastery-integration.md) (unchanged).
 
@@ -169,7 +169,7 @@ rehearsal on a stack you will delete (below), never on the shared development da
 Before step 1:
 
 - The sign-off items at the end of this document are jointly agreed by CE-1 and AI-2 (decision
-  0002, D1–D4 and D10).
+  0002, D1–D4 and D10; accepted 2026-12-04).
 - CE-1 has approved the model to pin: `studygraph-bkt` / **`1.0.1-assist09`**. Never pin
   `1.0.0-assist09` (saturation bug).
 - The deployment's `MASTERY_STATE_EPOCH` exists in `.env` (lower-case UUID, generated once).
@@ -244,8 +244,10 @@ AI learner state is kept only while it is needed:
   one learner in one course) and answers with the counts. Deleting again succeeds with zeros. The
   AI service still reads no core table: it learns about the unenrolment only from this call, and
   CE's unenrolment hook that makes it is **not built yet**, so nothing is deleted automatically today.
-  If the learner rejoins, CE must restart that stream at `topic_seq` 1; continuing the old numbering
-  is reported as lost state.
+  The service keeps no record of a deletion: a later batch of the stream that starts at
+  `topic_seq` 1 recreates state, and one that continues the old numbering is reported as lost
+  state. Pending and in-flight events, retries and re-enrolment are therefore CE prerequisites of
+  the hook ([ai-mastery-integration.md](ai-mastery-integration.md), `POST /ai/v1/mastery/delete`).
 - **After an epoch rotation.** Once the new epoch is pinned on both sides and CE's `probe` is
   `compatible`, drop the old epochs:
 
@@ -255,9 +257,12 @@ AI learner state is kept only while it is needed:
 
   It refuses unless `--keep` equals the service's `MASTERY_STATE_EPOCH`, prints counts only and
   compacts the file.
-- **Deleted means gone from the file.** The store runs with SQLite `secure_delete` and checkpoints
-  the write-ahead log after each deletion, so deleted rows are overwritten, not left in free pages
-  (a test checks the file bytes).
+- **Deleted rows leave the file, with one exception.** The store runs with SQLite `secure_delete`
+  and checkpoints the write-ahead log (`TRUNCATE`) after each deletion, so deleted rows are
+  overwritten, not left in free pages (a test checks the file bytes). If another connection is
+  reading at that moment (a concurrent request, `admin status` or `backup`), the checkpoint stays
+  incomplete after the 30 s busy timeout and the deleted rows remain in the `-wal` file until a later
+  deletion or purge completes its checkpoint. The deletion itself is committed either way.
 - **Backups.** A backup taken before a deletion still holds the deleted learner. Never restore it
   over a newer deletion; delete such backups (or let them expire) instead. The restore rule above
   (only a current backup) already excludes them.
@@ -287,7 +292,7 @@ cd eval/mastery && python -m pytest -q test_bkt_fit.py    # parameter recovery; 
 python run_baseline.py --csv <skill_builder CSV> --out results/assist09.json --version 1.0.1-assist09
 ```
 
-## Sign-off (decision 0002: CE-1 approved, AI-2's agreement to the revisions pending)
+## Sign-off (decision 0002, accepted by CE-1 and AI-2 on 2026-12-04)
 
 1. For mastery the AI service has no PostgreSQL access (no reads, no writes); the provider keeps
    its own SQLite state and CE-1 writes `mastery_scores` (D2, `CONTRIBUTING.md` updated). AI-1's
