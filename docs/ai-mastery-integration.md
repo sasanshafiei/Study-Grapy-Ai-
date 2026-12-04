@@ -6,9 +6,9 @@ The mastery profile of the shared release candidate is approved by CE-1 and AI-2
 [Provider handoff](ai-provider-handoff.md)
 
 Ownership: core-api owns the attempts (immutable events), the delivery state and the stored
-predictions. The AI service computes predictions; it **never writes** `mastery_scores`,
-analytics or any other core table (agreed in decision 0002; `CONTRIBUTING.md` updated, the
-capstone plan's direct AI writes no longer apply to mastery).
+predictions. The AI service computes predictions; it **never connects to Postgres**: it reads
+and writes no core table, `mastery_scores` included (agreed in decision 0002; `CONTRIBUTING.md`
+updated, the capstone plan's direct AI reads and writes no longer apply).
 
 ## Events: the transactional outbox
 
@@ -289,7 +289,8 @@ python -m app.mastery.admin retry-stream --database studygraph --actor-email ADM
 
 1. AI-2 implements this protocol (non-mock, deduplication by epoch/learner/event, duplicates
    answered with current scores, per-topic ordering) and CE + AI approve it for the shared OpenAPI.
-2. Team agreement that AI never writes core tables; model identity, version and epoch agreed and pinned.
+2. Team agreement that the AI service has no Postgres access (decision 0002); model identity, version
+   and epoch agreed and pinned.
 3. Pseudonym namespace and key provisioned per deployment (secret store), `AI_SERVICE_TOKEN` provisioned.
 4. Revision 0007 applied; worker-mastery deployed; `MASTERY_DELIVERY_ENABLED=true` on
    worker-maintenance and worker-mastery.

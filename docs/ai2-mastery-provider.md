@@ -176,7 +176,8 @@ python run_baseline.py --csv <skill_builder CSV> --out results/assist09.json
 
 ## Agreed (decision 0002)
 
-1. For mastery the AI writes no core table; the provider keeps its own SQLite state (D2, `CONTRIBUTING.md` updated).
+1. The AI service has no Postgres access (no reads, no writes); for mastery the provider keeps its
+   own SQLite state and CE-1 writes `mastery_scores` (D2, `CONTRIBUTING.md` updated).
 2. On lost state the non-duplicate ids are listed under `applied_event_ids` although nothing was
    applied, because the protocol has no third bucket. CE discards the response on StateMismatch (D3).
 3. Model identity `studygraph-bkt` / `1.0.1-assist09` from the parameter file, owned by AI-2; the

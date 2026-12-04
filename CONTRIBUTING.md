@@ -25,11 +25,11 @@ someone else's directory without their review.
 ## Database
 
 - All schema changes go through CE-1's migrations. Don't edit tables by hand.
-- The AI service may read `chunks/topics/questions/attempts` and write only
-  `chunks/chunk_topics/recommendations/analytics_*`; each of these is settled when its
-  profile is approved.
-- Mastery: the AI service writes no core table. It keeps its own learner state and CE-1 writes
-  `mastery_scores` from validated responses ([decision 0002](docs/decisions/0002-mastery-signoff.md)).
+- The AI service never connects to Postgres: it reads no table, writes no table and gets no
+  database credentials. Core-api sends it what it needs over the internal HTTP contract and writes
+  every table itself from validated responses ([decision 0002](docs/decisions/0002-mastery-signoff.md)).
+- Mastery: the AI service keeps its own learner state (its own SQLite volume); CE-1 writes
+  `mastery_scores`.
 
 ## Commits
 
