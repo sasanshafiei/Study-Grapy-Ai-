@@ -59,10 +59,6 @@ def job_not_found() -> ApiError:
     return ApiError(404, "job_not_found", "There is no parse or index job with this id.")
 
 
-def user_not_found() -> ApiError:
-    return ApiError(404, "user_not_found", "There is no user with this id.")
-
-
 def harvest_disabled() -> ApiError:
     return ApiError(409, "harvest_disabled", "Harvesting is switched off on this server.")
 
@@ -198,31 +194,3 @@ def retry_job(factory: sessionmaker[Session], user: CurrentUser, settings: Setti
     _committed(action, user, job.document_id, event_id)
     return {"job_id": str(new_job_id), "retried_job_id": str(job_id), "document_id": str(job.document_id),
             "kind": job.kind, "status": "queued", "created_at": _iso(created_at), "audit_event_id": str(event_id)}  # fmt: skip
-
-
-# --- account passwords ---------------------------------------------------------------------------------------
-
-
-def set_user_password(
-    factory: sessionmaker[Session], user: CurrentUser, user_id: uuid.UUID, hashed_password: str
-) -> None:
-    """Replace one user's stored password after re-checking that the caller is an active admin.
-
-    The caller hashes the password before calling this, so the row lock is not held during scrypt.
-    A password change is not written to admin_audit_events: that table's action set is fixed by a
-    database CHECK (schema_checks.ADMIN_AUDIT_ACTIONS), and widening it needs a migration. The
-    change is logged with the actor and target ids only; the password and its hash are never logged.
-    """
-    with short_tx(factory) as session:
-        require_admin(session, user, lock=True)
-        target = session.execute(
-            text("SELECT id FROM users WHERE id = :u FOR UPDATE"), {"u": user_id}
-        ).one_or_none()
-        if target is None:
-            raise user_not_found()
-        session.execute(
-            text("UPDATE users SET hashed_password = :p WHERE id = :u"),
-            {"p": hashed_password, "u": user_id},
-        )
-        session.commit()
-    log.info("admin_password_set actor_id=%s user_id=%s", user.id, user_id)
