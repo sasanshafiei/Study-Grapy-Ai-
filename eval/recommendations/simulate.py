@@ -183,7 +183,7 @@ def ranker_request(learner: Learner, params, with_predictions: bool) -> dict:
                 p = mastery_model.update(params, p, "mcq", difficulty, correct)
             evidence.append({"evidence_id": f"p{len(evidence)}", "kind": "prediction", "topic_id": str(topic),
                              "mastery": round(p, 6), "model_version": params.version,
-                             "through_seq": len(answers)})  # fmt: skip
+                             "through_seq": len(answers), "next_review_at": None})  # fmt: skip
     for topic in sorted(learner.topics, key=lambda t: (-learner.class_chunks.get(t, 0), str(t))):
         kinds = ["review_topic"] + (["class_material"] if topic in learner.class_chunks else [])
         kinds += ["practice_quiz"] + (["external_resource"] if topic in learner.external else [])

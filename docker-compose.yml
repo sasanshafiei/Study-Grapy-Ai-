@@ -169,6 +169,10 @@ services:
       MASTERY_PROVIDER: ${MASTERY_PROVIDER:-fixture}
       MASTERY_STATE_EPOCH: ${MASTERY_STATE_EPOCH:-}
       MASTERY_STATE_PATH: /data/mastery/state.sqlite3
+      # AI-2 recommendation ranker (decision 0003, D5; app/recommendations). "fixture" keeps the mock;
+      # "real" serves studygraph-rank 0.1.0. Stateless, no volume. Core-api does not call it yet:
+      # AI_RECOMMENDATIONS_ENABLED stays false until CE builds the adapter.
+      RECOMMENDATIONS_PROVIDER: ${RECOMMENDATIONS_PROVIDER:-fixture}
     # Loopback only, like core-api. core-api and the workers reach it as ai-service:8000.
     ports:
       - "127.0.0.1:8001:8000"

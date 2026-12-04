@@ -44,7 +44,7 @@ def test_capabilities_pass_ce_probe(client):
     assert body["mock"] is False and body["ordering"] == "per_topic"
     assert ce_protocol.validate_capabilities(200, body, PINS).status == "compatible"
     health = client.get("/health").json()
-    assert health["real_profiles"] == ["mastery"] and health["mock_profiles"] == ["index", "chat", "quiz"]
+    assert health["real_profiles"] == ["mastery"] and health["mock_profiles"] == ["index", "chat", "quiz", "recommendations"]
     assert health["mock"] is True  # index, chat and quiz are still the fixture
 
 

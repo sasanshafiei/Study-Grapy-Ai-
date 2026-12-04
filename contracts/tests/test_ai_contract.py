@@ -30,6 +30,8 @@ ROOT = Path(__file__).resolve().parents[2]
 CONTRACT = ROOT / "contracts"
 SPEC = yaml.safe_load((CONTRACT / "ai-service.openapi.yaml").read_text())
 POSTS = {"index": "documents", "chat": "answer", "quiz": "generate", "mastery": "update"}
+# AI profiles with no CE adapter yet; their conformance is in test_ai_recommendations_contract.py.
+AI_ONLY = {"recommendations": "rank"}
 TOKEN = "fixture-only-test-credential-of-32-characters"
 
 
@@ -67,7 +69,7 @@ def test_published_openapi_is_valid():
 
 
 def test_exact_supported_inventory():
-    expected = {path(p, action) for p, post in POSTS.items() for action in ("capabilities", post)}
+    expected = {path(p, action) for p, post in {**POSTS, **AI_ONLY}.items() for action in ("capabilities", post)}
     assert set(SPEC["paths"]) == expected
 
 

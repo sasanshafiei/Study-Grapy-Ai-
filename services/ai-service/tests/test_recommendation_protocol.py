@@ -19,7 +19,8 @@ def valid_request():
         "course_ref": "b" * 64, "max_items": 6,
         "evidence": [{"evidence_id": "e1", "kind": "recent_window", "topic_id": TOPIC, "window": 5, "correct": 2},
                      {"evidence_id": "e2", "kind": "prediction", "topic_id": TOPIC, "mastery": 0.41,
-                      "model_version": "1.0.1-assist09", "through_seq": 12}],
+                      "model_version": "1.0.1-assist09", "through_seq": 12,
+                      "next_review_at": "2026-12-10T09:00:00+00:00"}],
         "candidates": [{"candidate_id": "c1", "type": "review_topic", "topic_id": TOPIC},
                        {"candidate_id": "c2", "type": "class_material", "topic_id": TOPIC, "document_id": DOC}],
     }  # fmt: skip
@@ -57,6 +58,15 @@ BAD_REQUESTS = {
     "missing document": lambda r: r["candidates"][1].pop("document_id"),
     "url in candidate": lambda r: r["candidates"][1].update(url="https://example.org"),
     "unknown candidate type": lambda r: r["candidates"][0].update(type="video"),
+    "learner ref with trailing newline": lambda r: r.update(learner_ref="a" * 64 + "\n"),
+    "evidence id with trailing newline": lambda r: r["evidence"][0].update(evidence_id="e1\n"),
+    "candidate id with trailing newline": lambda r: r["candidates"][0].update(candidate_id="c1\n"),
+    "model version with trailing newline": lambda r: r["evidence"][1].update(model_version="1.0.1\n"),
+    "missing next_review_at": lambda r: r["evidence"][1].pop("next_review_at"),
+    "next_review_at without offset": lambda r: r["evidence"][1].update(next_review_at="2026-12-10T09:00:00"),
+    "next_review_at not a date": lambda r: r["evidence"][1].update(next_review_at="2026-02-30T09:00:00Z"),
+    "next_review_at number": lambda r: r["evidence"][1].update(next_review_at=1765357200),
+    "next_review_at on a window": lambda r: r["evidence"][0].update(next_review_at=None),
 }
 
 
@@ -79,6 +89,10 @@ BAD_RESPONSES = {
     "reason not allowed": lambda r: r["items"][0].update(reason_code="you_are_bad"),
     "unknown evidence": lambda r: r["items"][0].update(evidence_ids=["e9"]),
     "repeated evidence": lambda r: r["items"][0].update(evidence_ids=["e1", "e1"]),
+    "window reason without a window": lambda r: r["items"][0].update(evidence_ids=["e2"]),
+    "prediction reason without a prediction": lambda r: r["items"][0].update(reason_code="low_prediction"),
+    "not_practised with evidence": lambda r: r["items"][0].update(reason_code="not_practised"),
+    "review_due without evidence": lambda r: r["items"][0].update(reason_code="review_due", evidence_ids=[]),
     "too many items": lambda r: r["items"].extend(
         {"candidate_id": "c1", "reason_code": "not_practised", "evidence_ids": []} for _ in range(6)),
 }
@@ -91,6 +105,38 @@ def test_invalid_responses_are_rejected(name):
     BAD_RESPONSES[name](res)
     with pytest.raises(protocol.ProtocolError):
         protocol.check_response(req, res, NAME, VERSION)
+
+
+@pytest.mark.parametrize("review", [None, "2026-12-10T09:00:00Z", "2026-12-10T09:00:00.123456+03:00"])
+def test_prediction_review_dates_accepted(review):
+    req = valid_request()
+    req["evidence"][1]["next_review_at"] = review
+    protocol.validate_request(req)
+
+
+def test_reason_codes_backed_by_their_evidence_pass():
+    req = protocol.validate_request(valid_request())
+    res = valid_response(req)
+    res["items"] = [{"candidate_id": "c1", "reason_code": "review_due", "evidence_ids": ["e2"]},
+                    {"candidate_id": "c2", "reason_code": "low_prediction", "evidence_ids": ["e1", "e2"]}]  # fmt: skip
+    protocol.check_response(req, res, NAME, VERSION)
+
+
+def test_review_due_needs_a_review_date():
+    req = valid_request()
+    req["evidence"][1]["next_review_at"] = None
+    req = protocol.validate_request(req)
+    res = valid_response(req)
+    res["items"] = [{"candidate_id": "c1", "reason_code": "review_due", "evidence_ids": ["e2"]}]
+    with pytest.raises(protocol.ProtocolError, match="review date"):
+        protocol.check_response(req, res, NAME, VERSION)
+
+
+def test_not_practised_without_evidence_passes():
+    req = protocol.validate_request(valid_request())
+    res = valid_response(req)
+    res["items"] = [{"candidate_id": "c1", "reason_code": "not_practised", "evidence_ids": []}]
+    protocol.check_response(req, res, NAME, VERSION)
 
 
 def test_evidence_of_another_topic_is_rejected():
