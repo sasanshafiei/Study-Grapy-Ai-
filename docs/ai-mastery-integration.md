@@ -243,10 +243,47 @@ made under the old pin are hidden until new ones arrive.
 - Observe: `mastery_streams` (`state`, `last_error_code`, `failure_count`, `batch_claims`),
   `mastery_outbox` (`status`, `outcome`), `mastery_model_state` (`status`, `reason`). Logs carry
   `batch_id` and fixed codes only.
-- A blocked stream: inspect `last_error_code`; fix the cause; `retry_stream` with an admin actor.
-- A blocked model: inspect `reason`; reconcile; `clear_model_block`.
+- A blocked stream: inspect `last_error_code`; fix the cause; `retry-stream` (below).
+- A blocked model: inspect `reason`; fix the cause; `clear-model-block` (below).
 - `BROKER_VISIBILITY_TIMEOUT_SECONDS` must exceed twice `MASTERY_TASK_TIME_LIMIT_SECONDS` (validated);
   exactly one Beat schedules both M8 ticks.
+
+### Operator commands
+
+Run inside a core-api or worker container (the same image, `DATABASE_URL` and pins as the workers):
+
+```sh
+python -m app.mastery.admin status --database studygraph
+python -m app.mastery.admin probe
+python -m app.mastery.admin clear-model-block --database studygraph --actor-email ADMIN_EMAIL \
+    --expect-reason model_mismatch --reason pins_fixed
+python -m app.mastery.admin retry-stream --database studygraph --actor-email ADMIN_EMAIL \
+    --user-id USER_UUID --course-id COURSE_UUID --reason upstream_fixed
+```
+
+- `--database` must repeat the name `DATABASE_URL` points to; the target passes the migration safety
+  rules (and `MIGRATIONS_REQUIRE_DATABASE_COMMENT` when set) and must be at the schema revision of
+  this code. `--actor-email` must name an active admin, checked in the same transaction as the change.
+- `status` is read-only: the model state, this process's pins (the key only as `set`), and stream and
+  outbox counts by state and error code. No user, course, e-mail or pseudonym is printed.
+- `probe` asks the AI service with this process's pins and prints `compatible`, `incompatible` or
+  `unavailable` with the reason (exit code 0 only when compatible). It **records nothing**: an
+  incompatible result recorded by hand would block the model.
+- `clear-model-block` is compare-and-set: it clears only while the block's reason is still
+  `--expect-reason`. Repeating it prints `not blocked`. It never touches events, predictions, streams,
+  pins or flags. It refuses, before connecting, `ai_state_mismatch` and the epoch codes
+  (`epoch_mismatch`, `response_state_epoch_mismatch`, `epoch_changed`). It needs the complete pins in
+  the process and refuses, in the same transaction, while CE's stored mastery state (scores, open
+  batches, the last compatible probe) was built under another state epoch or pseudonym key than
+  those pins: a rotated epoch or key is unreconciled state loss, not a configuration fix.
+- `retry-stream` acts on exactly one stream (no bulk mode) and refuses a stream whose last error is
+  `ai_state_mismatch` or one of the epoch codes.
+
+| Situation | Typical codes | Recovery |
+| --- | --- | --- |
+| Model incompatible after a configuration mistake | `model_mismatch`, `protocol_mismatch`, `mock_service`, `response_*` other than `response_state_epoch_mismatch` | Fix the pins or the AI configuration; recreate the affected services (this also empties their probe caches); `probe` until `compatible`; `clear-model-block --expect-reason <reason>`. Events wait as they are; the next tick delivers the backlog in order. Workers cache probe results for `MASTERY_CAPABILITIES_CACHE_SECONDS` (30 s): if a worker was not recreated and the old reason returns, wait that long and clear again. |
+| One stream blocked | `upstream_*`, `protocol_*`, `claim_limit_exhausted` | Fix the cause; `retry-stream` for that student and course. The same batch is resent. |
+| AI learner state lost, or a state epoch changed | `ai_state_mismatch`, `epoch_mismatch`, `response_state_epoch_mismatch`, `epoch_changed` | Not an operator command. Development/demo: discard the disposable stack (database and `ai_mastery_state` volume), choose a new epoch, seed again. Elsewhere the model stays blocked (predictions hidden; the baseline and `rule_based/1` keep working) until the reconciliation procedure above exists (M10). |
 
 ## Activation prerequisites
 

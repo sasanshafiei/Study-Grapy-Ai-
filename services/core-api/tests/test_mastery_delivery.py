@@ -20,7 +20,7 @@ from app.ingestion.dispatch import PublishError
 from app.mastery import admin, delivery, runner
 from app.mastery.client import AiMasteryClient
 from app.mastery.pins import pins_of
-from tests.m8_support import PINS, TOKEN, FakeMastery, graded_attempt
+from tests.m8_support import PIN_KEY, PINS, TOKEN, FakeMastery, graded_attempt
 
 
 @pytest.fixture
@@ -673,3 +673,233 @@ def test_dispatch_publishes_identifiers_only_and_releases_on_failure(setup, fake
     assert runner.dispatch(ctx.session_factory, Publisher(fail_after=0), ctx.settings) == (0, 1, None)
     assert stream(e, setup["student"]).last_dispatched_at is None
     assert stream(e, setup["student"]).dispatch_count == 2 and stream(e, setup["student"]).claim_count == 0
+
+
+# --- operator commands (python -m app.mastery.admin) -------------------------------------------------------
+
+
+@pytest.fixture
+def cli_environ(disposable_target):
+    return {
+        "DATABASE_URL": disposable_target.url.render_as_string(hide_password=False),
+        "MIGRATIONS_REQUIRE_DATABASE_COMMENT": disposable_target.marker,
+    }
+
+
+def cli(environ, command, *extra, capsys):
+    database = environ["DATABASE_URL"].rsplit("/", 1)[1].split("?", 1)[0]
+    code = admin.main([command, "--database", database, *extra], environ)
+    out = capsys.readouterr()
+    return code, out.out, out.err
+
+
+def email_of(engine, user_id):
+    return rows(engine, "SELECT email FROM users WHERE id = :u", u=user_id)[0].email
+
+
+def model_state(engine):
+    return rows(engine, "SELECT * FROM mastery_model_state")[0]
+
+
+def pinned_process(monkeypatch, *, token=True):
+    """The CLI reads its pins from the process environment, as in a container."""
+    for name, value in PINS.items():
+        monkeypatch.setenv(name.upper(), value if isinstance(value, str) else value.get_secret_value())
+    monkeypatch.setenv("AI_SERVICE_URL", "http://ai.test:8000")
+    if token:
+        monkeypatch.setenv("AI_SERVICE_TOKEN", TOKEN)
+    else:
+        monkeypatch.delenv("AI_SERVICE_TOKEN", raising=False)
+
+
+def test_operator_cli_refuses_before_touching_the_database(monkeypatch, capsys):
+    # No DATABASE_URL: these must be refused before any connection is attempted.
+    base = ["clear-model-block", "--database", "x", "--actor-email", "a@example.test", "--reason", "pins_fixed"]
+    for lost in ("ai_state_mismatch", "epoch_mismatch", "response_state_epoch_mismatch", "epoch_changed"):
+        assert admin.main([*base, "--expect-reason", lost], {}) == 1
+        assert "reconciliation" in capsys.readouterr().err
+    for name in PINS:
+        monkeypatch.delenv(name.upper(), raising=False)
+    assert admin.main([*base, "--expect-reason", "model_mismatch"], {}) == 1
+    assert "pins in this process are incomplete" in capsys.readouterr().err
+    assert admin.main([*base, "--expect-reason", "Model Mismatch"], {}) == 1
+    assert "short lower-case code" in capsys.readouterr().err
+    assert admin.main(["status", "--database", "x"], {}) == 1
+    assert "DATABASE_URL" in capsys.readouterr().err
+    with pytest.raises(SystemExit):  # argparse: not a UUID
+        admin.main(["retry-stream", "--database", "x", "--actor-email", "a@example.test", "--user-id", "1",
+                    "--course-id", str(uuid.uuid4()), "--reason", "fixed"], {})  # fmt: skip
+
+
+def test_operator_cli_probe_reports_and_records_nothing(monkeypatch, capsys):
+    for name in PINS:
+        monkeypatch.delenv(name.upper(), raising=False)
+    assert admin.main(["probe"], {}) == 1 and "incomplete" in capsys.readouterr().err
+    pinned_process(monkeypatch, token=False)
+    assert admin.main(["probe"], {}) == 1 and "AI_SERVICE_TOKEN" in capsys.readouterr().err
+    pinned_process(monkeypatch)
+    fake = FakeMastery()
+    monkeypatch.setattr(admin, "AiMasteryClient", lambda settings: AiMasteryClient(settings, transport=fake.transport()))
+    assert admin.main(["probe"], {}) == 0
+    out = capsys.readouterr().out
+    assert out.startswith("probe: compatible;") and "ai2-bkt/1.4.0" in out and "nothing recorded" in out
+    fake.model = {"name": "ai2-bkt", "version": "2.0.0"}
+    assert admin.main(["probe"], {}) == 2 and "incompatible (model_mismatch)" in capsys.readouterr().out
+    fake.mock = True
+    assert admin.main(["probe"], {}) == 2 and "incompatible (mock_service)" in capsys.readouterr().out
+    assert fake.requests == [] and fake.probes == 3
+
+
+def test_operator_cli_status_and_probe_change_nothing(setup, fake, cli_environ, capsys, monkeypatch):
+    e = setup["engine"]
+    attempts(setup, 0, 2)
+
+    def snapshot():
+        return (rows(e, "SELECT * FROM mastery_model_state"),
+                rows(e, "SELECT * FROM mastery_streams ORDER BY user_id, course_id"),
+                rows(e, "SELECT * FROM mastery_outbox ORDER BY event_id"))  # fmt: skip
+
+    before = snapshot()
+    pinned_process(monkeypatch)
+    code, out, err = cli(cli_environ, "status", capsys=capsys)
+    assert code == 0 and "model: " in out and "pending 2" in out and "key set" in out
+    assert "delivery in this process: disabled" in out
+    for secret_or_id in (PIN_KEY, TOKEN, str(setup["student"]), str(setup["course"])):
+        assert secret_or_id not in out + err
+    monkeypatch.setattr(admin, "AiMasteryClient", lambda settings: AiMasteryClient(settings, transport=fake.transport()))
+    assert admin.main(["probe"], cli_environ) == 0
+    fake.epoch = str(uuid.uuid4())
+    assert admin.main(["probe"], cli_environ) == 2 and "epoch_mismatch" in capsys.readouterr().out
+    assert snapshot() == before and fake.requests == []
+
+
+def test_operator_cli_clears_only_the_expected_model_block(setup, fake, cli_environ, capsys, monkeypatch):
+    pinned_process(monkeypatch)
+    e = setup["engine"]
+    attempts(setup, 0, 1)
+    fake.model = {"name": "ai2-bkt", "version": "2.0.0"}
+    ctx = make_ctx(e, fake)
+    assert deliver(setup, ctx) == "probe_incompatible"
+    blocked = model_state(e)
+    assert (blocked.status, blocked.reason) == ("incompatible", "model_mismatch")
+    actor = email_of(e, setup["world"].user("admin").id)
+    clear = ("clear-model-block", "--reason", "pins_fixed")
+
+    code, _, err = cli(cli_environ, *clear, "--actor-email", actor, "--expect-reason", "protocol_mismatch",
+                       capsys=capsys)  # fmt: skip
+    assert code == 1 and "not blocked for protocol_mismatch" in err and model_state(e) == blocked
+    for not_admin in (email_of(e, setup["professor"].id), "nobody@example.test"):
+        code, _, err = cli(cli_environ, *clear, "--actor-email", not_admin, "--expect-reason", "model_mismatch",
+                           capsys=capsys)  # fmt: skip
+        assert code == 1 and "active admin" in err and model_state(e) == blocked
+
+    code, out, _ = cli(cli_environ, *clear, "--actor-email", actor, "--expect-reason", "model_mismatch", capsys=capsys)
+    assert code == 0 and "cleared" in out and model_state(e).status == "unknown"
+    code, out, _ = cli(cli_environ, *clear, "--actor-email", actor, "--expect-reason", "model_mismatch", capsys=capsys)
+    assert code == 0 and "not blocked" in out  # repeated: nothing to do
+
+    fake.model = {"name": "ai2-bkt", "version": "1.4.0"}  # the configuration was fixed
+    assert deliver(setup, ctx) == "completed"
+
+
+def test_operator_cli_never_clears_or_retries_after_lost_ai_state(setup, fake, cli_environ, capsys, monkeypatch):
+    pinned_process(monkeypatch)
+    e = setup["engine"]
+    attempts(setup, 0, 2)
+    ctx = make_ctx(e, fake)
+    assert deliver(setup, ctx) == "completed"
+    attempts(setup, 0, 1)
+    fake.mode = "forget"
+    assert deliver(setup, ctx) == "blocked"
+    blocked, before = model_state(e), rows(e, "SELECT * FROM mastery_outbox ORDER BY event_id")
+    assert blocked.reason == "ai_state_mismatch"
+    actor = email_of(e, setup["world"].user("admin").id)
+
+    for expected in ("ai_state_mismatch", "model_mismatch"):
+        code, _, err = cli(cli_environ, "clear-model-block", "--actor-email", actor, "--expect-reason", expected,
+                           "--reason", "state_restored", capsys=capsys)  # fmt: skip
+        assert code == 1 and ("reconciliation" in err or "not blocked for" in err)
+    code, _, err = cli(cli_environ, "retry-stream", "--actor-email", actor, "--user-id", str(setup["student"]),
+                       "--course-id", str(setup["course"]), "--reason", "state_restored", capsys=capsys)  # fmt: skip
+    assert code == 1 and "cannot be fixed by a retry" in err
+    st = stream(e, setup["student"])
+    assert (st.state, st.last_error_code, st.operator_retry_count) == ("blocked", "ai_state_mismatch", 0)
+    assert model_state(e) == blocked and rows(e, "SELECT * FROM mastery_outbox ORDER BY event_id") == before
+    assert rows(e, "SELECT through_seq FROM mastery_scores WHERE user_id = :u", u=setup["student"])[0].through_seq == 2
+
+
+def test_operator_cli_never_clears_after_an_ai_epoch_change(setup, fake, cli_environ, capsys, monkeypatch):
+    e = setup["engine"]
+    attempts(setup, 0, 2)
+    ctx = make_ctx(e, fake)
+    assert deliver(setup, ctx) == "completed"
+    attempts(setup, 0, 1)
+    fake.epoch = str(uuid.uuid4())  # the AI service now serves another epoch: its state for ours is not confirmed
+    assert deliver(setup, ctx) == "probe_incompatible"
+    blocked, scores = model_state(e), rows(e, "SELECT * FROM mastery_scores ORDER BY topic_id")
+    assert blocked.reason == "epoch_mismatch"
+    actor = email_of(e, setup["world"].user("admin").id)
+    pinned_process(monkeypatch)
+    for ce_epoch in (None, fake.epoch):  # as pinned, then "aligned" to the AI service's new epoch
+        if ce_epoch:
+            monkeypatch.setenv("MASTERY_STATE_EPOCH", ce_epoch)
+        code, _, err = cli(cli_environ, "clear-model-block", "--actor-email", actor, "--expect-reason",
+                           "epoch_mismatch", "--reason", "epoch_reviewed", capsys=capsys)  # fmt: skip
+        assert code == 1 and "reconciliation" in err
+    assert model_state(e) == blocked and rows(e, "SELECT * FROM mastery_scores ORDER BY topic_id") == scores
+    assert deliver(setup, ctx) == "model_blocked"
+
+
+def test_operator_cli_never_clears_over_a_rotated_epoch_or_key(setup, fake, cli_environ, capsys, monkeypatch):
+    e = setup["engine"]
+    attempts(setup, 0, 2)
+    assert deliver(setup, make_ctx(e, fake)) == "completed"  # scores stored under the pinned epoch and key
+    attempts(setup, 0, 1)
+    fake.model = {"name": "ai2-bkt", "version": "2.0.0"}
+    ctx = make_ctx(e, fake)
+    assert deliver(setup, ctx) == "probe_incompatible"
+    blocked = model_state(e)
+    assert blocked.reason == "model_mismatch"
+    actor = email_of(e, setup["world"].user("admin").id)
+
+    def clear():
+        return cli(cli_environ, "clear-model-block", "--actor-email", actor, "--expect-reason", "model_mismatch",
+                   "--reason", "pins_reviewed", capsys=capsys)  # fmt: skip
+
+    for name, rotated in (("MASTERY_STATE_EPOCH", str(uuid.uuid4())), ("MASTERY_PSEUDONYM_KEY", "r" * 48)):
+        pinned_process(monkeypatch)
+        monkeypatch.setenv(name, rotated)  # CE's own pin changed without reconciliation
+        code, _, err = clear()
+        assert code == 1 and "another state epoch or pseudonym key" in err and model_state(e) == blocked
+    pinned_process(monkeypatch)
+    code, out, _ = clear()
+    assert code == 0 and "cleared" in out
+    fake.model = {"name": "ai2-bkt", "version": "1.4.0"}  # the AI configuration was fixed
+    assert deliver(setup, ctx) == "completed"
+
+
+def test_operator_cli_retries_exactly_one_stream(setup, fake, cli_environ, capsys):
+    e, world = setup["engine"], setup["world"]
+    other = world.user("student")
+    world.enroll(other, setup["course"])
+    attempts(setup, 0, 1)
+    graded_attempt(e, other.id, setup["course"], setup["topics"][0])
+    ctx = make_ctx(e, fake, mastery_max_failures=1)
+    fake.mode = "http_500"
+    assert deliver(setup, ctx) == "blocked"
+    assert runner.deliver_stream(other.id, setup["course"], ctx) == "blocked"
+    actor = email_of(e, world.user("admin").id)
+
+    def retry(user_id):
+        return cli(cli_environ, "retry-stream", "--actor-email", actor, "--user-id", str(user_id),
+                   "--course-id", str(setup["course"]), "--reason", "upstream_fixed", capsys=capsys)  # fmt: skip
+
+    code, out, _ = retry(setup["student"])
+    assert code == 0 and "retried" in out
+    assert stream(e, setup["student"]).state == "ready" and stream(e, other.id).state == "blocked"
+    code, out, _ = retry(setup["student"])
+    assert code == 0 and "nothing to retry" in out and stream(e, setup["student"]).operator_retry_count == 1
+    code, _, err = retry(uuid.uuid4())
+    assert code == 1 and "no mastery stream" in err
+    fake.mode = "ok"
+    assert deliver(setup, ctx) == "completed" and stream(e, other.id).state == "blocked"
