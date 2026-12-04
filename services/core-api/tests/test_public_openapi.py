@@ -157,10 +157,15 @@ def test_blueprint_items_paging_and_file_versions(spec):
     assert official["X-Exam-Content-SHA256"]["required"] and not draft["X-Exam-Content-SHA256"]["required"]
 
 
+PUBLIC_API = {"/api/v1/auth/login", "/api/v1/auth/register", "/api/v1/auth/refresh"}
+
+
 def test_non_exam_wire_shapes_and_security(spec):
     for path, methods in spec["paths"].items():
         for op in methods.values():
-            if path.startswith("/api/"):
+            if path in PUBLIC_API:
+                assert not op.get("security")
+            elif path.startswith("/api/"):
                 assert op["security"] == [{"HTTPBearer": []}]
             else:
                 assert not op.get("security")
