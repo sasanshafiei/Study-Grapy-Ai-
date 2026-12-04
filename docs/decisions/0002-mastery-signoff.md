@@ -1,12 +1,11 @@
 # 0002 — Mastery protocol sign-off (D1–D4, D10)
 
-Status: **proposed, pending joint sign-off; not yet locked.**
+Status: **accepted** (joint CE + AI sign-off, 2026-12-04).
 
 - **Proposed by AI-2.** Revised by CE-1 and approved by CE-1 (emirbakac) on 2026-12-04 for D1–D4 and D10 as worded here.
-- **AI-2 has not yet agreed to CE-1's revisions:** the narrowed D2, the D3 clarification, the D4 staging note and D10. Until AI-2 agrees, this is not a joint CE + AI decision (`CONTRIBUTING.md`: one CE and one AI member).
-- **Until then the mastery profile stays PROPOSED,** and `MASTERY_DELIVERY_ENABLED` must not be turned on.
+- **AI-2 (falconet-group) agreed on 2026-12-04 to D1–D4 and D10 as worded here,** including CE-1's revisions: the narrowed D2, the D3 clarification, the D4 staging note and D10. With one CE and one AI member, this is a joint decision (`CONTRIBUTING.md`).
+- **The mastery profile is approved,** but `MASTERY_DELIVERY_ENABLED` stays off until the remaining activation prerequisites hold (`docs/ai-mastery-integration.md`); the first activation is a rehearsal on a disposable stack.
 - D4's staging line is not yet acknowledged by CE-3.
-- This file was merged in this state at CE-1's request, so the proposal and the ownership rules are recorded on `main`. When AI-2 agrees, update this status line to "accepted".
 
 Date: 2026-12-04
 
