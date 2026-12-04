@@ -29,8 +29,7 @@ someone else's directory without their review.
 - Mastery, recommendations and learning analytics (AI-2): no direct reads or writes of core
   PostgreSQL tables. Core-api owns authorization, database access, event construction, validation
   and persistence, and sends AI-2 what it needs over approved internal contracts; AI-2 keeps its
-  own SQLite state ([decision 0002](docs/decisions/0002-mastery-signoff.md), D2; joint sign-off
-  pending). AI-2 may write
+  own SQLite state ([decision 0002](docs/decisions/0002-mastery-signoff.md), D2, accepted). AI-2 may write
   CE-side integration adapters in scoped PRs that CE-1 reviews.
 - Indexing and retrieval (AI-1, proposed): access only through the restricted routines
   `commit_index_generation` and `retrieve_index_chunks`, with separate `studygraph_ai_indexer` and
