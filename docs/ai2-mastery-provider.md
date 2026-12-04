@@ -77,6 +77,95 @@ the fixture service. In `docker-compose.yml` the epoch is the same `.env` variab
 service never receives `MASTERY_PSEUDONYM_KEY` or `MASTERY_PSEUDONYM_NAMESPACE`
 ([ai-mastery-integration.md](ai-mastery-integration.md#configuration)).
 
+## Activation runbook (AI side)
+
+CE-1's [activation order](ai-mastery-integration.md#activation-prerequisites) is the procedure;
+this section is what the AI side does and checks at each step. Run the first activation as a
+rehearsal on a stack you will delete (below), never on the shared development database.
+
+Before step 1:
+
+- The sign-off items at the end of this document are agreed (D1–D4).
+- CE-1 has approved the model to pin: `studygraph-bkt` / **`1.0.1-assist09`**. Never pin
+  `1.0.0-assist09` (saturation bug).
+- The deployment's `MASTERY_STATE_EPOCH` exists in `.env` (lower-case UUID, generated once).
+
+Step 1, ai-service in real mode (`MASTERY_PROVIDER=real` in `.env`, then
+`docker compose up -d --force-recreate ai-service`):
+
+```sh
+curl -s localhost:8001/health
+#   "real_profiles": ["mastery"], "mock_profiles": ["index", "chat", "quiz"]
+docker compose exec ai-service python -m app.mastery.admin status
+#   provider: real / model: studygraph-bkt / 1.0.1-assist09 / configured epoch: <the .env value>
+#   integrity: ok
+```
+
+If ai-service exits at start, its log names the setting (`MASTERY_STATE_EPOCH` not a lower-case
+UUID, `MASTERY_MAX_EVENTS` out of range, unreadable parameter file or state volume). From here on
+the `ai_mastery_state` volume must persist: never `docker compose down -v`, never delete the volume.
+
+Step 3, CE's `python -m app.mastery.admin probe` must print `compatible`. What an AI-side cause looks like:
+
+| Probe reason | AI-side cause | Fix |
+| --- | --- | --- |
+| `mock_service` | `MASTERY_PROVIDER` is not `real` in the running container | Set it; recreate ai-service |
+| `model_mismatch` | The pin differs from `status` (`MASTERY_PARAMS_PATH` set to another file, or an old pin) | Correct the pin or the parameter path; never edit a parameter file in place |
+| `epoch_mismatch` | ai-service and CE read different `MASTERY_STATE_EPOCH` values | One `.env` value for both; recreate both sides. Harmless at step 3 (`probe` records nothing); once delivery has run it is state loss and no command clears it |
+| `unavailable` (`probe_http_503`, connection error) | ai-service down, or its `AI_SERVICE_TOKEN` shorter than 32 characters | Fix and recreate |
+
+After step 4 (delivery on), each answered question should raise the events count in `status` within
+one maintenance tick. `0 topics on another parameter version` is expected until a parameter upgrade.
+
+## Backup and restore
+
+Back up while the service runs (SQLite online backup; consistent, includes the WAL), then copy the
+file off the volume:
+
+```sh
+STAMP=$(date -u +%Y%m%dT%H%M%SZ)
+docker compose exec ai-service python -m app.mastery.admin backup --out /tmp/state-$STAMP.sqlite3
+docker compose cp ai-service:/tmp/state-$STAMP.sqlite3 ./ai-mastery-backups/
+docker compose exec ai-service rm /tmp/state-$STAMP.sqlite3
+```
+
+The backup refuses to overwrite a file and checks the copy with `PRAGMA integrity_check`. It holds
+CE's pseudonyms and answer outcomes: keep it out of git and where `.env` is kept.
+
+Restore only to replace a lost or corrupt volume, and only from a backup that is **current**: taken
+after the last batch CE delivered (its events count equals what CE's `status` reports as delivered).
+An older backup is lost state with extra steps: CE sees `attempts_seen` below its sequence, records
+`ai_state_mismatch` and stops delivery, which only the state-loss procedure clears (development:
+discard the stack and choose a new epoch; elsewhere CE's M10). With delivery off:
+
+```sh
+docker compose stop ai-service
+docker compose cp ./ai-mastery-backups/state-<STAMP>.sqlite3 ai-service:/data/mastery/restore.sqlite3
+docker compose run --rm --no-deps ai-service sh -c \
+  'cd /data/mastery && rm -f state.sqlite3-wal state.sqlite3-shm && mv restore.sqlite3 state.sqlite3'
+docker compose start ai-service
+docker compose exec ai-service python -m app.mastery.admin status   # same counts as the backup
+```
+
+Then CE's `probe` must be `compatible` before delivery is turned back on.
+
+## Rehearsal (disposable stack)
+
+Goal: answer → outbox → provider → `mastery_scores` → dashboard `prediction.kind == "model"`, twice
+from an empty volume, plus one deliberate misconfiguration that CE's CLI clears.
+
+1. A separate Compose project (`docker compose -p sg-rehearsal …`) with its own `.env`, fresh
+   epoch, key and token; its database marked disposable ([demo-seed.md](demo-seed.md#development-practice-quizzes-ce1-mastery-3)).
+2. Activation steps 1–3 above. Seed `demo` and `practice-quiz --round 1`; answer the ten questions.
+3. Check: `status` shows one learner stream, two topics and ten events in the configured epoch; CE's
+   `status` shows the batch delivered; the dashboard shows a model prediction for both topics.
+4. Drill: set the model version pin to `1.0.0-assist09` on CE, recreate CE's services, answer
+   once more. CE blocks with `model_mismatch` and the event waits. Restore the pin, recreate,
+   `probe` → `compatible`, `clear-model-block --expect-reason model_mismatch`; the waiting event is
+   delivered and `status` shows eleven events.
+5. Back up, then `docker compose -p sg-rehearsal down -v` (allowed only here) and repeat from 1 with
+   a new epoch.
+
 ## Tests
 
 ```sh
