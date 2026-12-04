@@ -6,13 +6,24 @@ pseudonymous learner stream, every applied event (needed for exactly-once dedupl
 (state_epoch, learner_ref, event_id)) and one folded state per topic.
 
 Events are kept with the features the model uses, so a parameter upgrade re-folds a topic
-from its own history instead of mixing two parameter sets in one chain. Nothing here is a
+from its own history instead of mixing two parameter sets in one chain. A topic records the model
+name and version that folded it (`state_key`), so a new model with a reused version string is
+re-folded too. Nothing here is a
 user id, course id, answer or question; references are CE's HMAC pseudonyms.
+
+Retention (decision 0003, D9): `delete_learner` removes a learner's whole stream in one epoch
+when core-api reports that the learner left the course (`learner_ref` is CE's HMAC of the user
+AND the course, so one stream is one learner in one course); `purge_epochs` drops every epoch
+but the configured one after a rotation. `secure_delete` overwrites deleted rows in the file, and
+a checkpoint after each deletion moves them out of the write-ahead log (unless a reader keeps it
+busy: then they stay in the -wal file until a later deletion or purge completes its checkpoint).
 """
 
 from __future__ import annotations
 
+import random
 import sqlite3
+import time
 from dataclasses import dataclass, replace
 from datetime import datetime
 from pathlib import Path
@@ -84,13 +95,49 @@ def step(params: model.BktParams, state: TopicState, event: Event) -> TopicState
     )
 
 
+SETUP_SECONDS = 30.0  # how long a connection keeps retrying the first-start setup
+
+
+def state_key(params: model.BktParams) -> str:
+    """What a stored topic records about the parameters that folded it: name and version together."""
+    return f"{params.name}/{params.version}"
+
+
+def _prepare(conn: sqlite3.Connection) -> None:
+    """Put the file in WAL mode and create the schema, retrying while another connection does the same.
+
+    Switching the journal mode and creating the tables take an exclusive lock. When several
+    connections open a brand-new file at once (first start, the first concurrent batches), SQLite
+    refuses some of them at once with "database is locked" instead of waiting for the busy timeout,
+    and `PRAGMA journal_mode=WAL` can also return the old mode without an error. WAL is stored in the
+    file, so after the first success this is one read.
+    """
+    deadline = time.monotonic() + SETUP_SECONDS
+    while True:
+        try:
+            if conn.execute("PRAGMA journal_mode").fetchone()[0].lower() != "wal":
+                mode = conn.execute("PRAGMA journal_mode=WAL").fetchone()[0]
+                if mode.lower() != "wal":
+                    raise sqlite3.OperationalError(f"database is locked (journal mode is still {mode})")
+            conn.executescript(SCHEMA)
+            return
+        except sqlite3.OperationalError as exc:
+            if "locked" not in str(exc) or time.monotonic() >= deadline:
+                raise
+        time.sleep(random.uniform(0.01, 0.05))
+
+
 def connect(path: str | Path) -> sqlite3.Connection:
     """One connection per request; autocommit mode so callers control BEGIN IMMEDIATE / COMMIT."""
     Path(path).parent.mkdir(parents=True, exist_ok=True)
     conn = sqlite3.connect(str(path), timeout=30, isolation_level=None, check_same_thread=False)
-    conn.execute("PRAGMA journal_mode=WAL")
-    conn.execute("PRAGMA synchronous=FULL")
-    conn.executescript(SCHEMA)
+    try:
+        _prepare(conn)
+        conn.execute("PRAGMA synchronous=FULL")
+        conn.execute("PRAGMA secure_delete=ON")  # deleted learner data is overwritten, not left in free pages
+    except BaseException:
+        conn.close()
+        raise
     return conn
 
 
@@ -112,7 +159,7 @@ def load_topic(conn, params: model.BktParams, epoch: str, learner: str, topic: s
     if row is None:
         return empty_state(params, course_ref)
     state = TopicState(row[0], row[1], row[2], row[3], parse_timestamp(row[4]))
-    if row[5] != params.version:  # parameters changed: re-fold the topic from its stored history
+    if row[5] != state_key(params):  # parameters changed: re-fold the topic from its stored history
         refolded = empty_state(params, row[0])
         for event in _events_of_topic(conn, epoch, learner, topic):
             refolded = step(params, refolded, event)
@@ -143,6 +190,45 @@ def insert_event(conn, epoch: str, learner: str, event: Event) -> None:
     )
 
 
+def stream_courses(conn, epoch: str, learner: str) -> set[str]:
+    rows = conn.execute("SELECT DISTINCT course_ref FROM topic_state WHERE epoch = ? AND learner_ref = ?",
+                        (epoch, learner)).fetchall()
+    return {r[0] for r in rows}
+
+
+def delete_learner(conn, epoch: str, learner: str) -> tuple[int, int]:
+    """Delete one learner stream of one epoch; returns (topics, events) deleted. Caller owns the transaction."""
+    topics = conn.execute("DELETE FROM topic_state WHERE epoch = ? AND learner_ref = ?", (epoch, learner)).rowcount
+    events = conn.execute("DELETE FROM applied_events WHERE epoch = ? AND learner_ref = ?", (epoch, learner)).rowcount
+    return topics, events
+
+
+def purge_epochs(conn, keep: str) -> dict[str, tuple[int, int]]:
+    """Delete every epoch except `keep` in one transaction; returns {epoch: (topics, events)} deleted."""
+    conn.execute("BEGIN IMMEDIATE")
+    try:
+        epochs = sorted({r[0] for r in conn.execute(
+            "SELECT epoch FROM topic_state WHERE epoch <> ? UNION SELECT epoch FROM applied_events WHERE epoch <> ?",
+            (keep, keep))})  # fmt: skip
+        purged = {}
+        for epoch in epochs:
+            topics = conn.execute("DELETE FROM topic_state WHERE epoch = ?", (epoch,)).rowcount
+            events = conn.execute("DELETE FROM applied_events WHERE epoch = ?", (epoch,)).rowcount
+            purged[epoch] = (topics, events)
+        conn.execute("COMMIT")
+    except BaseException:
+        if conn.in_transaction:
+            conn.execute("ROLLBACK")
+        raise
+    checkpoint(conn)
+    return purged
+
+
+def checkpoint(conn) -> None:
+    """Copy the write-ahead log into the database and empty it, so deleted rows do not linger there."""
+    conn.execute("PRAGMA wal_checkpoint(TRUNCATE)")
+
+
 def save_topic(conn, params: model.BktParams, epoch: str, learner: str, topic: str, state: TopicState) -> None:
     conn.execute(
         "INSERT INTO topic_state (epoch, learner_ref, topic_id, course_ref, through_seq, p_learned, correct_streak, "
@@ -151,5 +237,5 @@ def save_topic(conn, params: model.BktParams, epoch: str, learner: str, topic: s
         "p_learned = excluded.p_learned, correct_streak = excluded.correct_streak, "
         "last_practice = excluded.last_practice, model_version = excluded.model_version",
         (epoch, learner, topic, state.course_ref, state.through_seq, state.p_learned, state.correct_streak,
-         format_timestamp(state.last_practice), params.version),
+         format_timestamp(state.last_practice), state_key(params)),
     )

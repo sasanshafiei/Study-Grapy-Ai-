@@ -1,0 +1,49 @@
+{
+  "request": {
+    "protocol": "studygraph.mastery/1",
+    "request_id": "00000000-0000-0000-0000-000000000051",
+    "state_epoch": "00000000-0000-0000-0000-000000000008",
+    "course_ref": "4ec3bcaa5c1dc95341f1188d7b43f71ce41ac506b6d2120784f1446323bae804",
+    "learner_ref": "120ab869f38192d83a0fef1a1fb2b4be61691eb86cab95f203c086b969b1ee5f"
+  },
+  "response": {
+    "protocol": "studygraph.mastery/1",
+    "request_id": "00000000-0000-0000-0000-000000000051",
+    "state_epoch": "00000000-0000-0000-0000-000000000008",
+    "course_ref": "4ec3bcaa5c1dc95341f1188d7b43f71ce41ac506b6d2120784f1446323bae804",
+    "learner_ref": "120ab869f38192d83a0fef1a1fb2b4be61691eb86cab95f203c086b969b1ee5f",
+    "mock": false,
+    "deleted_topics": 1,
+    "deleted_events": 1
+  },
+  "invalid_responses": [
+    {
+      "path": [
+        "request_id"
+      ],
+      "value": "00000000-0000-0000-0000-000000000052",
+      "schema_valid": true
+    },
+    {
+      "path": [
+        "learner_ref"
+      ],
+      "value": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+      "schema_valid": true
+    },
+    {
+      "path": [
+        "deleted_events"
+      ],
+      "value": -1,
+      "schema_valid": false
+    },
+    {
+      "path": [
+        "scores"
+      ],
+      "value": [],
+      "schema_valid": false
+    }
+  ]
+}

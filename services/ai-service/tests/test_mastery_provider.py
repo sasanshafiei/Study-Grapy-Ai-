@@ -44,7 +44,7 @@ def test_capabilities_pass_ce_probe(client):
     assert body["mock"] is False and body["ordering"] == "per_topic"
     assert ce_protocol.validate_capabilities(200, body, PINS).status == "compatible"
     health = client.get("/health").json()
-    assert health["real_profiles"] == ["mastery"] and health["mock_profiles"] == ["index", "chat", "quiz"]
+    assert health["real_profiles"] == ["mastery"] and health["mock_profiles"] == ["index", "chat", "quiz", "recommendations"]
     assert health["mock"] is True  # index, chat and quiz are still the fixture
 
 
@@ -151,16 +151,18 @@ def test_state_survives_a_restart(monkeypatch, state_path):
         assert replay["applied_event_ids"] == [] and replay["scores"] == body["scores"]
 
 
-def test_parameter_upgrade_refolds_history(monkeypatch, state_path, tmp_path):
+@pytest.mark.parametrize("field,value", [("version", "0.2.0-test"), ("name", "studygraph-bkt-test")])
+def test_parameter_upgrade_refolds_history(monkeypatch, state_path, tmp_path, field, value):
+    # A new model name with the old version string must re-fold as well (WP-J).
     events = [event(TOPIC_A, s, correct=s != 2) for s in (1, 2, 3)]
     with TestClient(fresh_app(monkeypatch, state_path)) as old:
         accepted(old, events)
     raw = json.loads((SERVICE / "app/mastery/params/bkt_assist09.json").read_text())
-    raw["model"]["version"] = "0.2.0-test"
+    raw["model"][field] = value
     raw["p_transit"] = 0.3
     new_params = Path(tmp_path / "bkt_v2.json")
     new_params.write_text(json.dumps(raw))
-    pins_v2 = make_pins(version="0.2.0-test")
+    pins_v2 = make_pins(**{field: value})
     with TestClient(fresh_app(monkeypatch, state_path, params_path=new_params)) as new:
         _, scores = accepted(new, [event(TOPIC_A, 4)], pins=pins_v2)
     with TestClient(fresh_app(monkeypatch, tmp_path / "fresh.sqlite3", params_path=new_params)) as clean:
