@@ -91,6 +91,7 @@ def chat_answer(payload: dict) -> dict:
             "document_id": h["document_id"],
             "origin": h["origin"],
             "quote": h["content"][:500],
+            "locator": h["locator"],
         })
 
     return {

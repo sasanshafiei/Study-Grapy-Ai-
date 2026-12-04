@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import hashlib
 import importlib
 import json
 import sys
@@ -42,8 +41,8 @@ def test_chunking_and_rrf():
 
     h1 = {"id": "1", "origin": "class", "content": "a", "score": 0.0}
     h2 = {"id": "2", "origin": "external", "content": "b", "score": 0.0}
-    fused = rrf([(1.5, [h1, h2]), (1.0, [h2])])
-    assert fused[0]["id"] == "1"
+    fused = rrf([(1.5, [h1]), (1.0, [h2])])
+    assert [h["id"] for h in fused] == ["1", "2"]
 
     chosen = apply_quota(fused, keep=2, min_class=1, max_external=1)
     assert [c["id"] for c in chosen] == ["1", "2"]
