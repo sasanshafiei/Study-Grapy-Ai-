@@ -7,7 +7,8 @@ offline evaluation honest, the ASSISTments rows are reduced to exactly that:
 - difficulty = tercile of the problem's correct rate on TRAINING users only (easy / medium / hard);
                problems with fewer than MIN_PROBLEM_OBS training answers are "medium"
 - qtype      = "mcq" for answer_type choose_1, otherwise "other" (no chance-rate floor is applied
-               when fitting; the service applies its floors for mcq and true_false at serving time)
+               when fitting; the service floors mcq guess at 0.25, and run_baseline.py scores that
+               served configuration too)
 - hints and response times are dropped (untrusted telemetry in the protocol)
 
 Expected input: the 2009-2010 "skill builder" CSV (skill_builder_data*.csv) with columns
@@ -87,10 +88,13 @@ def to_arrays(df: pd.DataFrame) -> dict[str, np.ndarray]:
     correct = np.zeros((n, length), dtype=np.int8)
     difficulty = np.zeros((n, length), dtype=np.int8)
     mask = np.zeros((n, length), dtype=bool)
+    mcq = np.zeros((n, length), dtype=bool)
     correct[chain, pos] = df["correct"].to_numpy()
     difficulty[chain, pos] = df["difficulty"].map({d: i for i, d in enumerate(DIFFICULTIES)}).to_numpy()
     mask[chain, pos] = True
-    return {"correct": correct, "difficulty": difficulty, "mask": mask, "chain": chain, "pos": pos}
+    if "qtype" in df.columns:
+        mcq[chain, pos] = (df["qtype"] == "mcq").to_numpy()
+    return {"correct": correct, "difficulty": difficulty, "mask": mask, "mcq": mcq, "chain": chain, "pos": pos}
 
 
 def synthetic(n_users: int = 400, n_topics: int = 12, seed: int = 3, truth: dict | None = None) -> pd.DataFrame:

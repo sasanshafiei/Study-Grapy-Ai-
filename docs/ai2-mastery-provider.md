@@ -29,24 +29,99 @@ parameter sets.
 
 Next-answer prediction on held-out students: 3,331 training and 832 test users, 206,531 / 52,778
 answers, 145 skills; difficulty = tercile of the problem's correct rate on training users only.
-Full output: `eval/mastery/results/assist09.json`.
+Full output: `eval/mastery/results/assist09.json`. These numbers are from AI-2's run, recorded
+in that file. The CE-1 review on 2026-12-04 checked the code, the tests and the synthetic run, but
+did not re-run the real dataset, which is not in the repository.
 
-| Model | AUC | F1 | Accuracy | RMSE | Log loss |
-| --- | --- | --- | --- | --- | --- |
-| Majority (constant) | 0.500 | 0.785 | 0.646 | 0.479 | 0.651 |
-| Logistic regression, topic-agnostic (week-1 baseline) | 0.718 | 0.780 | 0.694 | 0.446 | 0.584 |
-| Logistic regression + skill intercepts (not deployable, reference) | 0.722 | 0.782 | 0.696 | 0.445 | 0.580 |
-| BKT, unbounded (reference) | 0.713 | 0.790 | 0.698 | 0.447 | 0.587 |
-| **BKT, guess/slip ≤ 0.3 (served)** | **0.713** | **0.790** | 0.691 | 0.448 | 0.588 |
+**Dataset.** Download the "corrected, collapsed" skill builder CSV from
+<https://sites.google.com/site/assistmentsdata/home/2009-2010-assistment-data/skill-builder-data-2009-2010>
+and keep it outside the repository (for example `D:/data/assistments/`). The results above are
+for `skill_builder_data_corrected_collapsed.csv`, 64,412,812 bytes, SHA-256
+`162ef8d2d28bcbfea6591a282994062bd8d5eaa00636544292a0d268dca6e5da`.
+Check it with `sha256sum` or `Get-FileHash -Algorithm SHA256`.
+`run_baseline.py` records the hash in the results and warns when it differs.
 
-BKT rows are for `1.0.1-assist09`, fitted with P(learned) bounded as served (1.0.0 scored AUC
-0.710 / log loss 0.589: its fit could not recover from saturated chains).
-The unbounded fit is degenerate (easy-item guess at its 0.45 ceiling, hard-item slip 0.44);
-bounding costs under 0.001 AUC. Served parameters: P(init) 0.75, P(transit) 0.10, guess/slip easy
-0.30/0.05, medium 0.25/0.19, hard 0.08/0.30. P(init) is ASSISTments' population prior and is
-a transfer assumption for chemistry; revisit it once StudyGraph has its own attempts. BKT is
-served instead of the slightly stronger logistic model because it yields an interpretable
-P(learned) per topic, which the dashboard and recommendations need; the gap (0.005 AUC) is small.
+| Model | AUC | Macro-F1 | Balanced acc. | Brier | Log loss | ECE |
+| --- | --- | --- | --- | --- | --- | --- |
+| Majority (constant) | 0.500 | 0.392 | 0.500 | 0.229 | 0.651 | 0.015 |
+| Logistic regression, topic-agnostic (week-1 baseline) | 0.718 | 0.638 | 0.633 | 0.199 | 0.584 | 0.035 |
+| Logistic regression + skill intercepts (not deployable, reference) | 0.722 | 0.640 | 0.635 | 0.198 | 0.580 | 0.032 |
+| BKT, unbounded (reference) | 0.713 | 0.625 | 0.623 | 0.200 | 0.587 | 0.035 |
+| BKT, guess/slip ≤ 0.3 (fitted) | 0.713 | 0.601 | 0.604 | 0.200 | 0.588 | 0.038 |
+| **BKT as served (MCQ guess floor 0.25)** | **0.713** | **0.602** | **0.604** | **0.200** | **0.587** | **0.037** |
+
+- **Choice of metrics.** F1 and accuracy on the "correct" class are left out of the table but kept in
+  the JSON. 65 % of answers are correct, so the constant predictor scores F1 0.785 on that class:
+  above both logistic models (0.780 and 0.782) and just below BKT (0.790), although its accuracy is
+  the lowest (0.646). Macro-F1 and balanced accuracy weight both classes equally. ECE is the expected
+  calibration error over 10 equal-width bins.
+- **The served configuration is now evaluated (audit B4).** The last row applies the MCQ guess
+  floor exactly as `BktParams.emission` does; a test checks that it matches the service.
+  The floor applies only to MCQ answers, which are 7.5 % of the test answers, so it changes the
+  scores by under 0.001. This shows that the floor rarely binds on ASSISTments, not what it does
+  in a course whose quizzes are mostly MCQ.
+- **Calibration** (`reliability_bkt_served` in the JSON). The served model overestimates the
+  chance of a correct answer at the top of the scale:
+  - predicted 0.68 vs observed 0.62 in the 0.6–0.7 bin;
+  - predicted 0.94 vs observed 0.89 in the 0.9–1.0 bin.
+  It underestimates it in the 0.2–0.5 range (for example 0.44 vs 0.49).
+- **Versions.** The BKT rows are for `1.0.1-assist09`, fitted with P(learned) bounded as served.
+  The earlier 1.0.0 scored AUC 0.710 and log loss 0.589, because its fit could not recover from
+  saturated chains.
+- **Bounds.** The unbounded fit is degenerate: easy-item guess sits at its 0.45 ceiling and
+  hard-item slip is 0.44. Bounding guess and slip at 0.3 costs under 0.001 AUC.
+- **Served parameters.** P(init) 0.75, P(transit) 0.10. Guess/slip: easy 0.30/0.05, medium
+  0.25/0.19, hard 0.08/0.30.
+- **Why BKT over the logistic model.** The logistic model is slightly stronger (0.005 AUC), but
+  BKT gives an interpretable P(learned) per topic, which the dashboard and recommendations need.
+
+### Limitations and sensitivity checks
+
+**B2: the prior.** P(init) = 0.75 is ASSISTments' population prior and only an assumption for a
+new chemistry course. The table compares it with the literature prior P(init) = 0.3
+(`params/bkt_prior.json`), keeping every other served parameter
+(`p_init_sensitivity` in the JSON).
+
+| P(init) | AUC (all) | Log loss (all) | ECE (all) | ECE (first 3 answers) | Mastery after 1 correct | After correct, wrong, correct | After 5 correct |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 0.75 (served) | 0.713 | 0.587 | 0.037 | 0.039 | 0.92 | 0.92 | 0.999 |
+| 0.3 | 0.697 | 0.614 | 0.080 | 0.174 | 0.62 | 0.68 | 0.996 |
+
+(The mastery columns are for MCQ items of medium difficulty.)
+
+- On ASSISTments the fitted prior is better on every probability metric.
+- The prior matters mainly for the first few answers on a topic (38 % of test answers are among a
+  topic's first 3). After about 5 answers both priors give the same mastery.
+- **What to do:** we keep 0.75 because it is fitted, while 0.3 would be a guess. The dashboard
+  labels the value as an estimate. Once StudyGraph has attempts, refit P(init) alone on the
+  topics' first answers. With 0.75, the predicted first-answer correct rate on a medium MCQ is
+  0.67; an observed rate well below that means the prior is too high.
+
+**B3: difficulty labels.** In training, difficulty is the empirical tercile of each problem's
+correct rate. In serving, it is AI-1's generator label. The `difficulty_check` in the JSON shows
+what poorly calibrated labels would cost:
+
+| Difficulty labels at test time | AUC | Log loss | ECE |
+| --- | --- | --- | --- |
+| Empirical terciles (as fitted) | 0.713 | 0.587 | 0.037 |
+| All "medium" (no label information) | 0.674 | 0.605 | 0.035 |
+| Shuffled (labels uncorrelated with difficulty) | 0.653 | 0.636 | 0.058 |
+
+- Random labels are worse than no labels.
+- **What to do:** once StudyGraph attempts exist, check that the correct rate per generator label
+  is ordered easy > medium > hard. If it is not, serve "medium" for every event.
+- Serving "medium" for every event is a change of input, not of parameters. It still needs a new
+  model version, because the outputs change.
+
+**True/false items are not evaluated.** ASSISTments has no true/false items, so the served
+`true_false` guess floor (0.5, with slip capped at 0.49) has no offline evidence. With that floor a
+true/false answer, right or wrong, moves mastery less than an MCQ answer of the same difficulty.
+- **What to do:** once StudyGraph attempts exist, compare predicted and observed correct rates on
+  true/false items separately from MCQ.
+
+**B5: no forgetting.** As in standard BKT, mastery drops only after wrong answers and never with
+time; a topic not practised for months keeps its last value. The review schedule partly
+compensates, because it asks for spaced repetitions of a topic even when its mastery is high.
 
 ## Review scheduling
 
@@ -171,7 +246,7 @@ from an empty volume, plus one deliberate misconfiguration that CE's CLI clears.
 ```sh
 cd services/ai-service && python -m pytest -q tests      # drives CE's own build_request / validate_update
 cd eval/mastery && python -m pytest -q test_bkt_fit.py    # parameter recovery; fitter == served model
-python run_baseline.py --csv <skill_builder CSV> --out results/assist09.json
+python run_baseline.py --csv <skill_builder CSV> --out results/assist09.json --version 1.0.1-assist09
 ```
 
 ## Sign-off needed

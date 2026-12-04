@@ -28,18 +28,27 @@ def unpack(theta: np.ndarray) -> tuple[float, float, np.ndarray, np.ndarray]:
     return theta[0], theta[1], np.asarray(theta[2:5]), np.asarray(theta[5:8])
 
 
-def forward(theta: np.ndarray, arrays: dict) -> np.ndarray:
-    """P(correct) for every observed step, predicted before that step is seen (online)."""
-    p_init, transit, guess, slip = unpack(theta)
+def forward(theta: np.ndarray, arrays: dict, mcq_floor: float | None = None,
+            p_init: float | None = None) -> np.ndarray:
+    """P(correct) for every observed step, predicted before that step is seen (online).
+
+    Without `mcq_floor` this is the fitted model. With it, it is the served model: MCQ steps get
+    guess = max(guess, mcq_floor) and slip = min(slip, 0.99 - guess), as in
+    `BktParams.emission`. `p_init` replaces the fitted prior (sensitivity check).
+    """
+    fitted_init, transit, guess, slip = unpack(theta)
     correct, diff, mask = arrays["correct"], arrays["difficulty"], arrays["mask"]
     n, length = correct.shape
-    learned = np.full(n, np.clip(p_init, P_MIN, P_MAX))
+    learned = np.full(n, np.clip(fitted_init if p_init is None else p_init, P_MIN, P_MAX))
     out = np.zeros((n, length))
     for t in range(length):
         live = mask[:, t]
         if not live.any():
             break
         g, s = guess[diff[:, t]], slip[diff[:, t]]
+        if mcq_floor is not None:
+            g = np.where(arrays["mcq"][:, t], np.maximum(g, mcq_floor), g)
+            s = np.minimum(s, 0.99 - g)
         p_correct = learned * (1 - s) + (1 - learned) * g
         out[:, t] = p_correct
         c = correct[:, t] == 1
@@ -78,6 +87,26 @@ def to_service_params(theta: np.ndarray, name: str, version: str, source: str) -
     }
 
 
-def observed_predictions(theta: np.ndarray, arrays: dict) -> np.ndarray:
-    """Predictions aligned with the row order used to build `arrays` (chain, pos)."""
-    return forward(theta, arrays)[arrays["chain"], arrays["pos"]]
+def observed_predictions(theta: np.ndarray, arrays: dict, **served) -> np.ndarray:
+    """Predictions aligned with the row order used to build `arrays` (chain, pos).
+
+    `served` is passed to `forward` (mcq_floor, p_init).
+    """
+    return forward(theta, arrays, **served)[arrays["chain"], arrays["pos"]]
+
+
+def mastery_after(theta: np.ndarray, answers: list[int], difficulty: str = "medium", mcq: bool = True,
+                  mcq_floor: float | None = None, p_init: float | None = None) -> float:
+    """P(L) after a run of answers on one topic (1 = correct), with the served update."""
+    fitted_init, transit, guess, slip = unpack(theta)
+    i = DIFFICULTIES.index(difficulty)
+    g, s = float(guess[i]), float(slip[i])
+    if mcq and mcq_floor is not None:
+        g = max(g, mcq_floor)
+        s = min(s, 0.99 - g)
+    learned = float(np.clip(fitted_init if p_init is None else p_init, P_MIN, P_MAX))
+    for c in answers:
+        hit, miss = (learned * (1 - s), (1 - learned) * g) if c else (learned * s, (1 - learned) * (1 - g))
+        posterior = hit / (hit + miss)
+        learned = float(np.clip(posterior + (1 - posterior) * transit, P_MIN, P_MAX))
+    return learned
