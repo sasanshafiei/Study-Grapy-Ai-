@@ -6,9 +6,72 @@ The mastery profile of the shared release candidate is approved by CE-1 and AI-2
 [Provider handoff](ai-provider-handoff.md)
 
 Ownership: core-api owns the attempts (immutable events), the delivery state and the stored
-predictions. The AI service computes predictions; it **never connects to Postgres**: it reads
-and writes no core table, `mastery_scores` included (agreed in decision 0002; `CONTRIBUTING.md`
-updated, the capstone plan's direct AI reads and writes no longer apply).
+predictions. The AI service computes predictions; for mastery it **has no PostgreSQL access**: it
+reads and writes no core table, `mastery_scores` included (decision 0002, D2). The capstone plan's
+direct AI-2 reads and writes no longer apply. AI-1's restricted index and retrieval routines are a
+separate boundary ([ai-indexing-integration.md §8](ai-indexing-integration.md)).
+
+## Ownership and development permissions
+
+Two different things: what may run in a deployment (runtime privileges) and what AI-2 may change
+in the repository (development permissions). A development permission is never permission to
+access an existing database, its volumes or its backups.
+
+### 1. Schema that AI-2 may study (code and migrations only)
+
+Columns as defined by revisions 0001, 0006 and 0007 (`services/core-api/migrations/versions/`).
+The event mapping is in `services/core-api/app/mastery/delivery.py` and `protocol.py`.
+
+| Table | Columns that matter to the model |
+| --- | --- |
+| `attempts` | `id` (the `event_id`), `topic_id`, `question_id`, `is_correct`, `hint_count`, `response_ms`, `submitted_at`, `stats_attempts` (the `topic_seq`) |
+| `questions` | `qtype`, `difficulty` (joined through `attempts.question_id`) |
+| `topic_practice_stats` | `attempts`, `correct` per learner and topic |
+| `mastery_outbox` | `event_id`, `topic_id`, `topic_seq`, `status`, `batch_id`, `outcome` |
+| `mastery_streams` | `state`, `batch_id`, `batch_epoch`, `batch_size`, `failure_count`, `last_error_code` |
+| `mastery_model_state` | `status`, `reason`, `protocol`, `model_name`, `model_version`, `state_epoch`, `pseudonym_key_id` |
+| `mastery_scores` | `mastery`, `attempts`, `next_review_at`, and the provenance columns `protocol`, `model_name`, `model_version`, `model_epoch`, `pseudonym_key_id`, `through_seq`, `attempts_seen`, `batch_id`, `received_at` |
+
+### 2. Data AI-2 receives (the wire request, nothing else)
+
+Per batch: `protocol`, `request_id` (the batch id), `state_epoch`, `pseudonym_namespace`,
+`course_ref` and `learner_ref` (keyed pseudonyms). Per event: `event_id`, `topic_id`, `topic_seq`,
+`qtype`, `difficulty`, `correct`, `hint_used` (0 or 1), `response_ms`, `telemetry_trusted` (always
+false) and `submitted_at`. Never sent: user or course ids, names, e-mail addresses, answers, answer
+keys, question ids or text, and passages.
+
+### 3. Predictions AI-2 returns
+
+`protocol`, `request_id`, `state_epoch`, `course_ref`, `learner_ref`, `mock` (must be false),
+`model` (`name`, `version`), `applied_event_ids`, `duplicate_event_ids`, and one score per batch
+topic: `topic_id`, `mastery`, `attempts_seen`, `through_seq`, `next_review_at`. Core-api validates
+the whole response and only then writes `mastery_scores`.
+
+### 4. Code AI-2 may change
+
+- **AI-2 owns** (review by any one teammate): `services/ai-service/app/mastery/**`,
+  `services/ai-service/app/recommendations/**`, their tests, `eval/mastery/**`,
+  `eval/recommendations/**` and `docs/ai2-mastery-provider.md`.
+- **AI-2 may propose, CE-1 reviews:** CE-side integration adapters and their tests
+  (`services/core-api/app/mastery/**`, `services/core-api/app/dashboard/recommendations.py`),
+  this document and `contracts/fixtures/mastery.json`.
+- **Contract changes** (`contracts/ai-service.openapi.yaml`): one CE and one AI member, plus a
+  heads-up in the team channel (`CONTRIBUTING.md`).
+- **CE-1 only, approved separately:** Alembic migrations, `services/core-api/app/schema_checks.py`,
+  CHECK constraints and triggers, `services/core-api/scripts/db_privileges.sql` and `db_roles.sql`,
+  `infra/postgres/**`, database credentials, Compose secret wiring, the model pins and the default
+  of `MASTERY_DELIVERY_ENABLED`.
+
+### 5. Runtime database privileges (unchanged)
+
+| Component | PostgreSQL access |
+| --- | --- |
+| core-api and its workers (CE-1) | the `studygraph_app` login, a member of `studygraph_ce_runtime` ([database-security.md](database-security.md)) |
+| ai-service mastery and recommendations (AI-2) | **none**: no credential, no driver, no connection; its state is SQLite on `ai_mastery_state` |
+| AI-1 indexer and retriever (proposed) | `EXECUTE` on one routine each, no table privileges ([ai-indexing-integration.md §8](ai-indexing-integration.md)) |
+
+No scoped PR gives ai-service a database credential, role, routine or grant. If a model needs a
+new stored field, CE-1 adds it in a migration.
 
 ## Events: the transactional outbox
 
@@ -289,8 +352,8 @@ python -m app.mastery.admin retry-stream --database studygraph --actor-email ADM
 
 1. AI-2 implements this protocol (non-mock, deduplication by epoch/learner/event, duplicates
    answered with current scores, per-topic ordering) and CE + AI approve it for the shared OpenAPI.
-2. Team agreement that the AI service has no Postgres access (decision 0002); model identity, version
-   and epoch agreed and pinned.
+2. Team agreement that the AI service has no PostgreSQL access for mastery (decision 0002, D2); model
+   identity, version and epoch agreed and pinned.
 3. Pseudonym namespace and key provisioned per deployment (secret store), `AI_SERVICE_TOKEN` provisioned.
 4. Revision 0007 applied; worker-mastery deployed; `MASTERY_DELIVERY_ENABLED=true` on
    worker-maintenance and worker-mastery.

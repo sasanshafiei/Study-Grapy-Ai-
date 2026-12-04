@@ -176,10 +176,13 @@ python run_baseline.py --csv <skill_builder CSV> --out results/assist09.json
 
 ## Agreed (decision 0002)
 
-1. The AI service has no Postgres access (no reads, no writes); for mastery the provider keeps its
-   own SQLite state and CE-1 writes `mastery_scores` (D2, `CONTRIBUTING.md` updated).
+1. For mastery the AI service has no PostgreSQL access (no reads, no writes); the provider keeps
+   its own SQLite state and CE-1 writes `mastery_scores` (D2, `CONTRIBUTING.md` updated). AI-1's
+   restricted index routines are a separate, unchanged boundary.
 2. On lost state the non-duplicate ids are listed under `applied_event_ids` although nothing was
    applied, because the protocol has no third bucket. CE discards the response on StateMismatch (D3).
 3. Model identity `studygraph-bkt` / `1.0.1-assist09` from the parameter file, owned by AI-2; the
    epoch is generated and stored per deployment by CE-1 (D4).
-4. Recovery after state loss stays CE's M10 procedure (new epoch, replay from `topic_seq = 1`).
+4. After real state loss, a development or demo stack is discarded and rebuilt with a new epoch; a
+   persistent environment stays blocked until CE's M10 reconciliation exists, which is not
+   implemented (D10).
