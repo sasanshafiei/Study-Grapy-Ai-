@@ -1,7 +1,7 @@
 # AI-2 mastery provider: studygraph.mastery/1 (real implementation)
 
-**Status: implemented behind `MASTERY_PROVIDER=real` (default `fixture`).** Needs CE-1 + AI-2
-sign-off of the items at the end before CE turns on `MASTERY_DELIVERY_ENABLED`.
+**Status: implemented behind `MASTERY_PROVIDER=real` (default `fixture`).** The open points are
+agreed in [decision 0002](decisions/0002-mastery-signoff.md); activation follows CE's order.
 Code: `services/ai-service/app/mastery/`. Offline fit and baseline: `eval/mastery/`.
 Wire contract: [ai-mastery-integration.md](ai-mastery-integration.md) (unchanged).
 
@@ -85,10 +85,11 @@ cd eval/mastery && python -m pytest -q test_bkt_fit.py    # parameter recovery; 
 python run_baseline.py --csv <skill_builder CSV> --out results/assist09.json
 ```
 
-## Sign-off needed
+## Agreed (decision 0002)
 
-1. AI never writes core tables; the provider keeps its own SQLite state (contradicts CONTRIBUTING).
+1. For mastery the AI writes no core table; the provider keeps its own SQLite state (D2, `CONTRIBUTING.md` updated).
 2. On lost state the non-duplicate ids are listed under `applied_event_ids` although nothing was
-   applied, because the protocol has no third bucket. CE discards the response on StateMismatch.
-3. Model identity `studygraph-bkt` / version from the parameter file; epoch value and its owner.
+   applied, because the protocol has no third bucket. CE discards the response on StateMismatch (D3).
+3. Model identity `studygraph-bkt` / `1.0.1-assist09` from the parameter file, owned by AI-2; the
+   epoch is generated and stored per deployment by CE-1 (D4).
 4. Recovery after state loss stays CE's M10 procedure (new epoch, replay from `topic_seq = 1`).

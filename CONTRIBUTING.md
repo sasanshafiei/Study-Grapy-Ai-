@@ -26,7 +26,10 @@ someone else's directory without their review.
 
 - All schema changes go through CE-1's migrations. Don't edit tables by hand.
 - The AI service may read `chunks/topics/questions/attempts` and write only
-  `chunks/chunk_topics/mastery_scores/recommendations/analytics_*`.
+  `chunks/chunk_topics/recommendations/analytics_*`; each of these is settled when its
+  profile is approved.
+- Mastery: the AI service writes no core table. It keeps its own learner state and CE-1 writes
+  `mastery_scores` from validated responses ([decision 0002](docs/decisions/0002-mastery-signoff.md)).
 
 ## Commits
 

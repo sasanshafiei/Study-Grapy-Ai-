@@ -1,14 +1,14 @@
 # AI-2 mastery integration: studygraph.mastery/1 (M8)
 
 **Status: core-api side implemented; delivery OFF by default (`MASTERY_DELIVERY_ENABLED=false`).**
-The shared release candidate describes the CE delivery protocol pending AI-2 and CE
-approval. The fixture provider reports `mock: true` on both operations, which CE refuses.
+The mastery profile of the shared release candidate is approved by CE-1 and AI-2
+([decision 0002](decisions/0002-mastery-signoff.md)). The fixture provider reports `mock: true` on both operations, which CE refuses.
 [Provider handoff](ai-provider-handoff.md)
 
 Ownership: core-api owns the attempts (immutable events), the delivery state and the stored
 predictions. The AI service computes predictions; it **never writes** `mastery_scores`,
-analytics or any other core table (team agreement needed: the capstone plan and CONTRIBUTING
-describe AI writing those tables directly; M8 rejects that).
+analytics or any other core table (agreed in decision 0002; `CONTRIBUTING.md` updated, the
+capstone plan's direct AI writes no longer apply to mastery).
 
 ## Events: the transactional outbox
 

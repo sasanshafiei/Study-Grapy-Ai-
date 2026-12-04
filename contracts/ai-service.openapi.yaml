@@ -2,7 +2,7 @@ openapi: 3.1.0
 info:
   title: StudyGraph internal AI provider API
   version: 1.0.0-rc.1
-  description: PROPOSED CE-1 first release, pending CE and AI sign-off. Four CE adapter profiles. Fixtures are for development;
+  description: CE-1 first release. The mastery profile is approved (docs/decisions/0002-mastery-signoff.md); index, chat and quiz remain PROPOSED, pending CE and AI sign-off. Four CE adapter profiles. Fixtures are for development;
     mock:true never satisfies production readiness. Index activation additionally requires F03 database proof. See docs/ai-provider-handoff.md
     for transaction, scope and verification rules. Send UTF-8 JSON with unique member names and finite numbers. Encode integer
     fields as JSON integer tokens. Replies require application/json, identity encoding and exactly one Content-Length equal
