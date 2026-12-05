@@ -336,7 +336,7 @@ def test_document_routes_and_openapi_contract(api):
     assert multipart["properties"]["file"] == {
         "type": "string",
         "format": "binary",
-        "description": "One PDF file (25 MiB by default, see MAX_UPLOAD_BYTES).",
+        "description": "One PDF or PowerPoint (.pptx) file (25 MiB by default, see MAX_UPLOAD_BYTES).",
     }
     assert "202" in path["post"]["responses"]
     assert path["get"]["responses"]["200"]["content"]["application/json"]["schema"]["type"] == "array"

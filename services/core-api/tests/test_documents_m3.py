@@ -203,8 +203,11 @@ def test_no_endpoint_exposes_parsed_content():
         # WP-4: read-only admin observability (active admins only). Ids, statuses, counts, timestamps and
         # error codes; no endpoint reads document_sections or chunks.
         "/api/v1/admin/overview": ["get"],
-        "/api/v1/admin/sources": ["get"],
+        "/api/v1/admin/sources": ["get", "post"],
         "/api/v1/admin/jobs": ["get"],
+        # Revision 0015: allowed sites (POST /admin/sources answers with the source row) and LLM usage
+        # (counts, latencies, token sums and model labels); neither reads document_sections or chunks.
+        "/api/v1/admin/usage": ["get"],
         # WP-9: audited admin mutations; responses carry ids, statuses and counts only.
         "/api/v1/admin/sources/{source_id}/enabled": ["put"],
         "/api/v1/admin/harvest-runs": ["post"],
