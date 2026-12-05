@@ -161,6 +161,9 @@ services:
     build:
       context: .
       dockerfile: services/ai-service/Dockerfile
+      # AI1_REAL=1 (from the untracked .env) adds the AI-1 model libraries; the default is the fixture image.
+      args:
+        AI1_REAL: ${AI1_REAL:-0}
     environment:
       AI_SERVICE_TOKEN: ${AI_SERVICE_TOKEN:-}
       # AI-2 mastery provider (services/ai-service/app/mastery). "fixture" keeps the mock;
@@ -173,6 +176,25 @@ services:
       # "real" serves studygraph-rank 0.1.0. Stateless, no volume. Core-api does not call it yet:
       # AI_RECOMMENDATIONS_ENABLED stays false until CE builds the adapter.
       RECOMMENDATIONS_PROVIDER: ${RECOMMENDATIONS_PROVIDER:-fixture}
+      # AI-1 real provider (services/ai-service/app/ai1, docs/ai1-provider.md): index, chat, quiz and the
+      # proposed exam profile. "fixture" keeps the mock. "real" needs an AI1_REAL=1 image, the two restricted
+      # AI database logins (studygraph_ai_indexer / studygraph_ai_retriever, provisioned by CE-3, never the
+      # app or owner login) and an LLM credential, all from the untracked .env. A profile whose configuration
+      # is incomplete answers 503 and never falls back to fixture output. Independent of MASTERY_PROVIDER and
+      # RECOMMENDATIONS_PROVIDER.
+      AI1_PROVIDER: ${AI1_PROVIDER:-fixture}
+      AI1_INDEXER_DATABASE_URL: ${AI1_INDEXER_DATABASE_URL:-}
+      AI1_RETRIEVER_DATABASE_URL: ${AI1_RETRIEVER_DATABASE_URL:-}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      AI1_LLM_MODEL: ${AI1_LLM_MODEL:-}
+      AI1_LLM_PROVIDER: ${AI1_LLM_PROVIDER:-}
+      AI1_OLLAMA_BASE_URL: ${AI1_OLLAMA_BASE_URL:-}
+      AI1_LLM_TIMEOUT_SECONDS: ${AI1_LLM_TIMEOUT_SECONDS:-}
+      AI1_QUIZ_REGENERATE_WITHIN_SECONDS: ${AI1_QUIZ_REGENERATE_WITHIN_SECONDS:-}
+      AI1_CHAT_SCOPES: ${AI1_CHAT_SCOPES:-class_only}
+      # Downloaded embedding/reranker weights persist here (HF_HUB_OFFLINE=1 once they are present).
+      HF_HOME: /data/models
+      HF_HUB_OFFLINE: ${HF_HUB_OFFLINE:-0}
     # Loopback only, like core-api. core-api and the workers reach it as ai-service:8000.
     ports:
       - "127.0.0.1:8001:8000"
@@ -182,6 +204,7 @@ services:
       - ./contracts/fixtures:/contracts/fixtures:ro
       # Learner model state: must persist, or CE detects lost state and blocks delivery.
       - ai_mastery_state:/data/mastery
+      - ai1_models:/data/models
 
   # --- Asynchronous document processing (M3, docs/document-processing.md) --------------
   # Same image and code as core-api. They never run migrations: each worker
@@ -328,3 +351,4 @@ volumes:
   pgdata:
   uploads:
   ai_mastery_state:
+  ai1_models:

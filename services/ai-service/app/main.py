@@ -201,6 +201,14 @@ if os.environ.get("RECOMMENDATIONS_PROVIDER", "fixture").strip().lower() == "rea
     recommendation_routes.register(app, SPEC, validator, authorize, read_payload, WireError)
     REAL_PROFILES.append("recommendations")
 
+if os.environ.get("AI1_PROVIDER", "fixture").strip().lower() == "real":
+    # AI-1's real provider replaces the index, chat and quiz fixtures and adds the proposed exam profile.
+    # Imported lazily so fixture mode needs none of its dependencies; AI-2's switch is independent.
+    from .ai1 import routes as ai1_routes
+
+    REAL_PROFILES.extend(ai1_routes.register(app, SPEC, validator, authorize, read_payload, WireError,
+                                             byte_limit=BYTE_LIMIT))
+
 for name, action in ACTIONS.items():
     if name in REAL_PROFILES:
         continue

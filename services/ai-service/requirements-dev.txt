@@ -1,3 +1,7 @@
 -r requirements.txt
 pytest==9.2.0
 httpx==0.28.1
+# AI-1 tests (light: no torch, no model weights, no Anthropic SDK; those load lazily in real mode only)
+numpy==2.4.6
+psycopg[binary]==3.2.3
+snowballstemmer==3.2.1
