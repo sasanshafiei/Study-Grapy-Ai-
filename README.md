@@ -136,6 +136,9 @@ docs/decisions/   one short file per locked decision
 
 ## Next steps for the backend (CE-1)
 
+**Final CE-1 handoff:** [docs/backend-handoff.md](docs/backend-handoff.md) (fresh-clone setup, activation order,
+endpoint reference, client fixes, open decisions and what each team still has to do).
+
 1. ~~Swap `init_db.py` for **Alembic** migrations~~ Done: see [docs/database-migrations.md](docs/database-migrations.md).
 2. Add routers under `app/routers/`: ~~`documents` (upload, list)~~ done, see
    [docs/document-ingestion.md](docs/document-ingestion.md); ~~`courses`, `chat`~~ done (M5), see

@@ -1,0 +1,69 @@
+# Example demo overlay for a LOCAL, DISPOSABLE stack (docs/backend-handoff.md, "Demo stack from a fresh clone").
+#
+#   docker compose -f docker-compose.yml -f infra/demo/compose.demo.example.yml up -d
+#
+# Contains no secret: every credential comes from the untracked .env (AI_SERVICE_TOKEN, JWT_SECRET, the AI database
+# logins, the mastery pins). It switches on what the capstone demo needs, using the settings the full-system
+# rehearsal ran with (local Ollama, real AI-1/AI-2 providers). It turns on PROPOSED protocols (exam/1, chat/1
+# history, index topic tags) that are NOT approved for a shared deployment: keep this overlay to a laptop or a
+# disposable staging stack until CE + AI sign-off. The tracked docker-compose.yml defaults stay off.
+#
+# Four switches stay off until their activation step is done, and are set in .env, not here:
+#   DEMO_MASTERY_DELIVERY=true    only after `python -m app.mastery.admin probe` reports `compatible`
+#   DEMO_AI_RECOMMENDATIONS=true  only with RECOMMENDATIONS_PROVIDER=real on ai-service
+#   DEMO_HARVEST=true             only with a real HARVEST_USER_AGENT contact and an opted-in course
+#   DEMO_ANALYTICS=true           class analytics; pending the privacy review (docs/analytics-privacy.md)
+x-harvest: &harvest
+  HARVEST_ENABLED: ${DEMO_HARVEST:-false}
+  HARVEST_USER_AGENT: ${HARVEST_USER_AGENT:-}
+  HARVEST_CANDIDATES_PER_QUERY: "2"
+  HARVEST_MAX_CANDIDATES_PER_RUN: "6"
+  HARVEST_MAX_ACCEPTED_PER_RUN: "4"
+  HARVEST_RUN_MAX_REQUESTS: "40"
+  HARVEST_MAX_QUERIES_PER_COURSE: "4"
+  HARVEST_DEFAULT_MAX_ACTIVE_DOCUMENTS: "4"
+
+services:
+  core-api:
+    environment:
+      INDEXING_ENABLED: "true"
+      CHAT_ENABLED: "true"
+      CHAT_ENABLED_SCOPES: "class_only,class_plus_external"
+      CHAT_HISTORY_EXCHANGES: "2"            # PROPOSED chat/1 history
+      QUIZ_ENABLED: "true"
+      QUIZ_GENERATION_ENABLED: "true"
+      QUIZ_ATTEMPTS_ENABLED: "true"
+      QUIZ_READ_TIMEOUT_SECONDS: "150"       # local models are slow
+      QUIZ_GENERATE_DEADLINE_SECONDS: "170"
+      QUIZ_PIPELINE_DEADLINE_SECONDS: "180"
+      EXAMS_ENABLED: "true"
+      EXAM_EXPORT_ENABLED: "true"
+      EXAM_GENERATION_ENABLED: "true"
+      EXAM_GENERATION_ACCEPT_PROPOSED_PROTOCOL: "true"   # PROPOSED exam/1, disposable stacks only
+      EXAM_GENERATE_DEADLINE_SECONDS: "300"
+      STUDY_EVENTS_ENABLED: "true"           # recommendation shown/opened/dismissed status
+      AI_RECOMMENDATIONS_ENABLED: ${DEMO_AI_RECOMMENDATIONS:-false}   # true once RECOMMENDATIONS_PROVIDER=real
+      LLM_USAGE_ENABLED: "true"
+      ANALYTICS_ENABLED: ${DEMO_ANALYTICS:-false}
+  worker:
+    environment:
+      INDEXING_ENABLED: "true"
+  worker-index:
+    environment:
+      INDEXING_ENABLED: "true"
+      INDEX_SEND_TOPICS: "true"              # PROPOSED index topic tags
+  worker-maintenance:
+    environment:
+      INDEXING_ENABLED: "true"
+      MASTERY_DELIVERY_ENABLED: ${DEMO_MASTERY_DELIVERY:-false}
+      ANALYTICS_ENABLED: ${DEMO_ANALYTICS:-false}   # generates the analytics releases
+      <<: *harvest
+  worker-mastery:
+    environment:
+      MASTERY_DELIVERY_ENABLED: ${DEMO_MASTERY_DELIVERY:-false}
+  worker-harvest:
+    environment: *harvest
+  ai-service:
+    environment:
+      AI1_LLM_TIMEOUT_SECONDS: "90"
+      AI1_QUIZ_REGENERATE_WITHIN_SECONDS: "60"
