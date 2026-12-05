@@ -11,7 +11,8 @@ query string / body, then the work. The data is read in one snapshot; the caller
 authorized again in a fresh transaction right before the body is sent. With
 AI_RECOMMENDATIONS_ENABLED the AI ranking runs between the two, outside any transaction
 (app/recommendations/adapter.py); it re-checks access and visibility itself and falls back to
-the snapshot's rule_based/1 on any failure. Every response,
+the snapshot's rule_based/1 on any failure. The served recommendations are then stored once per id
+(revision 0014, app/recommendations/store.py; a storage failure is logged, never fatal). Every response,
 errors included, carries Cache-Control: no-store; bodies pass explicit schemas
 (app/schemas/dashboard.py). An unexpected exception is logged as class + SQLSTATE only and
 answered with the generic 500 (the M7 diagnostics), never with its message.
@@ -35,6 +36,7 @@ from ..errors import ApiError
 from ..json_body import read_json_object
 from ..quiz.diagnostics import describe, internal_error
 from ..recommendations import adapter as recommendation_adapter
+from ..recommendations import store as recommendation_store
 from ..schemas.dashboard import AnalyticsResponse, DashboardResponse, StudyEventsResponse
 from ..schemas.documents import ErrorBody
 from ..schemas.openapi import BEARER, INTEGER, STRING, UUID, array, enum, exact, json_body, nullable, query, validation_error
@@ -104,7 +106,10 @@ async def dashboard(course_id: uuid.UUID, request: Request, user: CurrentUser = 
             if ranked is not None:  # else rule_based/1 from the snapshot stays
                 view["recommendations"] = ranked
         await run_in_threadpool(student.authorize_dashboard, state.session_factory, user, course_id)
-        return _respond(200, view, DashboardResponse)
+        content = DashboardResponse.model_validate(view).model_dump(mode="json")  # validated before anything is stored
+        await run_in_threadpool(recommendation_store.store_served, state.session_factory, user, course_id,
+                                content["recommendations"])  # fmt: skip  # exactly what is delivered
+        return JSONResponse(status_code=200, content=content, headers=dict(NO_STORE))
 
     return await _guarded(run, "dashboard")
 

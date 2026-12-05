@@ -15,7 +15,6 @@ from .db import SessionLocal, create_engine_and_session_factory, get_db
 from .errors import ApiError, api_error_handler, unhandled_error_handler
 from .indexing.client import InvalidServiceUrl
 from .ingestion.dispatch import CeleryPublisher, Publisher
-from .chat.history import ConversationMemory
 from .exams.generation import AiExamClient
 from .limits import ConcurrencyLimiter, RateLimiter
 from .quiz.client import AiQuizClient
@@ -106,7 +105,6 @@ def create_app(
         app.state.recommendation_client = None
     app.state.quiz_limiter = ConcurrencyLimiter(settings.quiz_max_concurrent, 1)
     app.state.chat_limiter = ConcurrencyLimiter(settings.chat_max_concurrent, settings.chat_max_concurrent_per_user)
-    app.state.chat_memory = ConversationMemory(settings.chat_history_exchanges, settings.chat_history_ttl_seconds)
     # M9-A2 (PROPOSED exam/1): one generation per professor, two in this process; used only while
     # EXAM_GENERATION_ENABLED is on.
     try:

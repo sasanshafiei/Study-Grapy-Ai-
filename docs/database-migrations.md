@@ -130,6 +130,26 @@ Revision 0013 (WP-10, document withdrawal, [document-withdrawal.md](document-wit
 - Test 0013 only on disposable infrastructure; `tests/test_wp10_withdrawal.py` covers the refusal, the round
   trip and the trigger as the runtime role.
 
+## Revision 0014 rollout
+
+Revision 0014 (chat history and stored recommendations, [chat-history.md](chat-history.md),
+[dashboard-api.md](dashboard-api.md#stored-recommendations)) only adds three tables and rewrites no row:
+
+- `chat_sessions` (user, course, created/updated) and `chat_messages` (question or verified answer: text, scope,
+  citations, grounded, used_web, topic ids, feedback −1/1 with its time). Both cascade with their user or course.
+- `recommendations`: each served dashboard recommendation once per (student, course, public id), with basis, type,
+  topic, target, reason, position and a forward-only status (`issued`, `shown`, `clicked`, `dismissed`).
+
+- **Deploy order.** `alembic upgrade head` before the new core-api and workers; `REQUIRED_SCHEMA_REVISION` is
+  `0014`.
+- **Least-privilege runtime (WP-8).** Re-run `scripts/db_privileges.sql` after the upgrade, as after every
+  upgrade: the runtime group then gets row DML on the three tables; the AI groups get nothing. Until it is re-run
+  the runtime role cannot read or write them and every chat answer fails with `server_error`.
+- **Downgrade** to 0013 is refused while any of the three tables has a row (learner history is never dropped
+  silently). Remove them deliberately first, as the owner (`DELETE FROM chat_sessions; DELETE FROM recommendations;`).
+- Test 0014 only on disposable infrastructure; `tests/test_migration_0014.py`, `tests/test_chat_sessions.py` and
+  `tests/test_recommendations_store.py` cover the round trip, isolation and the checks.
+
 ## Everyday commands
 
 ```bash

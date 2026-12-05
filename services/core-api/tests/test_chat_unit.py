@@ -337,7 +337,9 @@ def test_frames_parse_with_ce2_parser_and_tokens_rebuild_the_text():
     tokens = [p["text"] for e, p in events if e == "token"]
     assert "".join(tokens) == text and len(tokens) > 1
     (kind, done), = [e for e in events if e[0] == "done"]
-    assert set(done) == {"id", "role", "text", "citations", "grounded", "used_web", "scope", "topic_ids", "created_at"}
+    assert set(done) == {"id", "role", "text", "citations", "grounded", "used_web", "scope", "topic_ids", "created_at",
+                         "session_id", "feedback"}  # the last two since revision 0014 (stored history)
+    assert done["session_id"] is None and done["feedback"] is None  # not stored: no StoredAnswer given
     assert done["text"] == text and done["role"] == "assistant" and done["used_web"] is False
     assert done["topic_ids"] == [str(uuid.UUID(int=5))] and done["created_at"].endswith("Z")
     assert events[-1][0] == "done"
