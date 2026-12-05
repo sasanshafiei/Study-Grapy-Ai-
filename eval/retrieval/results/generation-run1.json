@@ -1,0 +1,1004 @@
+{
+ "provider": "ollama",
+ "model": "qwen3:4b-instruct",
+ "chat": {
+  "summary": {
+   "ce_acceptance": 1.0,
+   "grounded_on_answerable": 0.8667,
+   "abstained_on_unanswerable": 1.0,
+   "latency_ms": {
+    "p50": 2461,
+    "p95": 3299
+   },
+   "tokens": {
+    "input": 62599,
+    "output": 3010
+   },
+   "citation_accuracy_class": {
+    "strict": 0.9706,
+    "document": 0.9706,
+    "n": 34
+   },
+   "citation_accuracy_external": {
+    "strict": 1.0,
+    "document": 1.0,
+    "n": 18
+   }
+  },
+  "rows": [
+   {
+    "id": "c01",
+    "origin": "class",
+    "latency_ms": 3298.601165995933,
+    "grounded": false,
+    "answer": "",
+    "citations": [],
+    "ce_accepted": true
+   },
+   {
+    "id": "c02",
+    "origin": "class",
+    "latency_ms": 2257.4857079889625,
+    "grounded": true,
+    "answer": "Robert Hooke first described cells while examining cork [1].",
+    "citations": [
+     {
+      "origin": "class",
+      "strict": true,
+      "document": true
+     }
+    ],
+    "ce_accepted": true
+   },
+   {
+    "id": "c03",
+    "origin": "class",
+    "latency_ms": 2681.0795409837738,
+    "grounded": true,
+    "answer": "The DNA of a prokaryotic cell is located in a region called the nucleoid [1].",
+    "citations": [
+     {
+      "origin": "class",
+      "strict": true,
+      "document": true
+     }
+    ],
+    "ce_accepted": true
+   },
+   {
+    "id": "c04",
+    "origin": "class",
+    "latency_ms": 2045.6896250834689,
+    "grounded": false,
+    "answer": "",
+    "citations": [],
+    "ce_accepted": true
+   },
+   {
+    "id": "c05",
+    "origin": "class",
+    "latency_ms": 2475.873125018552,
+    "grounded": true,
+    "answer": "The double membrane around the nucleus is called the nuclear envelope [1].",
+    "citations": [
+     {
+      "origin": "class",
+      "strict": true,
+      "document": true
+     }
+    ],
+    "ce_accepted": true
+   },
+   {
+    "id": "c06",
+    "origin": "class",
+    "latency_ms": 2357.4960000114515,
+    "grounded": true,
+    "answer": "RNA gets out of the nucleus through nuclear pores [1].",
+    "citations": [
+     {
+      "origin": "class",
+      "strict": true,
+      "document": true
+     }
+    ],
+    "ce_accepted": true
+   },
+   {
+    "id": "c07",
+    "origin": "class",
+    "latency_ms": 2680.336666991934,
+    "grounded": true,
+    "answer": "The plasma membrane is made of a phospholipid bilayer with embedded proteins [1].",
+    "citations": [
+     {
+      "origin": "class",
+      "strict": true,
+      "document": true
+     }
+    ],
+    "ce_accepted": true
+   },
+   {
+    "id": "c08",
+    "origin": "class",
+    "latency_ms": 3779.756125062704,
+    "grounded": true,
+    "answer": "Oxygen can cross the cell membrane easily because it is a small, nonpolar molecule, while ions are charged and require transport proteins to cross the membrane [1]. This is because the plasma membrane is selectively permeable, allowing small nonpolar molecules like oxygen to pass through easily, whereas ions need transport proteins to move across [1].",
+    "citations": [
+     {
+      "origin": "class",
+      "strict": true,
+      "document": true
+     }
+    ],
+    "ce_accepted": true
+   },
+   {
+    "id": "c09",
+    "origin": "class",
+    "latency_ms": 3623.7866659648716,
+    "grounded": true,
+    "answer": "The order in which ribosomes join amino acids is determined by the sequence of bases in messenger RNA, which is copied from DNA during transcription [1].",
+    "citations": [
+     {
+      "origin": "class",
+      "strict": false,
+      "document": false
+     }
+    ],
+    "ce_accepted": true
+   },
+   {
+    "id": "c10",
+    "origin": "class",
+    "latency_ms": 2750.5261660553515,
+    "grounded": true,
+    "answer": "The rough endoplasmic reticulum is studded with ribosomes and folds proteins destined for secretion [1].",
+    "citations": [
+     {
+      "origin": "class",
+      "strict": true,
+      "document": true
+     }
+    ],
+    "ce_accepted": true
+   },
+   {
+    "id": "c11",
+    "origin": "class",
+    "latency_ms": 2636.66399999056,
+    "grounded": false,
+    "answer": "",
+    "citations": [],
+    "ce_accepted": true
+   },
+   {
+    "id": "c12",
+    "origin": "class",
+    "latency_ms": 2720.922500011511,
+    "grounded": true,
+    "answer": "Lysosomal enzymes work best at an acidic pH of about 4.5 [1].",
+    "citations": [
+     {
+      "origin": "class",
+      "strict": true,
+      "document": true
+     }
+    ],
+    "ce_accepted": true
+   },
+   {
+    "id": "c13",
+    "origin": "class",
+    "latency_ms": 2221.194416983053,
+    "grounded": true,
+    "answer": "The plant cell wall is made of cellulose [1].",
+    "citations": [
+     {
+      "origin": "class",
+      "strict": true,
+      "document": true
+     }
+    ],
+    "ce_accepted": true
+   },
+   {
+    "id": "c14",
+    "origin": "class",
+    "latency_ms": 2663.9970000833273,
+    "grounded": true,
+    "answer": "The function of the central vacuole in plant cells is to store water and maintain turgor pressure [1].",
+    "citations": [
+     {
+      "origin": "class",
+      "strict": true,
+      "document": true
+     }
+    ],
+    "ce_accepted": true
+   },
+   {
+    "id": "c15",
+    "origin": "class",
+    "latency_ms": 3869.1289589041844,
+    "grounded": true,
+    "answer": "ATP is called the energy currency of the cell because it stores and transfers energy within cells [1]. Energy is released when the bond to the terminal phosphate group of ATP is hydrolyzed, producing ADP and inorganic phosphate [1]. This process releases energy that cells use for various functions [1].",
+    "citations": [
+     {
+      "origin": "class",
+      "strict": true,
+      "document": true
+     }
+    ],
+    "ce_accepted": true
+   },
+   {
+    "id": "c16",
+    "origin": "class",
+    "latency_ms": 2417.4584589200094,
+    "grounded": true,
+    "answer": "Photosynthesis converts light energy into chemical energy stored in glucose [1].",
+    "citations": [
+     {
+      "origin": "class",
+      "strict": true,
+      "document": true
+     }
+    ],
+    "ce_accepted": true
+   },
+   {
+    "id": "c17",
+    "origin": "class",
+    "latency_ms": 2275.4380829865113,
+    "grounded": true,
+    "answer": "Six molecules of carbon dioxide are needed to make one glucose molecule in photosynthesis [1].",
+    "citations": [
+     {
+      "origin": "class",
+      "strict": true,
+      "document": true
+     }
+    ],
+    "ce_accepted": true
+   },
+   {
+    "id": "c18",
+    "origin": "class",
+    "latency_ms": 2528.4014999633655,
+    "grounded": true,
+    "answer": "The light-dependent reactions take place in the thylakoid membranes [1].",
+    "citations": [
+     {
+      "origin": "class",
+      "strict": true,
+      "document": true
+     }
+    ],
+    "ce_accepted": true
+   },
+   {
+    "id": "c19",
+    "origin": "class",
+    "latency_ms": 1701.6552079003304,
+    "grounded": false,
+    "answer": "",
+    "citations": [],
+    "ce_accepted": true
+   },
+   {
+    "id": "c20",
+    "origin": "class",
+    "latency_ms": 1974.091915995814,
+    "grounded": true,
+    "answer": "ATP and NADPH carry energy from the light reactions to the Calvin cycle [1].",
+    "citations": [
+     {
+      "origin": "class",
+      "strict": true,
+      "document": true
+     }
+    ],
+    "ce_accepted": true
+   },
+   {
+    "id": "c21",
+    "origin": "class",
+    "latency_ms": 2575.556416064501,
+    "grounded": true,
+    "answer": "The Calvin cycle runs in the stroma of the chloroplast [1].",
+    "citations": [
+     {
+      "origin": "class",
+      "strict": true,
+      "document": true
+     }
+    ],
+    "ce_accepted": true
+   },
+   {
+    "id": "c22",
+    "origin": "class",
+    "latency_ms": 2278.5387500189245,
+    "grounded": true,
+    "answer": "The enzyme rubisco fixes carbon dioxide in the Calvin cycle [1].",
+    "citations": [
+     {
+      "origin": "class",
+      "strict": true,
+      "document": true
+     }
+    ],
+    "ce_accepted": true
+   },
+   {
+    "id": "c23",
+    "origin": "class",
+    "latency_ms": 2755.122125032358,
+    "grounded": true,
+    "answer": "Glycolysis occurs in the cytoplasm and yields a net gain of two ATP molecules per glucose [1].",
+    "citations": [
+     {
+      "origin": "class",
+      "strict": true,
+      "document": true
+     }
+    ],
+    "ce_accepted": true
+   },
+   {
+    "id": "c24",
+    "origin": "class",
+    "latency_ms": 2341.9222499942407,
+    "grounded": true,
+    "answer": "The Krebs cycle takes place in the mitochondrial matrix [1].",
+    "citations": [
+     {
+      "origin": "class",
+      "strict": true,
+      "document": true
+     }
+    ],
+    "ce_accepted": true
+   },
+   {
+    "id": "c25",
+    "origin": "class",
+    "latency_ms": 2485.3072500554845,
+    "grounded": true,
+    "answer": "The electron transport chain is located in the inner mitochondrial membrane [1].",
+    "citations": [
+     {
+      "origin": "class",
+      "strict": true,
+      "document": true
+     }
+    ],
+    "ce_accepted": true
+   },
+   {
+    "id": "c26",
+    "origin": "class",
+    "latency_ms": 2525.472707930021,
+    "grounded": true,
+    "answer": "Oxygen is the final electron acceptor in aerobic respiration [1].",
+    "citations": [
+     {
+      "origin": "class",
+      "strict": true,
+      "document": true
+     }
+    ],
+    "ce_accepted": true
+   },
+   {
+    "id": "c27",
+    "origin": "class",
+    "latency_ms": 2774.873167043552,
+    "grounded": true,
+    "answer": "Aerobic respiration yields roughly 30 to 32 ATP per glucose molecule [1].",
+    "citations": [
+     {
+      "origin": "class",
+      "strict": true,
+      "document": true
+     }
+    ],
+    "ce_accepted": true
+   },
+   {
+    "id": "c28",
+    "origin": "class",
+    "latency_ms": 2294.311916921288,
+    "grounded": false,
+    "answer": "",
+    "citations": [],
+    "ce_accepted": true
+   },
+   {
+    "id": "c29",
+    "origin": "class",
+    "latency_ms": 2450.111582991667,
+    "grounded": true,
+    "answer": "The products of fermentation in yeast are ethanol and carbon dioxide [1].",
+    "citations": [
+     {
+      "origin": "class",
+      "strict": true,
+      "document": true
+     }
+    ],
+    "ce_accepted": true
+   },
+   {
+    "id": "c30",
+    "origin": "class",
+    "latency_ms": 2461.4360419800505,
+    "grounded": true,
+    "answer": "A gene is a segment of DNA that codes for a functional product, usually a protein [1].",
+    "citations": [
+     {
+      "origin": "class",
+      "strict": true,
+      "document": true
+     }
+    ],
+    "ce_accepted": true
+   },
+   {
+    "id": "c31",
+    "origin": "class",
+    "latency_ms": 2307.874249992892,
+    "grounded": true,
+    "answer": "Adenine pairs with thymine and guanine pairs with cytosine [1].",
+    "citations": [
+     {
+      "origin": "class",
+      "strict": true,
+      "document": true
+     }
+    ],
+    "ce_accepted": true
+   },
+   {
+    "id": "c32",
+    "origin": "class",
+    "latency_ms": 2477.333707967773,
+    "grounded": true,
+    "answer": "Uracil replaces thymine in RNA [1].",
+    "citations": [
+     {
+      "origin": "class",
+      "strict": true,
+      "document": true
+     }
+    ],
+    "ce_accepted": true
+   },
+   {
+    "id": "c33",
+    "origin": "class",
+    "latency_ms": 2243.5575410490856,
+    "grounded": false,
+    "answer": "",
+    "citations": [],
+    "ce_accepted": true
+   },
+   {
+    "id": "c34",
+    "origin": "class",
+    "latency_ms": 2656.439375015907,
+    "grounded": true,
+    "answer": "Mitosis is used for growth and repair, and it produces two genetically identical daughter cells [1].",
+    "citations": [
+     {
+      "origin": "class",
+      "strict": true,
+      "document": true
+     }
+    ],
+    "ce_accepted": true
+   },
+   {
+    "id": "c35",
+    "origin": "class",
+    "latency_ms": 2436.656582984142,
+    "grounded": true,
+    "answer": "Meiosis produces four haploid gametes, each with half the chromosome number of the parent cell [1].",
+    "citations": [
+     {
+      "origin": "class",
+      "strict": true,
+      "document": true
+     }
+    ],
+    "ce_accepted": true
+   },
+   {
+    "id": "c36",
+    "origin": "class",
+    "latency_ms": 2508.768458967097,
+    "grounded": true,
+    "answer": "An organism with two different alleles for a trait is called heterozygous [1].",
+    "citations": [
+     {
+      "origin": "class",
+      "strict": true,
+      "document": true
+     }
+    ],
+    "ce_accepted": true
+   },
+   {
+    "id": "c37",
+    "origin": "class",
+    "latency_ms": 2589.493124978617,
+    "grounded": true,
+    "answer": "A 3 to 1 ratio of dominant to recessive phenotypes results from crossing two heterozygous parents [1].",
+    "citations": [
+     {
+      "origin": "class",
+      "strict": true,
+      "document": true
+     }
+    ],
+    "ce_accepted": true
+   },
+   {
+    "id": "c38",
+    "origin": "class",
+    "latency_ms": 2791.338457958773,
+    "grounded": true,
+    "answer": "A point mutation is a change in a single base in the DNA sequence that may alter one amino acid in the encoded protein [1].",
+    "citations": [
+     {
+      "origin": "class",
+      "strict": true,
+      "document": true
+     }
+    ],
+    "ce_accepted": true
+   },
+   {
+    "id": "c39",
+    "origin": "class",
+    "latency_ms": 2703.9511250332,
+    "grounded": true,
+    "answer": "Enzymes speed up chemical reactions by lowering the activation energy of the reaction [1].",
+    "citations": [
+     {
+      "origin": "class",
+      "strict": true,
+      "document": true
+     }
+    ],
+    "ce_accepted": true
+   },
+   {
+    "id": "c40",
+    "origin": "class",
+    "latency_ms": 3199.257333064452,
+    "grounded": true,
+    "answer": "A non-competitive inhibitor binds to a site other than the active site of the enzyme, causing a change in the shape of the active site, which reduces the enzyme's ability to catalyze the reaction [1].",
+    "citations": [
+     {
+      "origin": "class",
+      "strict": true,
+      "document": true
+     }
+    ],
+    "ce_accepted": true
+   },
+   {
+    "id": "e01",
+    "origin": "external",
+    "latency_ms": 2493.6224999837577,
+    "grounded": true,
+    "answer": "Mitochondria are found in most eukaryotic cells [1].",
+    "citations": [
+     {
+      "origin": "external",
+      "strict": true,
+      "document": true
+     }
+    ],
+    "ce_accepted": true
+   },
+   {
+    "id": "e02",
+    "origin": "external",
+    "latency_ms": 2428.629416041076,
+    "grounded": true,
+    "answer": "Cristae are folds in the inner membrane of mitochondria [1].",
+    "citations": [
+     {
+      "origin": "external",
+      "strict": true,
+      "document": true
+     }
+    ],
+    "ce_accepted": true
+   },
+   {
+    "id": "e03",
+    "origin": "external",
+    "latency_ms": 2449.4681670330465,
+    "grounded": true,
+    "answer": "The inner mitochondrial membrane is folded to increase the surface area available for the electron transport chain [1].",
+    "citations": [
+     {
+      "origin": "external",
+      "strict": true,
+      "document": true
+     }
+    ],
+    "ce_accepted": true
+   },
+   {
+    "id": "e04",
+    "origin": "external",
+    "latency_ms": 2779.786542057991,
+    "grounded": true,
+    "answer": "The endosymbiotic theory proposes that mitochondria descend from free-living bacteria engulfed by an ancestral cell.[n1] [1]",
+    "citations": [
+     {
+      "origin": "external",
+      "strict": true,
+      "document": true
+     }
+    ],
+    "ce_accepted": true
+   },
+   {
+    "id": "e05",
+    "origin": "external",
+    "latency_ms": 2229.1711249854416,
+    "grounded": true,
+    "answer": "Mitochondria contain their own circular DNA [1].",
+    "citations": [
+     {
+      "origin": "external",
+      "strict": true,
+      "document": true
+     }
+    ],
+    "ce_accepted": true
+   },
+   {
+    "id": "e06",
+    "origin": "external",
+    "latency_ms": 2386.0737499780953,
+    "grounded": true,
+    "answer": "Mitochondrial DNA is inherited from the mother only [1].",
+    "citations": [
+     {
+      "origin": "external",
+      "strict": true,
+      "document": true
+     }
+    ],
+    "ce_accepted": true
+   },
+   {
+    "id": "e07",
+    "origin": "external",
+    "latency_ms": 2693.2823749957606,
+    "grounded": true,
+    "answer": "Older textbooks state that aerobic respiration yields 36 to 38 ATP per glucose molecule [1].",
+    "citations": [
+     {
+      "origin": "external",
+      "strict": true,
+      "document": true
+     }
+    ],
+    "ce_accepted": true
+   },
+   {
+    "id": "e08",
+    "origin": "external",
+    "latency_ms": 1775.916250073351,
+    "grounded": false,
+    "answer": "",
+    "citations": [],
+    "ce_accepted": true
+   },
+   {
+    "id": "e09",
+    "origin": "external",
+    "latency_ms": 2869.4459999678656,
+    "grounded": true,
+    "answer": "Semiconservative replication means that each new double helix of DNA consists of one original strand and one newly synthesized strand [1].",
+    "citations": [
+     {
+      "origin": "external",
+      "strict": true,
+      "document": true
+     }
+    ],
+    "ce_accepted": true
+   },
+   {
+    "id": "e10",
+    "origin": "external",
+    "latency_ms": 2074.767000041902,
+    "grounded": true,
+    "answer": "The enzyme helicase unwinds the DNA double helix [1].",
+    "citations": [
+     {
+      "origin": "external",
+      "strict": true,
+      "document": true
+     }
+    ],
+    "ce_accepted": true
+   },
+   {
+    "id": "e11",
+    "origin": "external",
+    "latency_ms": 2301.373791997321,
+    "grounded": true,
+    "answer": "DNA polymerase adds nucleotides only in the 5' to 3' direction [1].",
+    "citations": [
+     {
+      "origin": "external",
+      "strict": true,
+      "document": true
+     }
+    ],
+    "ce_accepted": true
+   },
+   {
+    "id": "e12",
+    "origin": "external",
+    "latency_ms": 2651.7558749765158,
+    "grounded": true,
+    "answer": "Okazaki fragments are short pieces of DNA that make up the lagging strand during DNA replication [1].",
+    "citations": [
+     {
+      "origin": "external",
+      "strict": true,
+      "document": true
+     }
+    ],
+    "ce_accepted": true
+   },
+   {
+    "id": "e13",
+    "origin": "external",
+    "latency_ms": 1809.697667020373,
+    "grounded": false,
+    "answer": "",
+    "citations": [],
+    "ce_accepted": true
+   },
+   {
+    "id": "e14",
+    "origin": "external",
+    "latency_ms": 2683.7921660626307,
+    "grounded": true,
+    "answer": "The Meselson-Stahl experiment of 1958 provided evidence for semiconservative replication [1].",
+    "citations": [
+     {
+      "origin": "external",
+      "strict": true,
+      "document": true
+     }
+    ],
+    "ce_accepted": true
+   },
+   {
+    "id": "e15",
+    "origin": "external",
+    "latency_ms": 2483.868958079256,
+    "grounded": true,
+    "answer": "Energy enters most ecosystems as sunlight captured by producers [1].",
+    "citations": [
+     {
+      "origin": "external",
+      "strict": true,
+      "document": true
+     }
+    ],
+    "ce_accepted": true
+   },
+   {
+    "id": "e16",
+    "origin": "external",
+    "latency_ms": 2702.599041047506,
+    "grounded": true,
+    "answer": "Only about 10 percent of the energy at one trophic level is passed to the next [1].",
+    "citations": [
+     {
+      "origin": "external",
+      "strict": true,
+      "document": true
+     }
+    ],
+    "ce_accepted": true
+   },
+   {
+    "id": "e17",
+    "origin": "external",
+    "latency_ms": 2219.3281670333818,
+    "grounded": true,
+    "answer": "Secondary consumers eat primary consumers [1].",
+    "citations": [
+     {
+      "origin": "external",
+      "strict": true,
+      "document": true
+     }
+    ],
+    "ce_accepted": true
+   },
+   {
+    "id": "e18",
+    "origin": "external",
+    "latency_ms": 2711.735291988589,
+    "grounded": true,
+    "answer": "Decomposers break down dead organic matter and recycle nutrients back into the ecosystem [1].",
+    "citations": [
+     {
+      "origin": "external",
+      "strict": true,
+      "document": true
+     }
+    ],
+    "ce_accepted": true
+   },
+   {
+    "id": "e19",
+    "origin": "external",
+    "latency_ms": 2620.7154589938,
+    "grounded": true,
+    "answer": "C4 plants such as maize reduce photorespiration by first fixing carbon dioxide into a four-carbon compound [1].",
+    "citations": [
+     {
+      "origin": "external",
+      "strict": true,
+      "document": true
+     }
+    ],
+    "ce_accepted": true
+   },
+   {
+    "id": "e20",
+    "origin": "external",
+    "latency_ms": 2619.121583062224,
+    "grounded": true,
+    "answer": "CAM plants open their stomata at night to reduce water loss [1].",
+    "citations": [
+     {
+      "origin": "external",
+      "strict": true,
+      "document": true
+     }
+    ],
+    "ce_accepted": true
+   },
+   {
+    "id": "u01",
+    "origin": "none",
+    "latency_ms": 114.2337080091238,
+    "grounded": false,
+    "answer": "",
+    "citations": [],
+    "ce_accepted": true
+   },
+   {
+    "id": "u02",
+    "origin": "none",
+    "latency_ms": 100.4275829764083,
+    "grounded": false,
+    "answer": "",
+    "citations": [],
+    "ce_accepted": true
+   },
+   {
+    "id": "u03",
+    "origin": "none",
+    "latency_ms": 95.4752090619877,
+    "grounded": false,
+    "answer": "",
+    "citations": [],
+    "ce_accepted": true
+   },
+   {
+    "id": "u04",
+    "origin": "none",
+    "latency_ms": 95.8004160784185,
+    "grounded": false,
+    "answer": "",
+    "citations": [],
+    "ce_accepted": true
+   },
+   {
+    "id": "u05",
+    "origin": "none",
+    "latency_ms": 82.52125000581145,
+    "grounded": false,
+    "answer": "",
+    "citations": [],
+    "ce_accepted": true
+   },
+   {
+    "id": "u06",
+    "origin": "none",
+    "latency_ms": 80.18470904789865,
+    "grounded": false,
+    "answer": "",
+    "citations": [],
+    "ce_accepted": true
+   },
+   {
+    "id": "u07",
+    "origin": "none",
+    "latency_ms": 91.49841603357345,
+    "grounded": false,
+    "answer": "",
+    "citations": [],
+    "ce_accepted": true
+   },
+   {
+    "id": "u08",
+    "origin": "none",
+    "latency_ms": 102.22137498203665,
+    "grounded": false,
+    "answer": "",
+    "citations": [],
+    "ce_accepted": true
+   },
+   {
+    "id": "u09",
+    "origin": "none",
+    "latency_ms": 87.40470802877098,
+    "grounded": false,
+    "answer": "",
+    "citations": [],
+    "ce_accepted": true
+   },
+   {
+    "id": "u10",
+    "origin": "none",
+    "latency_ms": 81.393750035204,
+    "grounded": false,
+    "answer": "",
+    "citations": [],
+    "ce_accepted": true
+   }
+  ]
+ },
+ "quiz": {
+  "accepted": 4,
+  "requested": 4,
+  "latency_ms_mean": 27452,
+  "rows": [
+   {
+    "topic": "cell structure and organelles",
+    "accepted": true,
+    "latency_ms": 25049.517915933393
+   },
+   {
+    "topic": "energy in cells: photosynthesis and respiration",
+    "accepted": true,
+    "latency_ms": 27091.919375001453
+   },
+   {
+    "topic": "genetics, DNA and inheritance",
+    "accepted": true,
+    "latency_ms": 28577.80795893632
+   },
+   {
+    "topic": "enzymes and enzyme inhibition",
+    "accepted": true,
+    "latency_ms": 29089.341999962926
+   }
+  ],
+  "ten_question_quiz": {
+   "accepted": true,
+   "latency_ms": 33020
+  }
+ }
+}

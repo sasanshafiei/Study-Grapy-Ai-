@@ -1,0 +1,86 @@
+{
+ "provider": "ollama",
+ "model": "qwen3:4b-instruct",
+ "quiz": {
+  "accepted": 8,
+  "requested": 8,
+  "latency_ms_mean": 26248,
+  "rows": [
+   {
+    "topic": "cell structure and organelles",
+    "accepted": true,
+    "latency_ms": 30165.115499985404
+   },
+   {
+    "topic": "energy in cells: photosynthesis and respiration",
+    "accepted": true,
+    "latency_ms": 25456.80333301425
+   },
+   {
+    "topic": "genetics, DNA and inheritance",
+    "accepted": true,
+    "latency_ms": 22883.92716704402
+   },
+   {
+    "topic": "enzymes and enzyme inhibition",
+    "accepted": true,
+    "latency_ms": 32437.024457962252
+   },
+   {
+    "topic": "cell structure and organelles",
+    "accepted": true,
+    "latency_ms": 26909.978207899258
+   },
+   {
+    "topic": "energy in cells: photosynthesis and respiration",
+    "accepted": true,
+    "latency_ms": 25225.757083040662
+   },
+   {
+    "topic": "genetics, DNA and inheritance",
+    "accepted": true,
+    "latency_ms": 21466.548083000816
+   },
+   {
+    "topic": "enzymes and enzyme inhibition",
+    "accepted": true,
+    "latency_ms": 25438.08991694823
+   }
+  ],
+  "ten_question_quiz": [
+   {
+    "accepted": true,
+    "latency_ms": 36098,
+    "types": [
+     "mcq",
+     "mcq",
+     "mcq",
+     "mcq",
+     "mcq",
+     "mcq",
+     "true_false",
+     "true_false",
+     "true_false",
+     "true_false"
+    ]
+   },
+   {
+    "accepted": true,
+    "latency_ms": 46065,
+    "types": [
+     "mcq",
+     "mcq",
+     "mcq",
+     "mcq",
+     "mcq",
+     "mcq",
+     "true_false",
+     "true_false",
+     "true_false",
+     "true_false"
+    ]
+   }
+  ],
+  "slot_rejections": []
+ }
+}
