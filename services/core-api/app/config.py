@@ -123,6 +123,10 @@ class Settings(BaseSettings):
     # for every job.
     ai_probe_timeout_seconds: float = Field(default=3.0, gt=0, le=30)
     ai_probe_cache_seconds: float = Field(default=30.0, ge=0, le=3600)
+    # PROPOSED (docs/ai1-contract-proposals.md item 1, not yet in the shared contract): send the
+    # course's topics with each index request so the AI service tags chunks. Off by default: the
+    # published studygraph.index/1 body is sent unchanged. Turn on only with a provider that accepts it.
+    index_send_topics: bool = False
     index_task_soft_time_limit_seconds: int = Field(default=240, ge=2)
     index_task_time_limit_seconds: int = Field(default=270, ge=3)
 
@@ -166,6 +170,12 @@ class Settings(BaseSettings):
     chat_max_answer_chars: int = Field(default=8000, ge=100, le=100_000)
     chat_max_citations: int = Field(default=16, ge=1, le=64)
     chat_max_topics: int = Field(default=16, ge=0, le=256)
+    # PROPOSED (docs/ai1-contract-proposals.md item 2, not yet in the shared contract): send the last
+    # N verified exchanges of the same user in the same course as chat/1 `history`, so follow-ups such
+    # as "Where does it happen?" can be answered (app/chat/history.py). 0 (default) sends the published
+    # request. Kept in process memory only, for chat_history_ttl_seconds after the last question.
+    chat_history_exchanges: int = Field(default=0, ge=0, le=3)
+    chat_history_ttl_seconds: float = Field(default=1800.0, ge=10, le=86_400)
 
     # --- external harvesting (M6, see docs/external-harvesting.md) -----------------------
     # Off by default. While off nothing is scheduled, dispatched or claimed and no
@@ -323,11 +333,18 @@ class Settings(BaseSettings):
 
     # --- professor exams (M9-A1, docs/exam-api.md, docs/exam-export.md) ------------------------------
     # Every switch is OFF by default and fails closed: while off, every exam endpoint answers 503 after
-    # authorization (EXAM_EXPORT_ENABLED: only the file endpoints). EXAM_GENERATION_ENABLED belongs to
-    # M9-A2 and is refused below until an approved AI-1 integration exists.
+    # authorization (EXAM_EXPORT_ENABLED: only the file endpoints). EXAM_GENERATION_ENABLED (M9-A2) turns on
+    # AI drafts from a blueprint over the PROPOSED studygraph.exam/1 (app/exams/generation.py); it needs
+    # EXAMS_ENABLED and an AI service that serves exam/1 (the AI-1 real provider). Drafts are unapproved
+    # bank questions; nothing is approved or added to an exam automatically. Because exam/1 is not yet an
+    # approved shared protocol, EXAM_GENERATION_ENABLED is also refused unless
+    # EXAM_GENERATION_ACCEPT_PROPOSED_PROTOCOL=true says so explicitly (disposable or rehearsal stacks only,
+    # until the CE + AI sign-off in docs/ai1-contract-proposals.md item 4 is recorded).
     exams_enabled: bool = False
     exam_export_enabled: bool = False
     exam_generation_enabled: bool = False
+    exam_generation_accept_proposed_protocol: bool = False
+    exam_generate_deadline_seconds: float = Field(default=120.0, gt=0, le=900)
     exam_max_body_bytes: int = Field(default=64 * 1024, ge=4096, le=MIB)
     exam_body_timeout_seconds: float = Field(default=10.0, gt=0, le=120)
     exam_max_items: int = Field(default=200, ge=1, le=200)
@@ -441,9 +458,12 @@ class Settings(BaseSettings):
             raise ValueError("MASTERY_BACKOFF_MAX_SECONDS must not be below MASTERY_BACKOFF_BASE_SECONDS")
         if self.ai_recommendations_enabled:
             raise ValueError("AI_RECOMMENDATIONS_ENABLED cannot be true: no AI recommendation integration exists in M8")
-        if self.exam_generation_enabled:
+        if self.exam_generation_enabled and not self.exams_enabled:
+            raise ValueError("EXAM_GENERATION_ENABLED requires EXAMS_ENABLED")
+        if self.exam_generation_enabled and not self.exam_generation_accept_proposed_protocol:
             raise ValueError(
-                "EXAM_GENERATION_ENABLED cannot be true: AI exam generation (M9-A2) needs an approved AI-1 protocol first"
+                "EXAM_GENERATION_ENABLED cannot be true while studygraph.exam/1 is PROPOSED and unapproved: set "
+                "EXAM_GENERATION_ACCEPT_PROPOSED_PROTOCOL=true only on a disposable stack until CE + AI sign-off"
             )
         if self.exam_export_enabled and not self.exams_enabled:
             raise ValueError("EXAM_EXPORT_ENABLED requires EXAMS_ENABLED")

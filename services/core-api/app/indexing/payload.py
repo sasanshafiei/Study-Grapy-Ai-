@@ -33,6 +33,16 @@ An OpenStax version (WP-6) has no numeric revision: its attribution carries
 "revision_id": null and "revision_key" (the git blob SHA-1 of the module
 file); Wikipedia attributions are unchanged (no "revision_key" key).
 
+Course topics (PROPOSED, docs/ai1-contract-proposals.md item 1). With
+INDEX_SEND_TOPICS on, the body also carries "topics": the course's topics
+({topic_id, name}, at most MAX_INDEX_TOPICS, ordered by id) so the service can
+tag chunks. Topics are outside content_digest and idempotency_key: they are
+labels for the service, not indexed content. So a topic edit never changes a
+document's identity, completion's digest check is unaffected, and a replay of
+an unchanged document returns its first (immutable) generation and the tags
+committed with it; new topics reach a document only through a new generation.
+A course without topics, or the flag off, sends exactly the published body.
+
 Nothing here talks to the network; load_content only reads.
 """
 
@@ -61,6 +71,8 @@ class InvalidIndexContent(ValueError):
 LOCATOR_SCHEMES = ("page", "section")
 MAX_ANCHOR = 255
 _REVISION_KEY = re.compile(r"[0-9a-f]{40}")
+MAX_INDEX_TOPICS = 200  # the proposal's maxItems
+MAX_TOPIC_NAME = 200
 _ATTRIBUTION_KEYS = ("page_id", "revision_id", "revision_url", "canonical_url", "licence_url", "attribution", "provider")
 
 
@@ -73,11 +85,13 @@ class IndexRequest:
     section_count: int
     body: bytes  # canonical JSON
     locator_scheme: str = "page"
+    topic_count: int = 0  # topics sent with the body (outside the identity)
 
     def __repr__(self) -> str:  # never dumps document text into logs
         return (
             f"IndexRequest(document_id={self.document_id}, course_id={self.course_id}, "
-            f"sections={self.section_count}, bytes={len(self.body)}, key={self.idempotency_key[:12]}...)"
+            f"sections={self.section_count}, topics={self.topic_count}, bytes={len(self.body)}, "
+            f"key={self.idempotency_key[:12]}...)"
         )
 
 
@@ -216,12 +230,34 @@ def _attribution(provenance: Mapping) -> dict:
     return result
 
 
-def build_request(metadata: Mapping, section_rows: Sequence[Mapping]) -> IndexRequest:
+def _topics(rows: Sequence[Mapping], course_id: str) -> list[dict]:
+    if len(rows) > MAX_INDEX_TOPICS:
+        raise InvalidIndexContent(f"more than {MAX_INDEX_TOPICS} topics")
+    topics, seen = [], set()
+    for row in rows:
+        if str(row.get("course_id", course_id)) != course_id:
+            raise InvalidIndexContent("a topic of another course")  # course isolation, belt and braces
+        try:
+            topic_id = str(uuid.UUID(str(row["id"])))
+        except (KeyError, ValueError):
+            raise InvalidIndexContent("topic id missing or not a UUID") from None
+        name = _optional_str(row.get("name"), "topic name", MAX_TOPIC_NAME)
+        if not name or not name.strip() or topic_id in seen:
+            raise InvalidIndexContent("topic name empty or topic repeated")
+        seen.add(topic_id)
+        topics.append({"topic_id": topic_id, "name": name})
+    return sorted(topics, key=lambda t: t["topic_id"])
+
+
+def build_request(
+    metadata: Mapping, section_rows: Sequence[Mapping], topic_rows: Sequence[Mapping] | None = None
+) -> IndexRequest:
     """Validate the content and build its canonical request. Pure and deterministic.
 
     metadata["_provenance"] (set by load_content for harvested documents)
     selects the section scheme; without it the M4 page scheme applies, byte
-    for byte as before.
+    for byte as before. topic_rows (proposed, module docstring) add "topics"
+    to the body only, never to the digest or key; None or empty adds nothing.
     """
     document = _document(metadata)
     provenance = metadata.get("_provenance")
@@ -238,7 +274,9 @@ def build_request(metadata: Mapping, section_rows: Sequence[Mapping]) -> IndexRe
     content = {"protocol": PROTOCOL, "document": document, "sections": sections}
     content_digest = hashlib.sha256(canonical_json(content)).hexdigest()
     key = idempotency_key(document["id"], document["course_id"], content_digest)
-    body = canonical_json({**content, "content_digest": content_digest, "idempotency_key": key})
+    topics = _topics(topic_rows or (), document["course_id"])
+    extra = {"topics": topics} if topics else {}
+    body = canonical_json({**content, "content_digest": content_digest, "idempotency_key": key, **extra})
     return IndexRequest(
         document_id=uuid.UUID(document["id"]),
         course_id=uuid.UUID(document["course_id"]),
@@ -247,6 +285,7 @@ def build_request(metadata: Mapping, section_rows: Sequence[Mapping]) -> IndexRe
         section_count=len(sections),
         body=body,
         locator_scheme=scheme,
+        topic_count=len(topics),
     )
 
 
@@ -289,8 +328,23 @@ def load_content(session: Session, document_id: uuid.UUID, *, lock_sections: boo
     return metadata, sections
 
 
-def request_for(session: Session, document_id: uuid.UUID, *, lock_sections: bool = False) -> IndexRequest:
+_TOPICS = text(
+    "SELECT id, course_id, name FROM topics WHERE course_id = :course ORDER BY id LIMIT :limit"
+)
+
+
+def request_for(
+    session: Session, document_id: uuid.UUID, *, lock_sections: bool = False, with_topics: bool = False
+) -> IndexRequest:
+    """The request for a document as stored now. with_topics adds its course's topics (proposed, body only)."""
     loaded = load_content(session, document_id, lock_sections=lock_sections)
     if loaded is None:
         raise InvalidIndexContent("no such document")
-    return build_request(*loaded)
+    metadata, sections = loaded
+    topics = None
+    if with_topics and metadata.get("course_id") is not None:
+        topics = [
+            dict(row)
+            for row in session.execute(_TOPICS, {"course": metadata["course_id"], "limit": MAX_INDEX_TOPICS}).mappings()
+        ]
+    return build_request(metadata, sections, topics)

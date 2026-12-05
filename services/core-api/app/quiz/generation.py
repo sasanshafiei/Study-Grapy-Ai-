@@ -101,7 +101,7 @@ from ..chat.verify import VerificationFailed
 from ..config import Settings
 from ..errors import ApiError
 from .access import authorize_practice, require_practice, short_tx
-from .client import QuizUpstreamError
+from .client import INSUFFICIENT_EVIDENCE, QuizUpstreamError
 from .diagnostics import describe, sqlstate_of
 from .protocol import (
     PROTOCOL,
@@ -664,7 +664,12 @@ async def _generate(state, client, user: CurrentUser, req: QuizRequest) -> Answe
                 try:
                     body = await client.generate(payload)
                 except QuizUpstreamError as exc:
-                    code = "upstream_timeout" if exc.code in ("deadline", "timeout") else "ai_unavailable"
+                    if exc.code == INSUFFICIENT_EVIDENCE:
+                        code = "insufficient_material"  # retrying cannot help; tell the student why
+                    elif exc.code in ("deadline", "timeout"):
+                        code = "upstream_timeout"
+                    else:
+                        code = "ai_unavailable"
                     raise GenerationFailed(code, exc.code) from None
                 try:
                     proposed = validate_response(body, payload)

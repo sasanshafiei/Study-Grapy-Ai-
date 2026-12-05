@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import json
 import logging
+import re
 import time
 from collections.abc import Callable
 
@@ -32,6 +33,29 @@ USER_AGENT = "studygraph-core-api/quiz-client"
 PROBE_MAX_RESPONSE_BYTES = 16 * 1024
 
 QuizUpstreamError = ChatUpstreamError  # same transport failures, same safe-to-log codes
+# The one refusal that retrying cannot fix: no course passage relates to a requested topic
+# (docs/ai1-contract-proposals.md item 3). Recognised only in the exact shared Error body.
+INSUFFICIENT_EVIDENCE = "insufficient_evidence"
+_ERROR_CODE = re.compile(r"^[a-z][a-z0-9_]{0,63}\Z")
+
+
+def refusal_code(response) -> str | None:
+    """The `error.code` of a 422 whose body is exactly the shared Error object; None for anything else."""
+    try:
+        body = _parse_json(response)
+    except ChatUpstreamError:
+        return None
+    if not isinstance(body, dict) or set(body) != {"error"}:
+        return None
+    error = body["error"]
+    if not isinstance(error, dict) or set(error) != {"code", "message", "retryable"}:
+        return None
+    code = error["code"]
+    if not isinstance(code, str) or not _ERROR_CODE.match(code) or not isinstance(error["message"], str):
+        return None
+    if type(error["retryable"]) is not bool:
+        return None
+    return code
 
 
 class AiQuizClient(AiChatClient):
@@ -102,6 +126,8 @@ class AiQuizClient(AiChatClient):
         response = await self._exchange(
             "POST", GENERATE_PATH, body, deadline=s.quiz_generate_deadline_seconds, max_bytes=s.quiz_max_response_bytes
         )
+        if response.status == 422 and refusal_code(response) == INSUFFICIENT_EVIDENCE:
+            raise ChatUpstreamError(INSUFFICIENT_EVIDENCE)
         if response.status != 200:
             raise ChatUpstreamError(f"http_{response.status}")
         return _parse_json(response)

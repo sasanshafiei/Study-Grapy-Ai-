@@ -48,6 +48,7 @@ from ..auth import CurrentUser
 from ..errors import ApiError
 from ..limits import Lease
 from .client import AiChatClient, ChatUpstreamError
+from .history import ConversationMemory
 from .db import authorize_read
 from .protocol import Limits, ProtocolViolation, build_request, validate_answer
 from .verify import VerificationFailed, verify_answer
@@ -111,6 +112,7 @@ class ChatJob:
     question: str
     limits: Limits
     total_deadline: float
+    memory: ConversationMemory | None = None  # proposed chat/1 history; None or disabled = published request
 
 
 def _verify(factory, user, course_id, scope, proposed):
@@ -163,7 +165,9 @@ async def run_chat(job: ChatJob) -> list[bytes]:
                 raise ChatFailure("scope_unavailable", "scope_not_offered")
             if len(job.question) > capabilities.max_question_chars:
                 raise ChatFailure("question_too_long")
-            payload = build_request(request_id, job.course_id, job.scope, job.question, job.limits)
+            # Read only now: course access was re-checked above, in this request.
+            history = job.memory.recent(job.user.id, job.course_id) if job.memory is not None else []
+            payload = build_request(request_id, job.course_id, job.scope, job.question, job.limits, history)
             await run_in_threadpool(authorize_read, job.session_factory, job.user, job.course_id)
             await _checkpoint()
             try:
@@ -194,7 +198,9 @@ async def run_chat(job: ChatJob) -> list[bytes]:
     except Exception:
         log.exception("chat_failed request_id=%s code=server_error", request_id)
         return [error_frame("server_error")]
-    log.info("chat_answered request_id=%s grounded=%s", request_id, verified.grounded)
+    log.info("chat_answered request_id=%s grounded=%s history_turns=%d", request_id, verified.grounded, len(history))
+    if job.memory is not None:
+        job.memory.record(job.user.id, job.course_id, job.question, verified.text)  # verified answers only
     return message_frames(verified, job.scope)
 
 

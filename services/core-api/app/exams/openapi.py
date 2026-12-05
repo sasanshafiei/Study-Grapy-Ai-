@@ -68,6 +68,7 @@ ROW = exact(id=nullable(UUID), topic_id=nullable(UUID), type=nullable(QTYPE), di
 BLUEPRINT = exact(rows=array(ROW, maxItems=v.MAX_BLUEPRINT_ROWS,
                              description="Null id creates a row. Total count across all rows is at most 200."))
 FILL = exact(row_ids=nullable(array(UUID, maxItems=v.MAX_BLUEPRINT_ROWS, description="Null selects all rows.")))
+GENERATE = exact(row_ids=nullable(array(UUID, maxItems=v.MAX_BLUEPRINT_ROWS, description="Null selects all rows.")))
 ITEM = exact(question_id=UUID, points=POINTS, position=nullable({**INTEGER, "minimum": 1}), blueprint_row_id=nullable(UUID))
 ITEM_PATCH = patch(exact(points=POINTS, blueprint_row_id=nullable(UUID)))
 ORDER = exact(item_ids=array(UUID, maxItems=1000, uniqueItems=True, description="Every current item exactly once."))

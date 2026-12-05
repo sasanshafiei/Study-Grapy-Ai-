@@ -190,6 +190,10 @@ def test_no_endpoint_exposes_parsed_content():
         "/api/v1/courses/{course_id}/exams/{exam_id}/history": ["get"],
         "/api/v1/courses/{course_id}/exams/{exam_id}/export": ["get"],
         "/api/v1/courses/{course_id}/exams/{exam_id}/preview-file": ["get"],
+        # M9-A2 (PROPOSED exam/1; EXAM_GENERATION_ENABLED, off by default): AI drafts from the blueprint. Quotes
+        # are verified against indexed chunk text exactly like quiz citations, but the response carries question
+        # ids only and the stored drafts keep page references; document_sections is never read.
+        "/api/v1/courses/{course_id}/exams/{exam_id}/generate-drafts": ["post"],
         # WP-4: read-only admin observability (active admins only). Ids, statuses, counts, timestamps and
         # error codes; no endpoint reads document_sections or chunks.
         "/api/v1/admin/overview": ["get"],
