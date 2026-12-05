@@ -1,4 +1,4 @@
-"""CHECK expressions of revisions 0007 (M8), 0008 (M9), 0012 (WP-9) and 0013 (WP-10), shared by the ORM models.
+"""CHECK expressions of revisions 0007 (M8), 0008 (M9), 0012 (WP-9), 0013 (WP-10) and 0014, shared by the ORM models.
 
 Migrations 0007, 0008, 0012 and 0013 are self-contained and keep their own verbatim copies;
 tests/test_m8_unit.py (0007), tests/test_migration_0008.py (0008), tests/test_migration_0012.py (0012) and
@@ -218,3 +218,30 @@ DOCUMENT_WITHDRAWAL_CHECK = (
     " OR (status <> 'withdrawn' AND withdrawn_at IS NULL AND withdrawn_by IS NULL)) IS TRUE"
 )
 DOCUMENT_DEDUP_WHERE = "origin = 'class' AND storage_key IS NOT NULL AND status <> 'withdrawn'"
+
+# Revision 0014: persistent chat history (chat_sessions, chat_messages) and stored recommendations
+# (docs/chat-history.md, docs/dashboard-api.md "Stored recommendations"). A question row carries no answer fields;
+# an answer row carries its grounded flag; feedback (thumbs up = 1, down = -1) only on answers, with its time.
+CHAT_MESSAGE_SHAPE_CHECK = (
+    "((role = 'user' AND grounded IS NULL AND used_web = false AND feedback IS NULL AND feedback_at IS NULL"
+    " AND citations = '[]'::jsonb AND topic_ids = '[]'::jsonb)"
+    " OR (role = 'assistant' AND grounded IS NOT NULL AND (feedback IS NULL) = (feedback_at IS NULL)"
+    " AND (feedback IS NULL OR feedback IN (-1, 1))"
+    " AND jsonb_typeof(citations) = 'array' AND jsonb_typeof(topic_ids) = 'array'"
+    " AND octet_length(citations::text) <= 262144)) IS TRUE"
+)
+CHAT_MESSAGE_TEXT_CHECK = "char_length(text) BETWEEN 1 AND 100000"
+CHAT_SCOPE_CHECK = "scope IN ('class_only', 'class_plus_external', 'class_plus_web')"
+RECOMMENDATION_TYPE_CHECK = "type IN ('review_topic', 'practice_quiz', 'class_material', 'external_resource')"
+RECOMMENDATION_STATUS_CHECK = (
+    "(status IN ('issued', 'shown', 'clicked', 'dismissed')"
+    " AND (status <> 'shown' OR shown_at IS NOT NULL)"
+    " AND (status <> 'clicked' OR clicked_at IS NOT NULL)"
+    " AND (status <> 'dismissed' OR dismissed_at IS NOT NULL)) IS TRUE"
+)
+RECOMMENDATION_PAYLOAD_CHECK = (
+    "(recommendation_key ~ '^[0-9a-f]{16}$' AND basis IN ('rule_based/1', 'model_ranked/1')"
+    " AND position BETWEEN 1 AND 6"
+    " AND jsonb_typeof(target) = 'object' AND octet_length(target::text) <= 4096"
+    " AND jsonb_typeof(reason) = 'object' AND octet_length(reason::text) <= 4096) IS TRUE"
+)

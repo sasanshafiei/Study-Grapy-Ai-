@@ -67,13 +67,14 @@ ChatRequest:
           text: {type: string, minLength: 1, maxLength: 2000}
 ```
 
-- CE (`app/chat/history.py`): with `CHAT_HISTORY_EXCHANGES=N` (1 to 3) core-api keeps, per (user, course), the last
-  N exchanges it answered itself: the student's question and the answer text it verified and delivered. Nothing a
-  client sends is replayed as history; failed requests store nothing. History is read only after course access was
-  re-checked in the same request. Process memory only, never the database or logs; each turn cut to 2000
-  characters; dropped after `CHAT_HISTORY_TTL_SECONDS` (default 1800) without a new question; at most 5000 keys.
-  Lost on restart, and with several core-api processes a follow-up may be answered as a single question: both
-  degrade to today's behaviour.
+- CE (`app/chat/sessions.py`, revision 0014): every verified exchange is stored in the caller's conversation
+  (`chat_sessions`, `chat_messages`; [chat-history.md](chat-history.md)). With `CHAT_HISTORY_EXCHANGES=N` (1 to 3)
+  core-api sends the last N stored exchanges of that conversation: the student's question and the answer text it
+  verified and delivered. Nothing a client sends is replayed as history; failed requests store nothing. History is
+  read only after course access and conversation ownership were re-checked in the same request; each turn is cut to
+  2000 characters. Without a `session_id` a question continues the caller's conversation in that course if it was
+  active within `CHAT_HISTORY_TTL_SECONDS` (default 1800), else a new one starts. Works across core-api processes
+  and restarts.
 - AI: a question with at most two content words or a pronoun (it, they, this, these, ...) is searched together with
   the latest earlier student question (deterministic, no extra LLM call). The prompt shows the last exchange (each
   turn cut to 600 characters) as escaped, untrusted data, only to resolve references. Citations still come only

@@ -171,9 +171,11 @@ class Settings(BaseSettings):
     chat_max_citations: int = Field(default=16, ge=1, le=64)
     chat_max_topics: int = Field(default=16, ge=0, le=256)
     # PROPOSED (docs/ai1-contract-proposals.md item 2, not yet in the shared contract): send the last
-    # N verified exchanges of the same user in the same course as chat/1 `history`, so follow-ups such
-    # as "Where does it happen?" can be answered (app/chat/history.py). 0 (default) sends the published
-    # request. Kept in process memory only, for chat_history_ttl_seconds after the last question.
+    # N stored exchanges of the caller's conversation as chat/1 `history`, so follow-ups such as
+    # "Where does it happen?" can be answered (app/chat/sessions.py). 0 (default) sends the published
+    # request. Messages are stored in the database either way (revision 0014, docs/chat-history.md);
+    # without a session_id a question continues the caller's conversation in that course if it was
+    # active within chat_history_ttl_seconds, else it starts a new one.
     chat_history_exchanges: int = Field(default=0, ge=0, le=3)
     chat_history_ttl_seconds: float = Field(default=1800.0, ge=10, le=86_400)
 

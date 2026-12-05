@@ -47,8 +47,8 @@ from starlette.types import Receive, Scope, Send
 from ..auth import CurrentUser
 from ..errors import ApiError
 from ..limits import Lease
+from . import sessions
 from .client import AiChatClient, ChatUpstreamError
-from .history import ConversationMemory
 from .db import authorize_read
 from .protocol import Limits, ProtocolViolation, build_request, validate_answer
 from .verify import VerificationFailed, verify_answer
@@ -112,7 +112,9 @@ class ChatJob:
     question: str
     limits: Limits
     total_deadline: float
-    memory: ConversationMemory | None = None  # proposed chat/1 history; None or disabled = published request
+    session_id: uuid.UUID | None = None  # the caller's own session to continue; None = recent or new (sessions.py)
+    history_exchanges: int = 0  # proposed chat/1 history; 0 = the published request
+    history_ttl_seconds: float = 1800.0
 
 
 def _verify(factory, user, course_id, scope, proposed):
@@ -123,9 +125,11 @@ def _verify(factory, user, course_id, scope, proposed):
             session.rollback()  # read-only snapshot: nothing to commit
 
 
-def message_frames(verified, scope: str) -> list[bytes]:
+def message_frames(verified, scope: str, stored: sessions.StoredAnswer | None = None) -> list[bytes]:
+    """The token frames and the done frame; with `stored`, id, session_id and created_at are the stored answer's."""
+    created = stored.created_at if stored is not None else datetime.now(timezone.utc)
     message = {
-        "id": f"msg_{uuid.uuid4().hex}",
+        "id": str(stored.message_id) if stored is not None else f"msg_{uuid.uuid4().hex}",
         "role": "assistant",
         "text": verified.text,
         "citations": list(verified.citations),
@@ -133,7 +137,9 @@ def message_frames(verified, scope: str) -> list[bytes]:
         "used_web": False,
         "scope": scope,
         "topic_ids": [str(t) for t in verified.topic_ids],
-        "created_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "created_at": sessions.timestamp(created),
+        "session_id": str(stored.session_id) if stored is not None else None,
+        "feedback": None,
     }
     return [frame("token", {"text": piece}) for piece in token_pieces(verified.text)] + [frame("done", message)]
 
@@ -165,8 +171,14 @@ async def run_chat(job: ChatJob) -> list[bytes]:
                 raise ChatFailure("scope_unavailable", "scope_not_offered")
             if len(job.question) > capabilities.max_question_chars:
                 raise ChatFailure("question_too_long")
-            # Read only now: course access was re-checked above, in this request.
-            history = job.memory.recent(job.user.id, job.course_id) if job.memory is not None else []
+            # Read only now, from the database, with course access and session ownership re-checked.
+            history = []
+            if job.history_exchanges > 0:
+                history = await run_in_threadpool(
+                    sessions.recent_turns, job.session_factory, job.user, job.course_id, job.session_id,
+                    job.history_exchanges, job.history_ttl_seconds,
+                )  # fmt: skip
+                await _checkpoint()
             payload = build_request(request_id, job.course_id, job.scope, job.question, job.limits, history)
             await run_in_threadpool(authorize_read, job.session_factory, job.user, job.course_id)
             await _checkpoint()
@@ -186,6 +198,12 @@ async def run_chat(job: ChatJob) -> list[bytes]:
             except VerificationFailed as exc:
                 raise ChatFailure("rejected", f"verification_{exc.reason}") from None
             await _checkpoint()
+            # Verified answers only: the question and its answer are stored together (access re-checked).
+            stored = await run_in_threadpool(
+                sessions.store_exchange, job.session_factory, job.user, job.course_id, job.session_id,
+                job.history_ttl_seconds, job.scope, job.question, verified,
+            )  # fmt: skip
+            await _checkpoint()
     except ChatFailure as failure:
         log.warning("chat_failed request_id=%s code=%s reason=%s", request_id, failure.code, failure.log_reason)
         return [error_frame(failure.code)]
@@ -199,9 +217,7 @@ async def run_chat(job: ChatJob) -> list[bytes]:
         log.exception("chat_failed request_id=%s code=server_error", request_id)
         return [error_frame("server_error")]
     log.info("chat_answered request_id=%s grounded=%s history_turns=%d", request_id, verified.grounded, len(history))
-    if job.memory is not None:
-        job.memory.record(job.user.id, job.course_id, job.question, verified.text)  # verified answers only
-    return message_frames(verified, job.scope)
+    return message_frames(verified, job.scope, stored)
 
 
 STREAM_HEADERS = (

@@ -39,10 +39,13 @@ from sqlalchemy.dialects.postgresql import ARRAY, JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
 from .db import Base
-from .schema_checks import (  # shared verbatim with migrations 0007, 0008, 0012 and 0013
+from .schema_checks import (  # shared verbatim with migrations 0007, 0008, 0012, 0013 and 0014
     ADMIN_AUDIT_SHAPE_CHECK,
     AUDIT_SHAPE_CHECK,
     BLUEPRINT_VALUES_CHECK,
+    CHAT_MESSAGE_SHAPE_CHECK,
+    CHAT_MESSAGE_TEXT_CHECK,
+    CHAT_SCOPE_CHECK,
     DOCUMENT_DEDUP_WHERE,
     DOCUMENT_STATUS_CHECK,
     DOCUMENT_WITHDRAWAL_CHECK,
@@ -58,6 +61,9 @@ from .schema_checks import (  # shared verbatim with migrations 0007, 0008, 0012
     OUTBOX_STATUS_CHECK,
     QUESTION_BANK_CHECK,
     QUESTION_BLOOM_CHECK,
+    RECOMMENDATION_PAYLOAD_CHECK,
+    RECOMMENDATION_STATUS_CHECK,
+    RECOMMENDATION_TYPE_CHECK,
     RELEASE_PAYLOAD_CHECK,
     RELEASE_WEEK_CHECK,
     REVISION_CONTENT_CHECK,
@@ -1538,3 +1544,85 @@ class AdminAuditEvent(Base):
     operation_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), nullable=True)
     details: Mapped[dict] = mapped_column(JSONB, nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now())
+
+
+# --- Revision 0014: chat history and stored recommendations -------------------------------------------------
+
+_sql_text = text  # ChatMessage has a column named `text`, which shadows the function inside its class body
+
+
+class ChatSession(Base):
+    """One conversation of a user in a course (docs/chat-history.md). Only its owner ever reads it."""
+
+    __tablename__ = "chat_sessions"
+    __table_args__ = (Index(None, "user_id", "course_id", "updated_at"),)
+
+    id: Mapped[uuid.UUID] = pk()
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    course_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("courses.id", ondelete="CASCADE"), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now())
+
+
+class ChatMessage(Base):
+    """A question and its verified answer, stored together after verification (never a failed exchange)."""
+
+    __tablename__ = "chat_messages"
+    __table_args__ = (
+        CheckConstraint("role IN ('user', 'assistant')", name="role"),
+        CheckConstraint(CHAT_MESSAGE_TEXT_CHECK, name="text"),
+        CheckConstraint(CHAT_SCOPE_CHECK, name="scope"),
+        CheckConstraint(CHAT_MESSAGE_SHAPE_CHECK, name="shape"),
+        Index(None, "session_id", "created_at"),
+    )
+
+    id: Mapped[uuid.UUID] = pk()
+    session_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("chat_sessions.id", ondelete="CASCADE"), nullable=False)
+    role: Mapped[str] = mapped_column(String(10), nullable=False)
+    text: Mapped[str] = mapped_column(Text, nullable=False)
+    scope: Mapped[str] = mapped_column(String(30), nullable=False)
+    citations: Mapped[list] = mapped_column(JSONB, nullable=False, server_default=_sql_text("'[]'::jsonb"))
+    grounded: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
+    used_web: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=_sql_text("false"))
+    topic_ids: Mapped[list] = mapped_column(JSONB, nullable=False, server_default=_sql_text("'[]'::jsonb"))
+    feedback: Mapped[int | None] = mapped_column(SmallInteger, nullable=True)
+    feedback_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now())
+
+
+class StoredRecommendation(Base):
+    """A recommendation as the dashboard served it to one student, once per id (docs/dashboard-api.md).
+
+    recommendation_key is the dashboard item's public id (16 hex, derived from type, topic, target and
+    evidence), so repeated dashboard reads with the same evidence never add rows. Status moves forward from
+    the student's own study events (recommendation_shown / _opened / _dismissed).
+    """
+
+    __tablename__ = "recommendations"
+    __table_args__ = (
+        CheckConstraint(RECOMMENDATION_TYPE_CHECK, name="type"),
+        CheckConstraint(RECOMMENDATION_STATUS_CHECK, name="status"),
+        CheckConstraint(RECOMMENDATION_PAYLOAD_CHECK, name="payload"),
+        ForeignKeyConstraint(
+            ["topic_id", "course_id"], ["topics.id", "topics.course_id"],
+            name="recommendations_topic_fkey", ondelete="CASCADE",
+        ),  # fmt: skip
+        UniqueConstraint("user_id", "course_id", "recommendation_key"),
+        Index(None, "course_id", "issued_at"),
+    )
+
+    id: Mapped[uuid.UUID] = pk()
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    course_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("courses.id", ondelete="CASCADE"), nullable=False)
+    recommendation_key: Mapped[str] = mapped_column(String(16), nullable=False)
+    basis: Mapped[str] = mapped_column(String(30), nullable=False)
+    type: Mapped[str] = mapped_column(String(20), nullable=False)
+    topic_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False)
+    target: Mapped[dict] = mapped_column(JSONB, nullable=False)
+    reason: Mapped[dict] = mapped_column(JSONB, nullable=False)
+    position: Mapped[int] = mapped_column(SmallInteger, nullable=False)
+    status: Mapped[str] = mapped_column(String(12), nullable=False, server_default=text("'issued'::character varying"))
+    issued_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now())
+    shown_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    clicked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    dismissed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)

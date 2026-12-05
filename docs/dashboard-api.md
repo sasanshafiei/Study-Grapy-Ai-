@@ -188,6 +188,28 @@ reports another model, the call fails or times out, the reply is invalid, there 
 every chosen item lost visibility. Only fixed reason codes are logged
 (`recommendations_fallback reason=…`). The dashboard never fails because of the AI service.
 
+### Stored recommendations
+
+Revision 0014 (`app/recommendations/store.py`). After the response has passed its final authorization and schema
+validation, every served item is written to `recommendations` with its public `id` (as `recommendation_key`), basis,
+type, topic, the rendered `target` and `reason`, and its position. `(student, course, id)` is unique and the id is
+derived from type, topic, target and evidence, so reloading the dashboard with the same evidence stores nothing new;
+a new graded attempt gives new ids and new rows. Professors (403) and other courses store nothing. A storage error
+is logged as `recommendations_not_stored` and never fails the dashboard.
+
+Status comes from the student's own study events (`POST /courses/{id}/study-events`, `STUDY_EVENTS_ENABLED`), with
+the item's `id` as `recommendation_id` and its `type` as `recommendation_type`:
+
+| Event | Stored status | Time column |
+| --- | --- | --- |
+| `recommendation_shown` | `shown` | `shown_at` |
+| `recommendation_opened` | `clicked` | `clicked_at` |
+| `recommendation_dismissed` | `dismissed` | `dismissed_at` |
+
+Status only moves forward (`issued` < `shown` < `clicked` = `dismissed`); the first time of each step is kept. An
+event for an id that was never served to that student in that course, or with another type, changes nothing.
+Dismissed items are not hidden by the server: the dashboard's output is unchanged by storage.
+
 ## Backend-driven decisions (for CE-2)
 
 The API shape follows backend correctness, not the current web types: `accuracy` and `minutes`

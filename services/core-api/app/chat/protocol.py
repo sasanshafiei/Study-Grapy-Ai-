@@ -131,7 +131,7 @@ def build_request(
     limits: Limits,
     history: list[dict] | None = None,
 ) -> dict:
-    """The chat/1 request. `history` (PROPOSED, app/chat/history.py) is added only when there is some."""
+    """The chat/1 request. `history` (PROPOSED, app/chat/sessions.py) is added only when there is some."""
     request = {
         "protocol": PROTOCOL,
         "request_id": str(request_id),

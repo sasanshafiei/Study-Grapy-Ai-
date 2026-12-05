@@ -9,7 +9,9 @@ time. Implementation: `app/dashboard/study_events.py`, table `study_events` (rev
 These events are **untrusted client telemetry**. They never affect grading, mastery, streaks,
 recommendation ranking or professor analytics, and study time derived from them is always
 labelled `client_reported_estimate` — never verified study time. A recommendation event is not
-evidence that a recommendation was issued.
+evidence that a recommendation was issued; it only moves the status (`shown`, `clicked`, `dismissed`) of a
+recommendation that was actually served to this student in this course and stored (revision 0014,
+[dashboard-api.md](dashboard-api.md#stored-recommendations)).
 
 ## Access and limits
 

@@ -29,8 +29,10 @@ Retention: maintenance deletes rows received more than STUDY_EVENTS_RETENTION_DA
 (>= 2 days, longer than the 24-hour acceptance window, so a replay that is still
 acceptable always finds its original). After that, the id could be reused by a client.
 
-These events are untrusted: they never affect grading, mastery, streaks, recommendations
-or analytics. A recommendation event is not evidence that the recommendation was issued.
+These events are untrusted: they never affect grading, mastery, streaks, what is recommended
+or analytics. A recommendation event is not evidence that the recommendation was issued; it
+only moves the status (shown, clicked, dismissed) of a recommendation that was actually served
+to this student in this course and stored (revision 0014, app/recommendations/store.py).
 """
 
 from __future__ import annotations
@@ -51,6 +53,7 @@ from ..config import Settings
 from ..errors import ApiError
 from ..quiz.access import short_tx
 from ..quiz.protocol import canonical_uuid
+from ..recommendations import store as recommendation_store
 from . import materials
 from .access import require_student, study_events_not_allowed
 
@@ -266,6 +269,8 @@ def record(
                      "surface": event.surface, "topic": event.topic_id, "doc": event.document_id,
                      "rec": event.recommendation_id, "rec_type": event.recommendation_type, "now": now},
                 )  # fmt: skip
+                # Revision 0014: the student's own stored recommendation (if it was served) moves forward.
+                recommendation_store.advance(session, user.id, course_id, event, now)
         session.commit()
     accepted = len(fresh)
     return {"accepted": accepted, "duplicates": len(events) - accepted, "results": results,
