@@ -43,7 +43,7 @@ check everything is wired:
 docker compose run --rm migrate                  # alembic upgrade head, as the schema owner
 docker compose run --rm db-init                  # runtime roles and grants: explicit, after every migration
 docker compose up -d                             # restart the API and workers as studygraph_app
-docker compose run --rm migrate alembic current  # expect: 0014 (head) for this version
+docker compose run --rm migrate alembic current  # expect: 0015 (head) for this version
 docker compose exec core-api python -m app.ingestion.admin init-storage --database studygraph   # once
 
 curl localhost:8000/health        # core-api process liveness
@@ -135,6 +135,9 @@ docs/decisions/   one short file per locked decision
 | AI friend 2 | AI-2 learner models | topic extraction, mastery on ASSISTments, recommendations |
 
 ## Next steps for the backend (CE-1)
+
+**Final CE-1 handoff:** [docs/backend-handoff.md](docs/backend-handoff.md) (fresh-clone setup, activation order,
+endpoint reference, client fixes, open decisions and what each team still has to do).
 
 1. ~~Swap `init_db.py` for **Alembic** migrations~~ Done: see [docs/database-migrations.md](docs/database-migrations.md).
 2. Add routers under `app/routers/`: ~~`documents` (upload, list)~~ done, see

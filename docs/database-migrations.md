@@ -150,6 +150,27 @@ Revision 0014 (chat history and stored recommendations, [chat-history.md](chat-h
 - Test 0014 only on disposable infrastructure; `tests/test_migration_0014.py`, `tests/test_chat_sessions.py` and
   `tests/test_recommendations_store.py` cover the round trip, isolation and the checks.
 
+## Revision 0015 rollout
+
+Revision 0015 (allowed sites and LLM usage, [admin-api.md](admin-api.md), [llm-usage.md](llm-usage.md)) is
+additive and rewrites no row:
+
+- `sources.name` (nullable), `sources_website_check` (a `kind = 'website'` row has no provider, a trimmed name,
+  a lower-case host name and a licence) and the partial unique index `sources_domain_idx` (one allowed site per
+  host). Existing rows are untouched; no existing row has kind `website`.
+- `admin_audit_events_shape_check` gains `source_created` (entity kind `source`). The append-only guards are
+  unchanged.
+- `llm_usage`: one row per generative AI call (feature, course, outcome, status, latency; model, prompt version
+  and tokens only from the PROPOSED usage/1 headers). Deleted with its course.
+
+- **Deploy order.** `alembic upgrade head` before the new core-api; `REQUIRED_SCHEMA_REVISION` is `0015`.
+- **Least-privilege runtime.** Re-run `scripts/db_privileges.sql` after the upgrade: the runtime group gets row
+  DML on `llm_usage`; the AI groups get nothing. Until then usage inserts fail and are logged
+  (`llm_usage_not_recorded`); answers are not affected.
+- **Downgrade** to 0014 is refused while an allowed site, a `source_created` audit event or an `llm_usage` row
+  exists. Audit events are append-only, so a database where an admin added a site stays at 0015.
+- Test 0015 only on disposable infrastructure: `tests/test_migration_0015.py`, `tests/test_admin_sites_usage.py`.
+
 ## Everyday commands
 
 ```bash

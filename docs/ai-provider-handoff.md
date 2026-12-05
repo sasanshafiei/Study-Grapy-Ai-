@@ -57,7 +57,7 @@ All names below identify plan interfaces or candidate shapes. Each remains **PRO
 
 ## Proposed usage metadata
 
-The plan requires usage on every response. Existing `/1` bodies reject additional keys. The following optional HTTP extension requires joint CE/AI approval and accounting support. No current CE client requests it. A provider may omit the complete extension. CE must interpret absence as unavailable.
+The plan requires usage on every response. Existing `/1` bodies reject additional keys. The following optional HTTP extension requires joint CE/AI approval and accounting support. CE requests it only with `LLM_USAGE_ACCEPT_PROPOSED_HEADERS=true` (off by default; [llm-usage.md](llm-usage.md)), and AI-1 sends it with `AI1_USAGE_HEADERS=true`. CE records latency and outcome of every call without it. A provider may omit the complete extension. CE must interpret absence as unavailable.
 
 A future client requests `X-StudyGraph-Usage-Profile: studygraph.usage/1`. An implementing provider opts in by echoing that header and returning the following single-valued response headers. Ignore unnegotiated or unknown versions. The proposal covers successful and failed executions. Capability probes and failures before execution may omit the group.
 

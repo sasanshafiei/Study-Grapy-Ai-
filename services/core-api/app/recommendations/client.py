@@ -15,6 +15,7 @@ from __future__ import annotations
 import logging
 import re
 import time
+import uuid
 from collections.abc import Callable
 from dataclasses import dataclass
 
@@ -128,11 +129,14 @@ class AiRecommendationClient(AiChatClient):
             log.warning("recommendations_ai_not_ready reason=%s url=%s", result.reason, self._url)
         return result
 
-    async def rank(self, body: bytes) -> object:
-        """POST one ranking request once. The parsed JSON of a 200, else ChatUpstreamError (code safe to log)."""
+    async def rank(self, body: bytes, course_id: uuid.UUID | None = None) -> object:
+        """POST one ranking request once. The parsed JSON of a 200, else ChatUpstreamError (code safe to log).
+
+        course_id only attributes the call in llm_usage; the request itself carries pseudonymous refs only."""
         response = await self._exchange(
             "POST", RANK_PATH, body,
             deadline=self._settings.ai_recommendations_deadline_seconds, max_bytes=RANK_MAX_RESPONSE_BYTES,
+            usage_course=course_id,
         )  # fmt: skip
         if response.status != 200:
             raise ChatUpstreamError(f"http_{response.status}")

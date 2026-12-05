@@ -23,6 +23,11 @@ The bearer token is only placed in the Authorization header. It never
 appears in logs, reprs or errors; logged URLs never carry credentials
 (AI_SERVICE_URL with user info is refused by parse_service_url).
 
+Usage (revision 0015, app/usage.py): while a recorder is attached (LLM_USAGE_ENABLED), every POST to a
+generative path (chat, quiz, exam, recommendations) is recorded once with its course, outcome, status and
+latency, after the call ends and before its result is returned; usage/1 headers only with
+LLM_USAGE_ACCEPT_PROPOSED_HEADERS. A cancelled call is not recorded.
+
 Capabilities are cached per (service URL, token fingerprint) for at most
 CHAT_CAPABILITIES_CACHE_SECONDS (<= 300 s), in at most MAX_CACHE_ENTRIES
 entries of a few small values each; expired entries are dropped on access.
@@ -39,9 +44,11 @@ from collections.abc import Callable
 from dataclasses import dataclass
 
 import anyio
+import anyio.to_thread
 import httpx
 from pydantic import SecretStr
 
+from .. import usage
 from ..config import Settings
 from ..indexing.client import ServiceUrl, parse_service_url
 from ..json_body import strict_loads
@@ -105,6 +112,10 @@ class CapabilityCache:
         return len(self._entries)
 
 
+def _elapsed_ms(started: float) -> int:
+    return int((time.monotonic() - started) * 1000)
+
+
 def _parse_json(response: RawResponse) -> object:
     media_type = response.content_type.split(";", 1)[0].strip().lower()
     if media_type != "application/json":
@@ -116,6 +127,9 @@ def _parse_json(response: RawResponse) -> object:
 
 
 class AiChatClient:
+    # Set by app/main.py while LLM_USAGE_ENABLED (app/usage.UsageRecorder); None records nothing.
+    usage_recorder: Callable[[usage.Call], None] | None = None
+
     def __init__(
         self,
         settings: Settings,
@@ -149,6 +163,8 @@ class AiChatClient:
         }
         if json_body:
             headers["Content-Type"] = "application/json"
+            if getattr(self._settings, "llm_usage_accept_proposed_headers", False):
+                headers["X-StudyGraph-Usage-Profile"] = usage.PROFILE  # PROPOSED usage/1 (app/usage.py)
         if self._token is not None:
             headers["Authorization"] = f"Bearer {self._token.get_secret_value()}"
         return headers
@@ -171,7 +187,34 @@ class AiChatClient:
         )
 
     async def _exchange(
-        self, method: str, path: str, body: bytes | None, *, deadline: float, max_bytes: int
+        self, method: str, path: str, body: bytes | None, *, deadline: float, max_bytes: int,
+        usage_course: object = None,
+    ) -> RawResponse:
+        feature = usage.FEATURES.get(path) if method == "POST" and self.usage_recorder is not None else None
+        course = usage.course_id_of(usage_course) if feature is not None else None
+        if course is None:
+            return await self._send(method, path, body, deadline=deadline, max_bytes=max_bytes, reported=None)
+        started = time.monotonic()
+        reported: list[usage.Reported | None] = []
+        try:
+            raw = await self._send(method, path, body, deadline=deadline, max_bytes=max_bytes, reported=reported)
+        except ChatUpstreamError as exc:
+            outcome = "timeout" if exc.code in ("deadline", "timeout") else "error"
+            await self._record(usage.Call(feature, course, outcome, None, _elapsed_ms(started)))
+            raise
+        ok = 200 <= raw.status < 300
+        await self._record(usage.Call(feature, course, "ok" if ok else "error", raw.status, _elapsed_ms(started),
+                                      reported[0] if ok and reported else None))  # fmt: skip
+        return raw
+
+    async def _record(self, call: usage.Call) -> None:
+        recorder = self.usage_recorder
+        if recorder is not None:
+            await anyio.to_thread.run_sync(recorder, call)
+
+    async def _send(
+        self, method: str, path: str, body: bytes | None, *, deadline: float, max_bytes: int,
+        reported: list | None,
     ) -> RawResponse:
         url = f"{self._url}{path}"
         try:
@@ -179,6 +222,8 @@ class AiChatClient:
                 async with self._new_client() as client:
                     request = client.build_request(method, url, content=body, headers=self._headers(json_body=body is not None))
                     response = await client.send(request, stream=True)
+                    if reported is not None and getattr(self._settings, "llm_usage_accept_proposed_headers", False):
+                        reported.append(usage.reported_usage(response.headers))
                     try:
                         return await self._read(response, max_bytes)
                     finally:
@@ -242,7 +287,8 @@ class AiChatClient:
         s = self._settings
         body = json.dumps(payload, ensure_ascii=True, separators=(",", ":")).encode("ascii")
         response = await self._exchange(
-            "POST", ANSWER_PATH, body, deadline=s.chat_answer_deadline_seconds, max_bytes=s.chat_max_response_bytes
+            "POST", ANSWER_PATH, body, deadline=s.chat_answer_deadline_seconds, max_bytes=s.chat_max_response_bytes,
+            usage_course=payload.get("course_id"),
         )
         if response.status != 200:
             raise ChatUpstreamError(f"http_{response.status}")

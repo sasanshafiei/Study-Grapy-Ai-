@@ -202,6 +202,7 @@ IDEMPOTENCY_CHECK = (
 ADMIN_AUDIT_ACTIONS = {
     "source_enabled": "source", "source_disabled": "source", "harvest_triggered": "course",
     "parse_retried": "document", "index_retried": "document",
+    "source_created": "source",  # revision 0015: an admin adds an allowed site
 }  # fmt: skip
 ADMIN_AUDIT_SHAPE_CHECK = (
     "((" + " OR ".join(f"(action = '{a}' AND entity_kind = '{k}')" for a, k in ADMIN_AUDIT_ACTIONS.items()) + ")"
@@ -244,4 +245,25 @@ RECOMMENDATION_PAYLOAD_CHECK = (
     " AND position BETWEEN 1 AND 6"
     " AND jsonb_typeof(target) = 'object' AND octet_length(target::text) <= 4096"
     " AND jsonb_typeof(reason) = 'object' AND octet_length(reason::text) <= 4096) IS TRUE"
+)
+
+# Revision 0015: allowed sites added by an admin (sources.kind 'website', provider NULL; docs/admin-api.md) and
+# one llm_usage row per generative call to the AI service (docs/llm-usage.md). A website row carries its name, a
+# lower-case host name and a licence; other rows are unconstrained here. Token counts, model and prompt version
+# are present only together, only on a successful call, and only from the PROPOSED usage/1 headers.
+SOURCE_WEBSITE_CHECK = (
+    "(kind <> 'website' OR (provider IS NULL AND name IS NOT NULL AND name = btrim(name)"
+    " AND char_length(name) BETWEEN 1 AND 100 AND domain IS NOT NULL AND char_length(domain) <= 253"
+    " AND domain ~ '^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z]{2,63}$'"
+    " AND licence IS NOT NULL AND licence = btrim(licence) AND char_length(licence) BETWEEN 1 AND 100)) IS TRUE"
+)
+LLM_USAGE_FEATURE_CHECK = "feature IN ('chat', 'quiz', 'exam', 'recommendations')"
+LLM_USAGE_SHAPE_CHECK = (
+    "(outcome IN ('ok', 'error', 'timeout') AND latency_ms BETWEEN 0 AND 86400000"
+    " AND (http_status IS NULL OR http_status BETWEEN 100 AND 599)"
+    " AND (outcome <> 'ok' OR http_status BETWEEN 200 AND 299)"
+    " AND ((model IS NULL AND prompt_version IS NULL AND input_tokens IS NULL AND output_tokens IS NULL"
+    " AND reported_latency_ms IS NULL)"
+    " OR (outcome = 'ok' AND char_length(model) BETWEEN 1 AND 100 AND char_length(prompt_version) BETWEEN 1 AND 100"
+    " AND input_tokens >= 0 AND output_tokens >= 0 AND reported_latency_ms >= 0))) IS TRUE"
 )

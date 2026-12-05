@@ -136,7 +136,7 @@ def overview(factory: sessionmaker[Session], user: CurrentUser, settings: Settin
 # so the page order and the cursor key compare the same value.
 _SOURCES = text(
     """
-    SELECT s.id, s.kind, s.provider, s.language, s.domain, s.licence, s.licence_url, s.enabled,
+    SELECT s.id, s.kind, s.name, s.provider, s.language, s.domain, s.licence, s.licence_url, s.enabled,
            s.created_at AT TIME ZONE 'UTC' AS created_at,
            (SELECT count(*) FROM harvest_targets t WHERE t.source_id = s.id) AS courses,
            dc.pending, dc.indexed, dc.failed, dc.stale,
@@ -169,7 +169,7 @@ def _source(row) -> dict:
         last_run = {"id": str(row.run_id), "status": row.run_status, "created_at": _iso(row.run_created_at),
                     "finished_at": _iso(row.run_finished_at), "error_code": row.run_error_code}  # fmt: skip
     return {
-        "id": str(row.id), "kind": row.kind, "provider": row.provider, "language": row.language,
+        "id": str(row.id), "kind": row.kind, "name": row.name, "provider": row.provider, "language": row.language,
         "domain": row.domain, "licence": row.licence, "licence_url": row.licence_url, "enabled": bool(row.enabled),
         "created_at": _iso(row.created_at), "courses": row.courses,
         "documents": {"pending": row.pending, "indexed": row.indexed, "failed": row.failed, "stale": row.stale},
@@ -251,3 +251,57 @@ def _page(rows, limit: int, shape, endpoint: str, user_id: uuid.UUID, filters: d
         last = items[-1]
         next_cursor = encode_cursor(endpoint, user_id, None, None, filters, last.created_at, last.id)
     return {"items": [shape(row) for row in items], "next_cursor": next_cursor}
+
+
+# --- LLM usage (revision 0015, docs/llm-usage.md) ---------------------------------------------------------
+
+_USAGE_SINCE = text("SELECT now() - make_interval(days => :days)")
+_USAGE_FEATURES = text(
+    """
+    SELECT feature, count(*) AS calls,
+           count(*) FILTER (WHERE outcome = 'ok') AS ok,
+           count(*) FILTER (WHERE outcome = 'error') AS errors,
+           count(*) FILTER (WHERE outcome = 'timeout') AS timeouts,
+           CAST(round(avg(latency_ms)) AS integer) AS avg_latency_ms,
+           percentile_disc(0.95) WITHIN GROUP (ORDER BY latency_ms) AS p95_latency_ms,
+           max(latency_ms) AS max_latency_ms,
+           count(model) AS reported_calls,
+           coalesce(sum(input_tokens), 0) AS input_tokens,
+           coalesce(sum(output_tokens), 0) AS output_tokens
+    FROM llm_usage WHERE created_at >= :since
+    GROUP BY feature ORDER BY feature
+    """
+)
+_USAGE_MODELS = text(
+    """
+    SELECT feature, model, prompt_version, count(*) AS calls,
+           sum(input_tokens) AS input_tokens, sum(output_tokens) AS output_tokens,
+           CAST(round(avg(reported_latency_ms)) AS integer) AS avg_latency_ms
+    FROM llm_usage WHERE created_at >= :since AND model IS NOT NULL
+    GROUP BY feature, model, prompt_version
+    ORDER BY calls DESC, feature, model, prompt_version
+    LIMIT 50
+    """
+)
+
+
+def usage(factory: sessionmaker[Session], user: CurrentUser, settings, days: int) -> dict:
+    """AI calls of the last `days` days per feature, and per reported model and prompt version (top 50)."""
+    with short_tx(factory, read_only=True, snapshot=True) as session:
+        require_admin(session, user)
+        since = session.execute(_USAGE_SINCE, {"days": days}).scalar_one()
+        features = session.execute(_USAGE_FEATURES, {"since": since}).all()
+        models = session.execute(_USAGE_MODELS, {"since": since}).all()
+    return {
+        "days": days, "since": _iso(since), "recording": bool(settings.llm_usage_enabled),
+        "headers_accepted": bool(settings.llm_usage_accept_proposed_headers),
+        "features": [{
+            "feature": r.feature, "calls": r.calls, "ok": r.ok, "errors": r.errors, "timeouts": r.timeouts,
+            "latency_ms": {"avg": r.avg_latency_ms, "p95": r.p95_latency_ms, "max": r.max_latency_ms},
+            "reported_calls": r.reported_calls, "input_tokens": r.input_tokens, "output_tokens": r.output_tokens,
+        } for r in features],
+        "models": [{
+            "feature": r.feature, "model": r.model, "prompt_version": r.prompt_version, "calls": r.calls,
+            "input_tokens": r.input_tokens, "output_tokens": r.output_tokens, "avg_latency_ms": r.avg_latency_ms,
+        } for r in models],
+    }  # fmt: skip

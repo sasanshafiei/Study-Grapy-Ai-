@@ -21,6 +21,7 @@ from dataclasses import dataclass, field
 from ..chat.protocol import has_forbidden_controls
 from ..errors import ApiError
 from ..quiz.protocol import canonical_uuid
+from ..media_types import PPTX_MEDIA_TYPE
 from .http import sha256_hex
 
 QUESTION_TYPES = ("mcq", "true_false", "short")
@@ -220,8 +221,9 @@ def _parse_source_refs(raw) -> tuple[tuple[uuid.UUID, int], ...]:
     return tuple(refs)
 
 
-def locator_label(page: int) -> str:
-    return f"p. {page}"
+def locator_label(page: int, mime_type: str | None = None) -> str:
+    """A PowerPoint upload's page n is its slide n (app/ingestion/extract_child.py)."""
+    return f"slide {page}" if mime_type == PPTX_MEDIA_TYPE else f"p. {page}"
 
 
 # --- exams ----------------------------------------------------------------------------------------------------

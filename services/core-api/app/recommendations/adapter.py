@@ -295,7 +295,7 @@ async def recommend(state, user: CurrentUser, course_id: uuid.UUID, inp: Ranking
             request = build_request(inp, pins, caps)
             if not request.body["candidates"]:
                 raise Fallback("no_candidates")
-            reply = await client.rank(encode(request.body))
+            reply = await client.rank(encode(request.body), course_id=course_id)
         items = check_reply(request, reply)
         chosen = [request.candidates[i["candidate_id"]] for i in items]
         visible = await run_in_threadpool(recheck, state.session_factory, user, course_id, chosen)

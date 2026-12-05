@@ -470,3 +470,29 @@ allowlist entry, a licence check and a wider unique index. Mathematics, figures 
 some sentences read with gaps. A module that fails a quality gate (e.g. a short chapter introduction) is
 requested again by each later run's catalogue. A module that moves to another chapter with unchanged text keeps
 its earlier title. GitHub's unauthenticated limit is shared by everything behind the same egress address.
+
+## 13. robots.txt, allowed sites and the page lifecycle (final CE-1 status)
+
+**robots.txt, per connector.** robots.txt governs crawlers that fetch web pages. Neither connector crawls pages:
+
+| Connector | What it requests | Policy it follows instead |
+| --- | --- | --- |
+| Wikipedia | the MediaWiki Action API only (`https://{lang}.wikipedia.org/w/api.php`, fixed parameters; never article HTML) | Wikimedia API etiquette: a descriptive `HARVEST_USER_AGENT` with contact, one request at a time per run, `maxlag`, `Retry-After`/429/503 back-off, per-provider request budgets (§5) |
+| OpenStax | GitHub's documented REST API (`api.github.com`, GET only, the allowlisted book repositories; §12) | GitHub REST API terms and rate limits: `Retry-After` and rate-limit back-off, budgets |
+
+So no robots.txt is fetched today, deliberately. **Any future connector that fetches arbitrary pages** (an
+allowed-site fetcher, or pages from a Lane B search result) must, before each new host: fetch
+`https://{host}/robots.txt` with the harvest User-Agent (cached at most 24 h), skip every disallowed path,
+treat a 4xx robots.txt as "allowed" and a 5xx or timeout as "not allowed for this run", and fetch only hosts
+on the admin allowlist (`sources.kind = 'website'`, enabled; `POST /api/v1/admin/sources`), with the same
+transport rules (§5: no redirects, public addresses only, size and time caps). That fetcher is
+not built; it is blocked on the Lane B / search-provider decision ([backend-handoff.md](backend-handoff.md)).
+
+**Page lifecycle (implemented).** A page is marked missing only after two observations at least
+`HARVEST_MISSING_CONFIRM_SECONDS` apart that the provider definitively reports it gone (API `missing`, a
+redirect, or moved out of the article namespace; §7). Provider errors, timeouts, throttling, ambiguous answers
+and disappearing from search results never count. The version then becomes `stale` with the evidence stored,
+and stale documents leave retrieval at once (`retrieve_index_chunks` and citation verification require
+`indexed`). A replaced revision goes `stale` (`superseded`) only when its successor is indexed. Nothing is
+deleted. An admin disables a failing source with `PUT /api/v1/admin/sources/{id}/enabled` (its active runs are
+cancelled; its documents stop being citable) and sees runs in `GET /api/v1/admin/jobs?kind=harvest`.

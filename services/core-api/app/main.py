@@ -23,6 +23,7 @@ from .routers import admin, auth, chat, courses, dashboard, documents, exam_ques
 from .schemas.documents import ErrorBody
 from .schemas.openapi import STRING, enum, exact
 from .storage import LocalFileStorage
+from .usage import UsageRecorder
 
 _DEFAULT = object()
 
@@ -112,6 +113,12 @@ def create_app(
     except InvalidServiceUrl:
         app.state.exam_client = None
     app.state.exam_generation_limiter = ConcurrencyLimiter(2, 1)
+    # Revision 0015: one llm_usage row per generative call of the clients built here (app/usage.py).
+    recorder = UsageRecorder(session_factory) if settings.llm_usage_enabled else None
+    for client in (app.state.chat_client, app.state.quiz_client, app.state.recommendation_client,
+                   app.state.exam_client):  # fmt: skip
+        if isinstance(client, AiChatClient):
+            client.usage_recorder = recorder
     app.state.join_rate_limiter = RateLimiter(
         settings.join_rate_limit_attempts, settings.join_rate_limit_window_seconds, settings.join_rate_limit_max_users
     )

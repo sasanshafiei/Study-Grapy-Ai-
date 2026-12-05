@@ -39,7 +39,7 @@ from sqlalchemy.dialects.postgresql import ARRAY, JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
 from .db import Base
-from .schema_checks import (  # shared verbatim with migrations 0007, 0008, 0012, 0013 and 0014
+from .schema_checks import (  # shared verbatim with migrations 0007, 0008, 0012, 0013, 0014 and 0015
     ADMIN_AUDIT_SHAPE_CHECK,
     AUDIT_SHAPE_CHECK,
     BLUEPRINT_VALUES_CHECK,
@@ -56,6 +56,8 @@ from .schema_checks import (  # shared verbatim with migrations 0007, 0008, 0012
     EXAM_STATE_CHECK,
     EXAM_STATUS_CHECK,
     IDEMPOTENCY_CHECK,
+    LLM_USAGE_FEATURE_CHECK,
+    LLM_USAGE_SHAPE_CHECK,
     MODEL_STATE_CHECK,
     OUTBOX_LIFECYCLE_CHECK,
     OUTBOX_STATUS_CHECK,
@@ -70,6 +72,7 @@ from .schema_checks import (  # shared verbatim with migrations 0007, 0008, 0012
     REVISION_DOMAIN_CHECK,
     REVISION_PURPOSE_CHECK,
     SCORE_PROVENANCE_CHECK,
+    SOURCE_WEBSITE_CHECK,
     STREAM_BATCH_CHECK,
     STREAM_COUNTERS_CHECK,
     STREAM_ERROR_CHECK,
@@ -165,6 +168,9 @@ class Source(Base):
     # --- added by revision 0011 (WP-6): the allowlisted OpenStax book of an openstax source (else NULL).
     # A BEFORE INSERT trigger stores every new openstax row disabled; only enable-source activates it.
     provider_book: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    # --- added by revision 0015: the display name of an allowed site an admin added (kind 'website', no
+    # provider; POST /api/v1/admin/sources). NULL for every other source.
+    name: Mapped[str | None] = mapped_column(String(100), nullable=True)
 
     __table_args__ = (
         CheckConstraint(
@@ -176,6 +182,8 @@ class Source(Base):
             name="provider",
         ),
         Index(None, "provider", "language", unique=True, postgresql_where=text("provider IS NOT NULL")),
+        CheckConstraint(SOURCE_WEBSITE_CHECK, name="website"),
+        Index(None, "domain", unique=True, postgresql_where=text("kind = 'website'")),
     )
 
 
@@ -1626,3 +1634,32 @@ class StoredRecommendation(Base):
     shown_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     clicked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     dismissed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+class LlmUsage(Base):
+    """One generative call from core-api to the AI service (docs/llm-usage.md; revision 0015).
+
+    Latency and outcome are measured by core-api for every chat, quiz, exam and recommendation call. Model,
+    prompt version and token counts come only from the PROPOSED usage/1 response headers, and only when
+    LLM_USAGE_ACCEPT_PROPOSED_HEADERS is on. No user, question or answer is stored here.
+    """
+
+    __tablename__ = "llm_usage"
+    __table_args__ = (
+        CheckConstraint(LLM_USAGE_FEATURE_CHECK, name="feature"),
+        CheckConstraint(LLM_USAGE_SHAPE_CHECK, name="shape"),
+        Index(None, "created_at"),
+    )
+
+    id: Mapped[uuid.UUID] = pk()
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now())
+    feature: Mapped[str] = mapped_column(String(20), nullable=False)
+    course_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("courses.id", ondelete="CASCADE"), nullable=False)
+    outcome: Mapped[str] = mapped_column(String(10), nullable=False)
+    http_status: Mapped[int | None] = mapped_column(SmallInteger, nullable=True)
+    latency_ms: Mapped[int] = mapped_column(Integer, nullable=False)
+    model: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    prompt_version: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    input_tokens: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    output_tokens: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    reported_latency_ms: Mapped[int | None] = mapped_column(Integer, nullable=True)

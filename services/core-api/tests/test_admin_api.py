@@ -231,8 +231,9 @@ def test_sources_contract_counts_filter_and_paging(api, world, admin, course):
     page = _get(api, admin, "/api/v1/admin/sources", limit=1).json()
     assert [s["id"] for s in page["items"]] == [str(first)] and page["next_cursor"]
     item = page["items"][0]
-    assert set(item) == {"id", "kind", "provider", "language", "domain", "licence", "licence_url", "enabled",
+    assert set(item) == {"id", "kind", "name", "provider", "language", "domain", "licence", "licence_url", "enabled",
                          "created_at", "courses", "documents", "last_run"}  # fmt: skip
+    assert item["name"] is None  # only allowed sites (revision 0015) carry a name
     assert item["enabled"] is True and item["courses"] == 1
     assert item["documents"] == {"pending": 0, "indexed": 1, "failed": 0, "stale": 1}
     assert item["last_run"]["id"] == str(latest) and item["last_run"]["status"] == "succeeded"

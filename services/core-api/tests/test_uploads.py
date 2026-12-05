@@ -95,7 +95,9 @@ def test_pdf_by_extension_and_declared_type_is_accepted(name, declared):
 @pytest.mark.parametrize(
     "name, declared",
     [
-        ("Slides.pptx", "application/vnd.openxmlformats-officedocument.presentationml.presentation"),
+        ("Slides.ppt", "application/vnd.ms-powerpoint"),  # legacy binary PowerPoint: only .pptx is supported
+        ("Slides.pptx", "application/pdf"),  # MIME type does not match the extension
+        ("Slides.pptx", "text/html"),
         ("Notes.txt", "text/plain"),
         ("Notes.pdf.exe", "application/pdf"),
         ("Notes", "application/pdf"),

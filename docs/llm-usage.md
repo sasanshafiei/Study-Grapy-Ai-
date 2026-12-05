@@ -1,0 +1,58 @@
+# LLM usage (revision 0015)
+
+core-api records one `llm_usage` row for every generative call it makes to the AI service, and admins read a
+summary at `GET /api/v1/admin/usage`. Code: `services/core-api/app/usage.py` (recorder and header parsing), the
+shared client `app/chat/client.py` (`_exchange`), `app/admin/observability.py` (`usage`).
+
+## What is recorded
+
+| Column | Source |
+| --- | --- |
+| `feature` | `chat` (`/ai/v1/chat/answer`), `quiz` (`/ai/v1/quiz/generate`), `exam` (`/ai/v1/exam/generate`), `recommendations` (`/ai/v1/recommendations/rank`) |
+| `course_id` | the course of the request (rows are deleted with the course) |
+| `outcome`, `http_status` | `ok` (2xx), `error` (any other status, or a transport/framing failure without one), `timeout` (deadline or socket timeout) |
+| `latency_ms` | measured by core-api around the whole call |
+| `model`, `prompt_version`, `input_tokens`, `output_tokens`, `reported_latency_ms` | only from the PROPOSED usage/1 response headers, only on a successful call, only while `LLM_USAGE_ACCEPT_PROPOSED_HEADERS=true` |
+
+Not recorded: capability probes, embedding/index calls, mastery delivery, the user, the question, the answer,
+the prompt, or any credential. A cancelled call (the client went away) is not recorded. A failed insert is
+logged as `llm_usage_not_recorded` (class and SQLSTATE only) and never changes the call's result.
+
+## Settings
+
+| Variable | Default | Effect |
+| --- | --- | --- |
+| `LLM_USAGE_ENABLED` | `true` | Record calls. Needs `scripts/db_privileges.sql` re-run after the 0015 upgrade (runtime role: row access to `llm_usage`). |
+| `LLM_USAGE_ACCEPT_PROPOSED_HEADERS` | `false` | Ask for and store usage/1 values: the request carries `X-StudyGraph-Usage-Profile: studygraph.usage/1`. AI-1 sends the headers when `AI1_USAGE_HEADERS=true`. |
+
+usage/1 is a proposal ([ai-provider-handoff.md, "Proposed usage metadata"](ai-provider-handoff.md#proposed-usage-metadata)),
+not agreed: keep `LLM_USAGE_ACCEPT_PROPOSED_HEADERS` off on shared stacks until CE-1, AI-1 and AI-2 sign off.
+CE takes the six headers `X-StudyGraph-Usage-Profile`, `-Model`, `-Prompt-Version`, `-Latency-Ms`,
+`-Input-Tokens`, `-Output-Tokens` only when each appears exactly once, the profile is `studygraph.usage/1`,
+model and prompt match `[A-Za-z0-9][A-Za-z0-9._:/+-]{0,99}` and the numbers are plain unsigned integers below
+10^9; otherwise none of them is stored (`unknown` counts as missing). `X-StudyGraph-Execution-Id` is not
+stored.
+
+## Admin summary
+
+`GET /api/v1/admin/usage?days=7` (1 to 90; admin only; `Cache-Control: no-store`):
+
+```json
+{
+  "days": 7, "since": "2026-11-28T18:00:00+00:00", "recording": true, "headers_accepted": false,
+  "features": [{"feature": "chat", "calls": 42, "ok": 40, "errors": 1, "timeouts": 1,
+                "latency_ms": {"avg": 2300, "p95": 5100, "max": 9800},
+                "reported_calls": 0, "input_tokens": 0, "output_tokens": 0}],
+  "models": []
+}
+```
+
+`models` lists the top 50 (feature, model, prompt version) groups of calls with usage/1 values. There is no cost
+field: the demo uses local Ollama (no cost) and no price per token has been agreed. A cost view multiplies the
+token sums by an agreed price outside the API.
+
+## Retention
+
+Rows are kept until their course is deleted. There is no automatic expiry yet; a retention period is part of the
+retention decision listed in [backend-handoff.md](backend-handoff.md). The downgrade of revision 0015 refuses
+while rows exist.
