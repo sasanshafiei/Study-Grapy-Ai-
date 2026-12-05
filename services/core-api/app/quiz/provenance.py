@@ -81,7 +81,9 @@ def _check(row, document_id: uuid.UUID, course_id: uuid.UUID, locator: object, q
         raise VerificationFailed("course_mismatch")
     if not _same_locator(locator, row.locator):
         raise VerificationFailed("locator_mismatch")
-    label = public_locator(row.locator, row.mime_type)
+    # _ROWS always selects d.mime_type; AI-1's cross-checks (services/ai-service/tests) pass rows without it,
+    # which label pages as before (PDF).
+    label = public_locator(row.locator, getattr(row, "mime_type", None))
     if len(normalize(quote)) < MIN_QUOTE_CHARS:
         raise VerificationFailed("quote_too_short")
     return public_title(row.title), label, snippet_for(row.text, quote)

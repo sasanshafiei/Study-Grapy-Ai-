@@ -38,6 +38,7 @@ from starlette.formparsers import MultiPartException, MultiPartParser
 from starlette.requests import ClientDisconnect
 
 from .errors import ApiError
+from .media_types import PDF_MEDIA_TYPE, PPTX_MEDIA_TYPE  # also imported from here by older callers
 
 FILE_FIELD = "file"
 MAX_FILENAME_CHARS = 255
@@ -48,7 +49,6 @@ MAX_FORM_FIELDS = 4  # text fields tolerated (and ignored) next to the file
 SIGNATURE_WINDOW = 1024  # bytes inspected at the start and at the end of the file
 
 PDF_EXTENSION = ".pdf"
-PDF_MEDIA_TYPE = "application/pdf"
 # Declared part types accepted for a .pdf file. Browsers send application/pdf;
 # application/octet-stream is what they send when they do not know the type.
 # The content check below is what actually decides.
@@ -58,7 +58,6 @@ _PDF_HEADER = re.compile(rb"^%PDF-[12]\.[0-9]")
 _PDF_EOF = b"%%EOF"
 
 PPTX_EXTENSION = ".pptx"
-PPTX_MEDIA_TYPE = "application/vnd.openxmlformats-officedocument.presentationml.presentation"
 # Declared part types accepted for a .pptx file; the content check decides.
 ACCEPTED_PPTX_DECLARED_TYPES = frozenset(
     {PPTX_MEDIA_TYPE, "application/zip", "application/x-zip-compressed", "application/octet-stream", ""}

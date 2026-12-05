@@ -21,7 +21,7 @@ from dataclasses import dataclass, field
 from ..chat.protocol import has_forbidden_controls
 from ..errors import ApiError
 from ..quiz.protocol import canonical_uuid
-from ..uploads import PPTX_MEDIA_TYPE
+from ..media_types import PPTX_MEDIA_TYPE
 from .http import sha256_hex
 
 QUESTION_TYPES = ("mcq", "true_false", "short")

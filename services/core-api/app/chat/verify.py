@@ -57,7 +57,7 @@ from sqlalchemy.orm import Session
 
 from ..auth import CurrentUser
 from ..services.course_access import require_read
-from ..uploads import PPTX_MEDIA_TYPE
+from ..media_types import PPTX_MEDIA_TYPE
 from .db import apply_short_timeouts
 from .protocol import ProposedAnswer, has_forbidden_controls
 from .scopes import SCOPE_ORIGINS
