@@ -90,6 +90,12 @@ EXCLUDED_SECTION_TITLES = frozenset(
 )  # fmt: skip
 
 
+# The one licence's canonical, deed and legal-code URLs. Live en.wikipedia declares ".../by-sa/4.0/deed.en".
+_LICENCE_URL_FORMS = re.compile(
+    r"https://creativecommons\.org/licenses/by-sa/4\.0(?:/(?:deed\.[a-z]{2,3}(?:-[a-z]{2,4})?|legalcode(?:\.[a-z]{2,3})?))?/?"
+)
+
+
 def check_rightsinfo(info: object) -> None:
     """Fail closed unless the provider's declared site licence is CC BY-SA 4.0 (ProviderError, not retryable)."""
     if not isinstance(info, dict):
@@ -97,9 +103,10 @@ def check_rightsinfo(info: object) -> None:
     url, label = info.get("url"), info.get("text")
     if not isinstance(url, str) or not isinstance(label, str) or not url.strip() or not label.strip():
         raise ProviderError("licence_unverified", "rightsinfo url or text missing", retryable=False)
-    if url.strip().rstrip("/").lower() != LICENCE_URL.rstrip("/"):
+    if not _LICENCE_URL_FORMS.fullmatch(url.strip().lower()):
         raise ProviderError("licence_mismatch", "declared licence URL is not CC BY-SA 4.0", retryable=False)
-    folded = label.casefold()
+    # Live en.wikipedia spells the name "Attribution-Share Alike 4.0": fold the spellings of that one name.
+    folded = label.casefold().replace("share alike", "sharealike").replace("share-alike", "sharealike")
     if "attribution-sharealike" not in folded or "4.0" not in folded or any(
         marker in folded for marker in ("noncommercial", "non-commercial", "noderiv", "no-deriv", "3.0", "2.5", "gfdl")
     ):

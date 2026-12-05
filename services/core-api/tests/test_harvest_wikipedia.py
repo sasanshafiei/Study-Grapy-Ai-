@@ -232,9 +232,34 @@ def test_the_declared_licence_is_requested_and_accepted_when_it_matches():
         assert (params["action"], params["meta"], params["siprop"]) == ("query", "siteinfo", "rightsinfo")
 
 
+# What en.wikipedia actually declared on 2026-12-05 (integration rehearsal), and the other forms of the same licence.
+CC_LICENSES = "https://creativecommons.org/licenses/"
+LIVE_ENWIKI_RIGHTS = {"url": CC_LICENSES + "by-sa/4.0/deed.en", "text": "Creative Commons Attribution-Share Alike 4.0"}
+
+
+@pytest.mark.parametrize(
+    "rights",
+    [
+        LIVE_ENWIKI_RIGHTS,
+        {**GOOD_RIGHTS, "url": CC_LICENSES + "by-sa/4.0/deed.de"},
+        {**GOOD_RIGHTS, "url": CC_LICENSES + "by-sa/4.0/legalcode"},
+        {**GOOD_RIGHTS, "text": "Creative Commons Attribution-Share-Alike 4.0 International"},
+    ],
+)
+def test_the_live_wikipedia_declaration_of_cc_by_sa_4_is_accepted(rights):
+    connector, _ = _connector(json_response({"query": {"rightsinfo": rights}}))
+    connector.verify_licence()
+
+
 @pytest.mark.parametrize(
     "rights, code",
     [
+        ({**LIVE_ENWIKI_RIGHTS, "url": CC_LICENSES + "by-nc-sa/4.0/deed.en"}, "licence_mismatch"),
+        ({**LIVE_ENWIKI_RIGHTS, "url": CC_LICENSES + "by-sa/3.0/deed.en"}, "licence_mismatch"),
+        ({**LIVE_ENWIKI_RIGHTS, "url": CC_LICENSES + "by-sa/4.0/deed.en/../../by-nc/4.0"}, "licence_mismatch"),
+        ({**LIVE_ENWIKI_RIGHTS, "url": CC_LICENSES + "by-sa/4.0/deed.en?x=1"}, "licence_mismatch"),
+        ({**LIVE_ENWIKI_RIGHTS, "text": "Creative Commons Attribution-NonCommercial-Share Alike 4.0"}, "licence_mismatch"),
+        ({**LIVE_ENWIKI_RIGHTS, "text": "Creative Commons Attribution-Share Alike 3.0"}, "licence_mismatch"),
         ({"url": "https://creativecommons.org/licenses/by-nc-sa/4.0/", "text": GOOD_RIGHTS["text"]}, "licence_mismatch"),
         ({"url": "https://creativecommons.org/licenses/by-sa/3.0/", "text": GOOD_RIGHTS["text"]}, "licence_mismatch"),
         ({"url": "http://creativecommons.org.evil.example/licenses/by-sa/4.0/", "text": GOOD_RIGHTS["text"]}, "licence_mismatch"),
