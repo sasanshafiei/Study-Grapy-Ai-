@@ -159,6 +159,12 @@ def test_no_endpoint_exposes_parsed_content():
         "/api/v1/courses/join": ["post"],
         "/api/v1/courses/{course_id}/topics": ["get"],
         "/api/v1/courses/{course_id}/chat": ["post"],
+        # Revision 0014: the caller's own stored conversations. Messages carry the verified answer text and the
+        # public citations exactly as the chat stream delivered them (snippets from verified chunks); feedback
+        # returns a rating only. None reads document_sections.
+        "/api/v1/courses/{course_id}/chat/sessions": ["get"],
+        "/api/v1/courses/{course_id}/chat/sessions/{session_id}/messages": ["get"],
+        "/api/v1/courses/{course_id}/chat/messages/{message_id}/feedback": ["put"],
         # M7: quizzes and attempts; their citation snippets, too, come only from verified chunks.
         "/api/v1/courses/{course_id}/quizzes": ["post"],
         "/api/v1/courses/{course_id}/quizzes/{quiz_id}": ["get"],
