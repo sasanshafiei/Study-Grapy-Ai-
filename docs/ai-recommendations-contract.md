@@ -1,10 +1,9 @@
 # studygraph.recommendations/1 — agreed AI recommendation ranking
 
 **Status: AGREED by CE-1 and AI-2 ([decision 0003](decisions/0003-recommendations-metric-retention.md),
-D5). The AI side is implemented (WP-G); the CE adapter is not.** M8 ships only the deterministic
-`rule_based/1` recommendations ([dashboard-api.md](dashboard-api.md)). `AI_RECOMMENDATIONS_ENABLED`
-exists so that the switch is documented, and Settings refuses `true`: core-api does not call the
-ranker yet.
+D5). Both sides are implemented (WP-G).** The CE adapter (`services/core-api/app/recommendations/`)
+renders `model_ranked/1` on the dashboard while `AI_RECOMMENDATIONS_ENABLED=true` (default `false`) and
+serves `rule_based/1` otherwise and on every failure; details in [dashboard-api.md](dashboard-api.md).
 
 ## Where it lives
 
@@ -18,7 +17,9 @@ ranker yet.
   (`services/ai-service/app/recommendations/`). It is stateless: it reads only the request and
   keeps nothing. Capabilities: `max_items` 6, `max_evidence` 500, `max_candidates` 300.
 - Rules the JSON schema cannot express are checked by `protocol.validate_request` (request) and
-  `protocol.check_response` (response); core-api can reuse the latter as its response check.
+  `protocol.check_response` (response). Core-api runs both on a byte-identical copy of that module
+  (`services/core-api/app/recommendations/protocol.py`; `contracts/tests/test_ce_recommendation_adapter.py`
+  fails if the copies differ). A change to the validator is made in both files in one pull request.
 
 ## Principle: the AI ranks candidates, core-api decides
 
@@ -76,5 +77,6 @@ text or evidence that core-api did not send.
 Core-api renders the text from templates and the persisted records (title, URL, licence), labels
 items `basis: "model_ranked/1"`, keeps `evidence_strength` from its own evidence, re-checks
 visibility in the response snapshot, and serves `rule_based/1` whenever the AI is unavailable,
-refused or slow. Interaction events (shown/opened/dismissed) stay untrusted telemetry and are not
+refused or slow. The ranker `0.1.0` does not emit `review_due` (it ignores `next_review_at`); using
+it is a new, reviewed pin. Interaction events (shown/opened/dismissed) stay untrusted telemetry and are not
 training labels without a separate approval.

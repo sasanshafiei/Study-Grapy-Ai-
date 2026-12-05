@@ -19,6 +19,7 @@ from .chat.history import ConversationMemory
 from .exams.generation import AiExamClient
 from .limits import ConcurrencyLimiter, RateLimiter
 from .quiz.client import AiQuizClient
+from .recommendations.client import AiRecommendationClient
 from .routers import admin, auth, chat, courses, dashboard, documents, exam_questions, exams, quizzes
 from .schemas.documents import ErrorBody
 from .schemas.openapi import STRING, enum, exact
@@ -98,6 +99,11 @@ def create_app(
         except InvalidServiceUrl:
             quiz_client = None
     app.state.quiz_client = quiz_client
+    # Decision 0003 (D5): the AI ranking client, only while AI_RECOMMENDATIONS_ENABLED (None: rule_based/1).
+    try:
+        app.state.recommendation_client = AiRecommendationClient(settings) if settings.ai_recommendations_enabled else None
+    except InvalidServiceUrl:
+        app.state.recommendation_client = None
     app.state.quiz_limiter = ConcurrencyLimiter(settings.quiz_max_concurrent, 1)
     app.state.chat_limiter = ConcurrencyLimiter(settings.chat_max_concurrent, settings.chat_max_concurrent_per_user)
     app.state.chat_memory = ConversationMemory(settings.chat_history_exchanges, settings.chat_history_ttl_seconds)

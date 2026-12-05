@@ -4610,7 +4610,10 @@
           "code": {
             "enum": [
               "recent_errors",
-              "not_practised"
+              "not_practised",
+              "low_recent_accuracy",
+              "low_prediction",
+              "review_due"
             ],
             "title": "Code",
             "type": "string"
@@ -4666,7 +4669,10 @@
         "additionalProperties": false,
         "properties": {
           "basis": {
-            "const": "rule_based/1",
+            "enum": [
+              "rule_based/1",
+              "model_ranked/1"
+            ],
             "title": "Basis",
             "type": "string"
           },
@@ -4726,7 +4732,10 @@
         "additionalProperties": false,
         "properties": {
           "basis": {
-            "const": "rule_based/1",
+            "enum": [
+              "rule_based/1",
+              "model_ranked/1"
+            ],
             "title": "Basis",
             "type": "string"
           },

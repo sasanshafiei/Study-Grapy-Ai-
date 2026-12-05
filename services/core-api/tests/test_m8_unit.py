@@ -53,7 +53,8 @@ def test_m8_flag_defaults():
     [
         {"analytics_min_group_size": 4},
         {"analytics_publication_delay_seconds": 60},
-        {"ai_recommendations_enabled": True},
+        {"ai_recommendations_deadline_seconds": 0},
+        {"ai_recommendations_deadline_seconds": 11},
         {"mastery_queue": "ingestion.maintenance"},
         {"mastery_delivery_enabled": True, "mastery_pseudonym_key": None},
         {"mastery_delivery_enabled": True, "mastery_pseudonym_key": SecretStr("")},

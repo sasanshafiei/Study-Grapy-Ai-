@@ -293,8 +293,13 @@ class Settings(BaseSettings):
     # 24-hour acceptance window, so an acceptable replay always finds its original.
     study_events_retention_days: int = Field(default=180, ge=2, le=3650)
     study_events_cleanup_batch: int = Field(default=1000, ge=1, le=100_000)
-    # Proposed AI recommendation ranking (docs/ai-recommendations-contract.md): not implemented in M8.
+    # AI recommendation ranking over studygraph.recommendations/1 (decision 0003, D5;
+    # docs/ai-recommendations-contract.md). Off by default. While on, the dashboard asks the AI service
+    # to rank its own rule_based/1 candidates and renders model_ranked/1; any failure (no token, no
+    # pseudonym pins, a mock or unpinned provider, timeout, invalid reply) serves rule_based/1 instead.
     ai_recommendations_enabled: bool = False
+    # Absolute bound on the AI part of one dashboard request (capability probe + ranking).
+    ai_recommendations_deadline_seconds: float = Field(default=3.0, gt=0, le=10)
     # Delivery of graded attempts to the AI-2 mastery model. Outbox rows are written whatever
     # this says; while off nothing is dispatched, claimed or sent (lease recovery still runs).
     mastery_delivery_enabled: bool = False
@@ -456,8 +461,6 @@ class Settings(BaseSettings):
             raise ValueError("BROKER_VISIBILITY_TIMEOUT_SECONDS must exceed twice MASTERY_TASK_TIME_LIMIT_SECONDS")
         if self.mastery_backoff_max_seconds < self.mastery_backoff_base_seconds:
             raise ValueError("MASTERY_BACKOFF_MAX_SECONDS must not be below MASTERY_BACKOFF_BASE_SECONDS")
-        if self.ai_recommendations_enabled:
-            raise ValueError("AI_RECOMMENDATIONS_ENABLED cannot be true: no AI recommendation integration exists in M8")
         if self.exam_generation_enabled and not self.exams_enabled:
             raise ValueError("EXAM_GENERATION_ENABLED requires EXAMS_ENABLED")
         if self.exam_generation_enabled and not self.exam_generation_accept_proposed_protocol:

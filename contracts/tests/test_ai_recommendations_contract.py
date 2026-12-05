@@ -1,8 +1,8 @@
 """Conformance of the recommendations profile (decision 0003, D5) in the shared document and the fixture service.
 
-CE has no recommendations adapter yet, so unlike test_ai_contract.py this checks the published
-schemas, the shipped fixture and the fixture service only. AI-2's real ranker is tested against the
-same fixture in services/ai-service/tests/test_recommendation_routes.py.
+This checks the published schemas, the shipped fixture and the fixture service. AI-2's real ranker is
+tested against the same fixture in services/ai-service/tests/test_recommendation_routes.py, and CE's
+adapter against the real ranker in test_ce_recommendation_adapter.py.
 """
 
 import importlib.util

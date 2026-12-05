@@ -46,6 +46,7 @@ from ..config import Settings
 from ..mastery.pins import PROTOCOL, pins_of
 from ..quiz.access import short_tx
 from ..quiz.views import BASELINE_METHOD
+from ..recommendations.adapter import RankingInput
 from . import materials, recommendations
 from .access import dashboard_not_allowed, require_student
 from .timezones import Day, days_ending_today
@@ -57,6 +58,13 @@ RECENT_ACTIVITY = 10
 RECENT_WINDOW = 10
 
 _GRADED = "a.user_id = :u AND a.course_id = :c AND a.quiz_item_id IS NOT NULL"
+
+
+class DashboardView(dict):
+    """The public dashboard body. `ranking` is the model-ranking input taken from the same snapshot (only
+    while AI_RECOMMENDATIONS_ENABLED); it is an attribute, never a key, so it is never serialized."""
+
+    ranking: RankingInput | None = None
 
 
 def _ratio(correct: int, attempts: int) -> float | None:
@@ -267,7 +275,7 @@ def compute(session: Session, user: CurrentUser, course_id: uuid.UUID, zone_name
     )  # fmt: skip
     last7 = {d.day for d in lookback[-7:]}
     last30 = {d.day for d in lookback[-30:]}
-    return {
+    view = DashboardView({
         "as_of": _iso(as_of),
         "course_id": str(course_id),
         "window": {"tz": zone_name, "days": HISTORY_DAYS, "start": history[0].day.isoformat(),
@@ -293,7 +301,11 @@ def compute(session: Session, user: CurrentUser, course_id: uuid.UUID, zone_name
         },
         "review_schedule": review,
         "recommendations": recommendations.build(evidence, class_docs, external_docs, quiz_available),
-    }
+    })  # fmt: skip
+    if settings.ai_recommendations_enabled:
+        view.ranking = RankingInput(user.id, course_id, tuple(evidence), predictions, class_docs, external_docs,
+                                    quiz_available)  # fmt: skip
+    return view
 
 
 def read_dashboard(

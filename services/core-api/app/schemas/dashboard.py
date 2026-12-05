@@ -129,7 +129,8 @@ class Evidence(_Strict):
 
 
 class Reason(_Strict):
-    code: Literal["recent_errors", "not_practised"]
+    # rule_based/1: recent_errors | not_practised; model_ranked/1: the AI ranker's allowlisted reason codes
+    code: Literal["recent_errors", "not_practised", "low_recent_accuracy", "low_prediction", "review_due"]
     text: str
     evidence: Evidence
 
@@ -152,14 +153,14 @@ class Recommendation(_Strict):
     type: Literal["review_topic", "practice_quiz", "class_material", "external_resource"]
     topic_id: str
     topic_name: str
-    basis: Literal["rule_based/1"]
+    basis: Literal["rule_based/1", "model_ranked/1"]
     evidence_strength: Literal["none", "limited", "moderate"]
     reason: Reason
     target: Target
 
 
 class Recommendations(_Strict):
-    basis: Literal["rule_based/1"]
+    basis: Literal["rule_based/1", "model_ranked/1"]
     items: list[Recommendation] = Field(max_length=6)
     empty_reason: Literal["no_material", "no_rule_matched"] | None
 
