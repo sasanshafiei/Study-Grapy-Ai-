@@ -8,7 +8,10 @@ POST /api/v1/courses/{course_id}/study-events               client-reported stud
 Order of checks: authentication (dependency), authorization from the database rows, the
 feature flag (503 after authorization, so the flag does not reveal course existence), the
 query string / body, then the work. The data is read in one snapshot; the caller is
-authorized again in a fresh transaction right before the body is sent. Every response,
+authorized again in a fresh transaction right before the body is sent. With
+AI_RECOMMENDATIONS_ENABLED the AI ranking runs between the two, outside any transaction
+(app/recommendations/adapter.py); it re-checks access and visibility itself and falls back to
+the snapshot's rule_based/1 on any failure. Every response,
 errors included, carries Cache-Control: no-store; bodies pass explicit schemas
 (app/schemas/dashboard.py). An unexpected exception is logged as class + SQLSTATE only and
 answered with the generic 500 (the M7 diagnostics), never with its message.
@@ -31,6 +34,7 @@ from ..dashboard.timezones import MAX_ZONE_CHARS, InvalidTimezone, parse_timezon
 from ..errors import ApiError
 from ..json_body import read_json_object
 from ..quiz.diagnostics import describe, internal_error
+from ..recommendations import adapter as recommendation_adapter
 from ..schemas.dashboard import AnalyticsResponse, DashboardResponse, StudyEventsResponse
 from ..schemas.documents import ErrorBody
 from ..schemas.openapi import BEARER, INTEGER, STRING, UUID, array, enum, exact, json_body, nullable, query, validation_error
@@ -94,6 +98,11 @@ async def dashboard(course_id: uuid.UUID, request: Request, user: CurrentUser = 
         view = await run_in_threadpool(
             student.read_dashboard, state.session_factory, user, course_id, zone_name, zone, settings
         )
+        ranking = getattr(view, "ranking", None)  # only while AI_RECOMMENDATIONS_ENABLED
+        if ranking is not None:
+            ranked = await recommendation_adapter.recommend(state, user, course_id, ranking)
+            if ranked is not None:  # else rule_based/1 from the snapshot stays
+                view["recommendations"] = ranked
         await run_in_threadpool(student.authorize_dashboard, state.session_factory, user, course_id)
         return _respond(200, view, DashboardResponse)
 

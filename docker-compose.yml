@@ -134,6 +134,8 @@ services:
       DASHBOARD_ENABLED: "true"
       ANALYTICS_ENABLED: "false"
       STUDY_EVENTS_ENABLED: "false"
+      # Decision 0003 (D5): model_ranked/1 needs AI_SERVICE_TOKEN, the pseudonym pins and the real ranker;
+      # activation is a reviewed override, and any failure serves rule_based/1.
       AI_RECOMMENDATIONS_ENABLED: "false"
       # M8 mastery pins (x-mastery-pins above); predictions are shown only when they match.
       <<: *mastery-pins
@@ -173,8 +175,8 @@ services:
       MASTERY_STATE_EPOCH: ${MASTERY_STATE_EPOCH:-}
       MASTERY_STATE_PATH: /data/mastery/state.sqlite3
       # AI-2 recommendation ranker (decision 0003, D5; app/recommendations). "fixture" keeps the mock;
-      # "real" serves studygraph-rank 0.1.0. Stateless, no volume. Core-api does not call it yet:
-      # AI_RECOMMENDATIONS_ENABLED stays false until CE builds the adapter.
+      # "real" serves studygraph-rank 0.1.0. Stateless, no volume. Core-api calls it only while its
+      # AI_RECOMMENDATIONS_ENABLED is true (a reviewed override); otherwise rule_based/1.
       RECOMMENDATIONS_PROVIDER: ${RECOMMENDATIONS_PROVIDER:-fixture}
       # AI-1 real provider (services/ai-service/app/ai1, docs/ai1-provider.md): index, chat, quiz and the
       # proposed exam profile. "fixture" keeps the mock. "real" needs an AI1_REAL=1 image, the two restricted

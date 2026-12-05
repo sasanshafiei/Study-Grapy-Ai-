@@ -151,8 +151,42 @@ replacement is pending (`current_document_id` is not required to point to it). T
 licence come from persisted records (`documents.title`, `external_document_versions.canonical_url`
 and `licence`); the URL must be a safe `https` URL without credentials. No URL is generated.
 
-AI-generated recommendations are deferred (`AI_RECOMMENDATIONS_ENABLED` cannot be enabled); the
-proposed contract is [ai-recommendations-contract.md](ai-recommendations-contract.md).
+### AI-ranked recommendations (`model_ranked/1`, off by default)
+
+With `AI_RECOMMENDATIONS_ENABLED=true` the dashboard asks AI-2's ranker (`studygraph-rank` / `0.1.0`,
+[ai-recommendations-contract.md](ai-recommendations-contract.md), decision 0003 D5) to **select and order
+the same candidates `rule_based/1` may use**. Implementation: `app/recommendations/` (`adapter.py`,
+`client.py`, and `protocol.py`, a byte-identical copy of AI-2's validator).
+
+- **Candidates** (from the dashboard snapshot): per practised topic `review_topic`, its best class
+  document, `practice_quiz` while quizzes can be started and its best external page; per unpractised
+  topic with class material that document and `practice_quiz`. Visibility is the rule above.
+- **Evidence**: the caller's own recent window per practised topic (counts only) and the predictions
+  the dashboard shows (same pins, model state, provenance and age checks), with `next_review_at`.
+  Learner and course are the mastery pseudonyms; no user id, name, e-mail, question, answer, attempt id
+  or title is sent. Over 300 candidates or 500 evidence entries, whole topics are taken in a fixed order
+  (practised topics weakest first, then unpractised topics with the most material).
+- **Call**: after the snapshot transaction, under one absolute deadline
+  (`AI_RECOMMENDATIONS_DEADLINE_SECONDS`, default 3 s, at most 10) for the capability probe (cached
+  30 s) and the ranking request. Bearer token, protocol header, the shared transport rules, no retry.
+- **Validation** (all or nothing): AI-2's `check_response` (exact keys, echoed request id, `mock`
+  literally `false`, pinned model, only sent candidates without repeats, at most `max_items`,
+  allowlisted reason codes, evidence ids sent for the candidate's topic and of the reason's kind),
+  plus at most two evidence ids per item and `not_practised` only for a topic without attempts.
+- **Re-check**: in a fresh transaction the caller is authorized again (a revocation gives 404) and each
+  chosen candidate must still be visible (topic in the course, document visible); items that lost
+  visibility while the AI was ranking are dropped.
+- **Rendering**: `basis: "model_ranked/1"`; `reason.code` is the AI's allowlisted code
+  (`low_recent_accuracy`, `low_prediction`, `not_practised`, `review_due`); `reason.text`, target,
+  title, URL, licence, `reason.evidence` (the topic's recent window) and `evidence_strength` (`none`,
+  `limited` < 5, `moderate`) come from core-api's records and templates only. An empty valid ranking
+  gives `items: []` with `empty_reason: "no_rule_matched"`. The ranker v0.1.0 never emits `review_due`.
+
+**Fallback.** `rule_based/1` from the snapshot is served whenever the flag is off, the token or the
+pseudonym pins are missing, `AI_SERVICE_URL` is invalid, the provider is the fixture (`mock: true`) or
+reports another model, the call fails or times out, the reply is invalid, there is no candidate, or
+every chosen item lost visibility. Only fixed reason codes are logged
+(`recommendations_fallback reason=…`). The dashboard never fails because of the AI service.
 
 ## Backend-driven decisions (for CE-2)
 
