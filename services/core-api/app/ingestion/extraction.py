@@ -64,7 +64,7 @@ _ENVELOPE_BYTES = 64 * 1024
 _REAP_SECONDS = 10.0
 
 PERMANENT_CODES = frozenset(
-    {"encrypted_pdf", "invalid_pdf", "too_many_pages", "too_much_text", "processing_limit"}
+    {"encrypted_pdf", "invalid_pdf", "invalid_pptx", "too_many_pages", "too_much_text", "processing_limit"}
 )
 
 log = logging.getLogger(__name__)
@@ -237,7 +237,7 @@ def _classified_error(raw: bytes) -> ExtractionFailed:
 
 
 def extract_pdf(fd: int, limits: ExtractionLimits, *, command: Sequence[str] | None = None) -> Extraction:
-    """Extract page texts from the open PDF `fd`; raises ExtractionFailed."""
+    """Extract page texts from the open PDF or PPTX `fd` (slide n is page n); raises ExtractionFailed."""
     if _prctl is None:
         # No parent-death signal on this platform (or libc): do not start an
         # extractor that could outlive a killed worker. Retried, then failed.

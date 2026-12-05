@@ -85,9 +85,10 @@ never included (they go to the server log).
 | Client disconnected mid-upload | 400 | `upload_interrupted` |
 | No `file` part | 422 | `file_required` |
 | File name empty after normalization | 422 | `invalid_filename` |
-| Not `.pdf`, or declared type not a PDF type | 415 | `unsupported_file_type` |
+| Not `.pdf` or `.pptx`, or declared type not one accepted for it | 415 | `unsupported_file_type` |
 | Empty file | 422 | `empty_file` |
 | Content is not a PDF (signature) or is truncated | 422 | `invalid_pdf` |
+| `.pptx` content is not a ZIP package (signature) or is truncated | 422 | `invalid_pptx` |
 | Larger than the limit (body or file) | 413 | `file_too_large` |
 | Same content already uploaded to this course | 409 | `duplicate_document` (+ `document_id`) |
 | File could not be stored | 500 | `storage_error` |
@@ -167,11 +168,19 @@ uploading (account disabled, ownership changed) is refused.
 
 ## Upload limits and validation
 
-- **PDF only.** Extension `.pdf` (any case); declared part type `application/pdf`,
+- **PDF.** Extension `.pdf` (any case); declared part type `application/pdf`,
   `application/x-pdf`, `application/octet-stream` or none. The content decides:
   it must start with `%PDF-1.x`/`%PDF-2.x` and contain `%%EOF` in its last 1024
   bytes. A damaged or encrypted PDF can pass these checks; M3's parser marks it
   failed.
+- **PowerPoint (.pptx).** Extension `.pptx` (any case); declared part type the
+  PresentationML type, `application/zip`, `application/x-zip-compressed`,
+  `application/octet-stream` or none. It must start with the ZIP local-file
+  signature and end with the end-of-central-directory signature in its last 1024
+  bytes; stored as
+  `application/vnd.openxmlformats-officedocument.presentationml.presentation`.
+  A damaged, encrypted or non-presentation package fails parsing with
+  `invalid_pptx`. Legacy `.ppt`, DOCX, TXT and MD stay unsupported (415).
 - **Size.** `MAX_UPLOAD_BYTES`, default 26 214 400 (25 MiB, the limit the web
   client already states). The request body may be at most that plus 64 KiB of
   multipart framing:
@@ -359,9 +368,9 @@ still run.
 
 - Endpoints, request and response shapes are as in `apps/web/src/lib/api/live.ts`
   and `types.ts`; `job_id` is extra and can be ignored.
-- Only PDF is accepted for now. The file picker offers PDF, PPTX, DOCX, TXT and MD;
+- PDF and PPTX are accepted. The file picker offers PDF, PPTX, DOCX, TXT and MD;
   the others get 415 `unsupported_file_type` with a readable message. Consider
-  `accept=".pdf"` until more formats land.
+  `accept=".pdf,.pptx"`.
 - Since M3, documents move from `queued` to `processing` (parsing, then waiting for
   indexing) and stay `processing` until M4 indexes them, so the materials screen keeps
   polling every 1.5 s while one is listed; a back-off would help. See the CE-2 notes

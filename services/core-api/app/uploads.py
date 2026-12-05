@@ -13,10 +13,12 @@ Two halves:
   run in a worker thread) validate the file name, the declared type and the
   content while copying it into storage and hashing it.
 
-Only PDF is accepted for now. The checks are deliberately cheap: a PDF header
-at offset 0 and an end-of-file marker near the end. They reject files that
-are not PDFs at all and truncated uploads; a damaged or encrypted PDF can
-still pass and is detected by the real parser (M3).
+PDF and PowerPoint (.pptx) are accepted. The checks are deliberately cheap: a
+PDF header at offset 0 and an end-of-file marker near the end, or for a .pptx
+the ZIP local-file signature at offset 0 and the end-of-central-directory
+signature near the end. They reject files that are not of the type at all and
+truncated uploads; a damaged or encrypted file can still pass and is detected
+by the real parser (M3; app/ingestion/extract_child.py).
 """
 
 from __future__ import annotations
@@ -54,6 +56,15 @@ ACCEPTED_DECLARED_TYPES = frozenset({"application/pdf", "application/x-pdf", "ap
 
 _PDF_HEADER = re.compile(rb"^%PDF-[12]\.[0-9]")
 _PDF_EOF = b"%%EOF"
+
+PPTX_EXTENSION = ".pptx"
+PPTX_MEDIA_TYPE = "application/vnd.openxmlformats-officedocument.presentationml.presentation"
+# Declared part types accepted for a .pptx file; the content check decides.
+ACCEPTED_PPTX_DECLARED_TYPES = frozenset(
+    {PPTX_MEDIA_TYPE, "application/zip", "application/x-zip-compressed", "application/octet-stream", ""}
+)
+_ZIP_HEADER = b"PK\x03\x04"
+_ZIP_END = b"PK\x05\x06"  # end of central directory (a .pptx has no archive comment)
 _DROPPED_CATEGORIES = frozenset({"Cc", "Cf", "Cs", "Co", "Cn"})  # control, format (bidi), surrogate, private, unassigned
 
 
@@ -68,7 +79,7 @@ def file_too_large(max_bytes: int, name: str | None = None) -> ApiError:
 
 def invalid_multipart() -> ApiError:
     return ApiError(
-        400, "invalid_multipart", "The upload could not be read. Send one PDF file in a form field named file."
+        400, "invalid_multipart", "The upload could not be read. Send one PDF or .pptx file in a form field named file."
     )
 
 
@@ -170,7 +181,7 @@ async def read_upload_form(request: Request, *, max_file_bytes: int) -> AsyncIte
             raise invalid_multipart()
         if not values or not isinstance(values[0], UploadFile):
             # No `file` part, or a plain text field instead of a file part.
-            raise ApiError(422, "file_required", "Choose a PDF file to upload.")
+            raise ApiError(422, "file_required", "Choose a PDF or PowerPoint (.pptx) file to upload.")
         yield values[0]
     finally:
         # Starlette closes its spooled files only for MultiPartException; this
@@ -209,10 +220,14 @@ def normalize_filename(raw: str | None) -> str:
 
 
 def check_declared_type(name: str, declared_content_type: str | None) -> str:
-    """Accept PDF by extension and declared type; return the stored MIME type."""
+    """Accept PDF or PPTX by extension and declared type; return the stored MIME type."""
     declared = (declared_content_type or "").split(";", 1)[0].strip().lower()
-    if not name.lower().endswith(PDF_EXTENSION) or declared not in ACCEPTED_DECLARED_TYPES:
-        raise ApiError(415, "unsupported_file_type", f"{name} is not a supported type. Upload a PDF file.")
+    lower = name.lower()
+    if lower.endswith(PPTX_EXTENSION) and declared in ACCEPTED_PPTX_DECLARED_TYPES:
+        return PPTX_MEDIA_TYPE
+    if not lower.endswith(PDF_EXTENSION) or declared not in ACCEPTED_DECLARED_TYPES:
+        raise ApiError(415, "unsupported_file_type", f"{name} is not a supported type. Upload a PDF file "
+                       "or a PowerPoint (.pptx) file.")  # fmt: skip
     return PDF_MEDIA_TYPE
 
 
@@ -226,8 +241,11 @@ class FileFacts:
     sha256: str
 
 
-def copy_and_inspect(source: BinaryIO, sink: _Sink, *, name: str, max_bytes: int) -> FileFacts:
-    """Stream source into sink in bounded chunks, counting, hashing and checking it is a PDF."""
+def copy_and_inspect(
+    source: BinaryIO, sink: _Sink, *, name: str, max_bytes: int, media_type: str = PDF_MEDIA_TYPE
+) -> FileFacts:
+    """Stream source into sink in bounded chunks, counting, hashing and checking it is a PDF (or a PPTX)."""
+    pptx = media_type == PPTX_MEDIA_TYPE
     digest = hashlib.sha256()
     size = 0
     head = b""
@@ -238,17 +256,24 @@ def copy_and_inspect(source: BinaryIO, sink: _Sink, *, name: str, max_bytes: int
             raise file_too_large(max_bytes, name)
         if len(head) < SIGNATURE_WINDOW:
             head += chunk[: SIGNATURE_WINDOW - len(head)]
-            if len(head) >= 8 and not _PDF_HEADER.match(head):
-                raise not_a_pdf(name)  # fail fast instead of copying the rest
+            if len(head) >= 8 and not (head.startswith(_ZIP_HEADER) if pptx else _PDF_HEADER.match(head)):
+                raise not_a_pptx(name) if pptx else not_a_pdf(name)  # fail fast instead of copying the rest
         tail = (tail + chunk)[-SIGNATURE_WINDOW:]
         digest.update(chunk)
         sink.write(chunk)
     if size == 0:
         raise ApiError(422, "empty_file", f"{name} is empty.")
-    if not _PDF_HEADER.match(head) or _PDF_EOF not in tail:
+    if pptx:
+        if not head.startswith(_ZIP_HEADER) or _ZIP_END not in tail:
+            raise not_a_pptx(name)
+    elif not _PDF_HEADER.match(head) or _PDF_EOF not in tail:
         raise not_a_pdf(name)
     return FileFacts(size_bytes=size, sha256=digest.hexdigest())
 
 
 def not_a_pdf(name: str) -> ApiError:
     return ApiError(422, "invalid_pdf", f"{name} is not a valid PDF file.")
+
+
+def not_a_pptx(name: str) -> ApiError:
+    return ApiError(422, "invalid_pptx", f"{name} is not a valid PowerPoint (.pptx) file.")

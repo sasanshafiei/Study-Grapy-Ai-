@@ -83,7 +83,8 @@ class AdminLastRun(_Strict):
 
 class AdminSource(_Strict):
     id: str
-    kind: str | None
+    kind: str | None = Field(description="'website' for an allowed site an admin added; else the connector kind.")
+    name: str | None = Field(description="Display name of an allowed site; null for other sources.")
     provider: str | None
     language: str | None
     domain: str | None
@@ -99,6 +100,10 @@ class AdminSource(_Strict):
 class AdminSourceList(_Strict):
     items: list[AdminSource]
     next_cursor: str | None
+
+
+class AdminSourceCreated(AdminSource):
+    audit_event_id: str
 
 
 class AdminAttempts(_Strict):
@@ -166,3 +171,43 @@ class AdminJobRetry(_Strict):
     status: Literal["queued"]
     created_at: str
     audit_event_id: str
+
+
+UsageFeature = Literal["chat", "quiz", "exam", "recommendations"]
+
+
+class AdminUsageLatency(_Strict):
+    avg: int = Field(ge=0)
+    p95: int = Field(ge=0)
+    max: int = Field(ge=0)
+
+
+class AdminUsageFeature(_Strict):
+    feature: UsageFeature
+    calls: int = Field(ge=1)
+    ok: int = Field(ge=0)
+    errors: int = Field(ge=0)
+    timeouts: int = Field(ge=0)
+    latency_ms: AdminUsageLatency = Field(description="Measured by core-api around each call.")
+    reported_calls: int = Field(ge=0, description="Calls with usage/1 values (model, prompt version, tokens).")
+    input_tokens: int = Field(ge=0, description="Sum over reported calls.")
+    output_tokens: int = Field(ge=0, description="Sum over reported calls.")
+
+
+class AdminUsageModel(_Strict):
+    feature: UsageFeature
+    model: str
+    prompt_version: str
+    calls: int = Field(ge=1)
+    input_tokens: int = Field(ge=0)
+    output_tokens: int = Field(ge=0)
+    avg_latency_ms: int = Field(ge=0, description="As reported by the AI service.")
+
+
+class AdminUsage(_Strict):
+    days: int = Field(ge=1, le=90)
+    since: str
+    recording: bool = Field(description="LLM_USAGE_ENABLED: calls are being recorded.")
+    headers_accepted: bool = Field(description="LLM_USAGE_ACCEPT_PROPOSED_HEADERS: model and tokens are stored.")
+    features: list[AdminUsageFeature]
+    models: list[AdminUsageModel] = Field(description="Top 50 by calls; only calls with usage/1 values.")

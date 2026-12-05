@@ -230,7 +230,7 @@ def _frozen_refs(session: Session, course_id, q) -> list[dict]:
         page = ref["locator"]["page"]
         _check_page_bound(page, document.page_count)
         frozen.append({"document_id": ref["document_id"], "locator": ref["locator"], "title": title,
-                       "locator_label": locator_label(page)})  # fmt: skip
+                       "locator_label": locator_label(page, document.mime_type)})  # fmt: skip
     return frozen
 
 

@@ -15,11 +15,12 @@ from tests.alembic_cli import head_revision
 from tests.api_support import remove_admin_audit_state
 from tests.harvest_support import wikipedia_source
 
-MIGRATION = Path(__file__).resolve().parents[1] / "migrations" / "versions" / "0012_admin_audit_events.py"
+VERSIONS = Path(__file__).resolve().parents[1] / "migrations" / "versions"
+MIGRATION = VERSIONS / "0012_admin_audit_events.py"
 
 
-def _migration():
-    spec = importlib.util.spec_from_file_location("migration_0012_under_test", MIGRATION)
+def _migration(path: Path = MIGRATION):
+    spec = importlib.util.spec_from_file_location(f"migration_{path.stem}_under_test", path)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
@@ -27,8 +28,12 @@ def _migration():
 
 def test_the_migration_and_the_model_share_the_audit_check_verbatim():
     module = _migration()
-    assert module.ADMIN_AUDIT_SHAPE_CHECK == schema_checks.ADMIN_AUDIT_SHAPE_CHECK
-    assert module.ADMIN_AUDIT_ACTIONS == schema_checks.ADMIN_AUDIT_ACTIONS
+    # Revision 0015 widened the check (source_created); its downgrade restores exactly this one.
+    later = _migration(VERSIONS / "0015_allowed_sites_llm_usage.py")
+    assert module.ADMIN_AUDIT_SHAPE_CHECK == later.PREVIOUS_ADMIN_AUDIT_SHAPE_CHECK
+    assert module.ADMIN_AUDIT_ACTIONS == later.PREVIOUS_ADMIN_AUDIT_ACTIONS
+    assert later.ADMIN_AUDIT_SHAPE_CHECK == schema_checks.ADMIN_AUDIT_SHAPE_CHECK
+    assert {**module.ADMIN_AUDIT_ACTIONS, "source_created": "source"} == schema_checks.ADMIN_AUDIT_ACTIONS
 
 
 def _objects(world) -> tuple:
@@ -58,5 +63,5 @@ def test_downgrade_refuses_while_audit_events_exist_and_round_trips_without_them
         assert _objects(world) == (False, 0, 0)
     finally:
         alembic("upgrade", "head")
-    assert world.scalar("SELECT version_num FROM alembic_version") == head_revision() == "0014"
+    assert world.scalar("SELECT version_num FROM alembic_version") == head_revision() == "0015"
     assert _objects(world) == (True, 2, 1)

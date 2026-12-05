@@ -1,4 +1,4 @@
-# Admin API (WP-4 observability, WP-9 audited mutations)
+# Admin API (WP-4 observability, WP-9 audited mutations, revision 0015 allowed sites and LLM usage)
 
 Three `GET` endpoints for the admin console's health views, which read existing tables and change
 nothing, and three audited mutations (see [Mutations](#mutations-wp-9)). Shapes are in
@@ -7,8 +7,9 @@ nothing, and three audited mutations (see [Mutations](#mutations-wp-9)). Shapes 
 | Endpoint | Query parameters | Returns |
 | --- | --- | --- |
 | `GET /api/v1/admin/overview` | none | feature switches, source totals, document counts by status (incl. `withdrawn`, WP-10), parse/index job and harvest run counts by status |
-| `GET /api/v1/admin/sources` | `enabled=true\|false`, `limit`, `cursor` | `{items, next_cursor}`: each source's provider, language, domain, licence, enabled, number of courses with a harvest target, document counts by status, and its latest harvest run |
+| `GET /api/v1/admin/sources` | `enabled=true\|false`, `limit`, `cursor` | `{items, next_cursor}`: each source's kind, name (allowed sites), provider, language, domain, licence, enabled, number of courses with a harvest target, document counts by status, and its latest harvest run |
 | `GET /api/v1/admin/jobs` | `kind=parse\|index\|harvest`, `status=queued\|running\|succeeded\|failed\|cancelled`, `limit`, `cursor` | `{items, next_cursor}`: document parse/index jobs and harvest runs with status, timestamps, attempts, subject ids and a safe error summary |
+| `GET /api/v1/admin/usage` | `days=1..90` (default 7) | AI calls per feature (chat, quiz, exam, recommendations): calls, ok/error/timeout, latency avg/p95/max, reported calls and token sums; and per reported model and prompt version (top 50). See [llm-usage.md](llm-usage.md) |
 
 ## Access
 
@@ -42,6 +43,7 @@ the code `unknown`). A harvest run's `error` carries its stored `error_code` and
 
 | Endpoint | Body | Success |
 | --- | --- | --- |
+| `POST /api/v1/admin/sources` | `{"name": "...", "domain": "chem.libretexts.org", "licence": "CC BY-NC-SA 4.0"}` | 201: the new source as listed by `GET /admin/sources` (kind `website`, enabled) plus `audit_event_id`; 409 `source_exists` with `source_id` when the host is already allowed |
 | `PUT /api/v1/admin/sources/{source_id}/enabled` | `{"enabled": true\|false}` | 200 `{source_id, enabled, changed, cancelled_runs, audit_event_id}` |
 | `POST /api/v1/admin/harvest-runs` | `{"course_id": "<uuid>", "source_id": "<uuid>"}` | 201 `{run_id, course_id, source_id, status: "queued", trigger: "manual", created_at, audit_event_id}` |
 | `POST /api/v1/admin/jobs/{job_id}/retry` | none (or `{}`) | 201 `{job_id, retried_job_id, document_id, kind, status: "queued", created_at, audit_event_id}` |
@@ -49,7 +51,15 @@ the code `unknown`). A harvest run's `error` carries its stored `error_code` and
 Each runs exactly the transition of the operator CLI it mirrors (`app.harvest.admin enable-source` /
 `disable-source` / `trigger`, `app.ingestion.admin retry-parse` / `retry-index`), through the same functions:
 
-- **Sources.** Only provider-managed sources (`provider` set) can be switched; nothing is created. Enabling
+- **Allowed sites (revision 0015).** `POST /admin/sources` adds a domain to the allowlist: a `sources` row with
+  kind `website`, no provider, the name, the host name and the licence. `domain` must be a public host name
+  (letters, digits, hyphens and dots, an alphabetic top-level label; no scheme, path, port, IP address,
+  wildcard or `localhost`/`.local`/`.internal`-style name); it is trimmed and lower-cased, and one row exists
+  per host. `name` and `licence` are 1 to 100 characters on one line. The site is created enabled and the
+  same `PUT .../enabled` switches it off and on (no runs exist to cancel). Nothing is fetched: no connector
+  reads arbitrary sites yet. The allowlist is what a future site fetcher or Lane B search proxy must enforce
+  ([backend handoff](backend-handoff.md)). A harvest trigger for an allowed site is 404 `source_not_found`.
+- **Sources.** Provider-managed sources (`provider` set) and allowed sites can be switched. Enabling
   only sets the flag: course opt-in, approved queries, `HARVEST_ENABLED` and the provider budget still gate
   every run, and no run is scheduled by it. Disabling cancels the source's queued and running runs
   (`error_code = source_disabled`); a running attempt is fenced out by its token. A request for the state the
@@ -82,7 +92,7 @@ change and its audit row commit together or not at all:
 | Column | Content |
 | --- | --- |
 | `actor_id` | the authenticated admin (`users.id`), taken from the server-side principal, never from the request |
-| `action`, `entity_kind`, `entity_id` | `source_enabled` / `source_disabled` → source; `harvest_triggered` → course; `parse_retried` / `index_retried` → document |
+| `action`, `entity_kind`, `entity_id` | `source_created` (revision 0015) / `source_enabled` / `source_disabled` → source; `harvest_triggered` → course; `parse_retried` / `index_retried` → document |
 | `operation_id` | the run or job the action created (null for sources) |
 | `details` | ids, before/after states, counts and the failed job's stable error code; at most 2 KiB |
 | `created_at` | database clock |
@@ -94,8 +104,10 @@ tokens or exception text; the server log gets one `admin_mutation` line with ids
 
 ## Limitations
 
-- Usage and cost (`llm_usage`) and service health beyond the feature switches are not available:
-  the schema has no usage table and the API makes no calls to other services.
+- Usage is calls, latency and (with the PROPOSED usage/1 headers) tokens; there is no cost figure, because no
+  price per token has been agreed and the local Ollama model costs nothing ([llm-usage.md](llm-usage.md)).
+  Service health beyond the feature switches is not shown.
+- There is no account provisioning here: creating professor accounts is CE-3's (see the handoff).
 - Mastery delivery batches are not listed (they are learner-linked).
 - `attempts.limit` is `max_attempts` for parse/index jobs and `max_claims` (slices) for harvest runs.
 - The field names follow this API's conventions, not yet `apps/web`'s draft admin types; CE-2 maps

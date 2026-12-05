@@ -100,7 +100,7 @@ def test_migration_and_model_share_the_withdrawal_expressions_verbatim():
     assert module.STATUS_CHECK == schema_checks.DOCUMENT_STATUS_CHECK
     assert module.WITHDRAWAL_CHECK == schema_checks.DOCUMENT_WITHDRAWAL_CHECK
     assert module.DEDUP_WHERE == schema_checks.DOCUMENT_DEDUP_WHERE
-    assert head_revision() == "0014"
+    assert head_revision() == "0015"
 
 
 def test_openapi_declares_a_bodyless_204_and_structured_errors():

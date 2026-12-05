@@ -87,7 +87,7 @@ unchanged fixture image.
    not in the shared contract. CE's professor-only adapter (`app/exams/generation.py`) stores validated drafts as
    unapproved bank questions; `EXAM_GENERATION_ENABLED` is off by default and is refused unless
    `EXAM_GENERATION_ACCEPT_PROPOSED_PROTOCOL=true` acknowledges that exam/1 is still PROPOSED.
-4. **studygraph.usage/1** headers are a proposal; CE ignores unknown headers.
+4. **studygraph.usage/1** headers are a proposal; CE stores them in `llm_usage` only with `LLM_USAGE_ACCEPT_PROPOSED_HEADERS=true` and otherwise ignores them ([llm-usage.md](llm-usage.md)).
 5. **Topic tags and history.** The provider accepts two proposed optional fields, index `topics` and chat
    `history` (`ai1-contract-proposals.md`, schemas in `wire.py`); without them a request is the published one.
    CE sends them only with `INDEX_SEND_TOPICS` / `CHAT_HISTORY_EXCHANGES` (off by default); until then chunks

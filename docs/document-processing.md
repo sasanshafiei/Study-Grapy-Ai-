@@ -184,6 +184,7 @@ running, lease expired ──recovery──► queued (attempts left) │ failed
 | `no_text` | No selectable text was found in this PDF. Scanned documents are not supported yet. |
 | `too_many_pages` / `too_much_text` | This PDF has more pages / contains more text than the current processing limit allows. |
 | `processing_limit` | This PDF is too complex to process within the current limits. |
+| `invalid_pptx` | This PowerPoint file could not be read. It may be damaged or protected; save it again as .pptx and upload the new file. |
 | `file_unavailable` | The stored file for this document is unavailable, so it could not be processed. |
 | `retries_exhausted` | Processing failed repeatedly because of a temporary server problem. |
 | other | This document could not be processed because of a server problem. |
@@ -252,6 +253,25 @@ it read, so concurrent schedulers are safe.
 - `index` jobs are never published or claimed in M3. Since M4 they are published by
   `sweep_index` on the same reservation rules, only while `INDEXING_ENABLED` is true
   (see `docs/ai-indexing-integration.md`).
+
+## PowerPoint extraction (`extract_child.py`)
+
+The same child process reads a `.pptx` when the stored file starts with the ZIP signature (the upload accepted
+it only as a `.pptx` with that signature; everything else goes to pypdf). It uses the standard library only
+(`zipfile`, `xml.etree`) under the same resource limits:
+
+- slides in presentation order (`p:sldIdLst` through `ppt/_rels/presentation.xml.rels`); section `page` is the
+  slide number, so the index contract and the `{"page": n}` locator are unchanged, and citations of a PPTX
+  document are labelled "Slide n" (chat and quiz) / "slide n" (exam source references);
+- each slide's DrawingML paragraphs (`a:p`, text runs `a:t`, line breaks `a:br`), tables included, one line per
+  paragraph; hidden slides (`show="0"`) and speaker notes are not read (notes are often private to the
+  presenter), nor are images, charts or embedded objects;
+- `too_many_pages` counts slides; `too_much_text` and `no_text` apply as for PDFs;
+- every XML part is capped at 16 MiB uncompressed before it is parsed, at most 10 000 package members, and a part
+  with a DTD/entity declaration or UTF-16 encoding is refused (`invalid_pptx`); a missing part, broken XML, an
+  encrypted or non-presentation package is `invalid_pptx` (permanent).
+
+The user-visible messages for page and text limits still say "PDF" (they predate PPTX).
 
 ## PDF extraction (`app/ingestion/extraction.py`, `extract_child.py`)
 

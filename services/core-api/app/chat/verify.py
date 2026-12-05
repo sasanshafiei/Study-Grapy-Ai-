@@ -30,9 +30,9 @@ Topics must be topics of the requested course.
 
 Public fields come from the database records, never from the AI response:
 title (documents.title), url (documents.url, external only), locator
-(chunks.locator: {"page": n} -> "Page n", the physical PDF page, since slide
-numbering is not known; {"slide": n} -> "Slide n" only when the indexer
-recorded real slide numbers; {"section": s} or {"heading": s} -> "Section s"),
+(chunks.locator: {"page": n} -> "Page n", the physical PDF page, or "Slide n" when the
+document is a PowerPoint upload, whose page n is its slide n; {"slide": n} -> "Slide n" only when the
+indexer recorded real slide numbers; {"section": s} or {"heading": s} -> "Section s"),
 snippet (the matching passage of chunks.text), provenance (WP-5: the cited
 version's external_document_versions row - source_url, revision_id,
 revision_url, attribution, licence, licence_url; for OpenStax (WP-6)
@@ -57,6 +57,7 @@ from sqlalchemy.orm import Session
 
 from ..auth import CurrentUser
 from ..services.course_access import require_read
+from ..uploads import PPTX_MEDIA_TYPE
 from .db import apply_short_timeouts
 from .protocol import ProposedAnswer, has_forbidden_controls
 from .scopes import SCOPE_ORIGINS
@@ -99,14 +100,15 @@ def normalize(value: str) -> str:
     return _WHITESPACE.sub(" ", value).strip()
 
 
-def public_locator(locator: object) -> str:
+def public_locator(locator: object, mime_type: str | None = None) -> str:
+    """The citation label; a PowerPoint upload's page n is its slide n (app/ingestion/extract_child.py)."""
     if not isinstance(locator, dict) or len(locator) != 1:
         raise VerificationFailed("locator_shape")
     (key, value), = locator.items()
     if key in ("page", "slide"):
         if type(value) is not int or not 1 <= value <= 2_147_483_647:
             raise VerificationFailed("locator_number")
-        return f"{'Page' if key == 'page' else 'Slide'} {value}"
+        return f"{'Page' if key == 'page' and mime_type != PPTX_MEDIA_TYPE else 'Slide'} {value}"
     if key in ("section", "heading"):
         if not isinstance(value, str) or not value.strip() or len(value) > MAX_SECTION_CHARS or has_forbidden_controls(value) or "\n" in value or "\t" in value:
             raise VerificationFailed("locator_section")
@@ -211,7 +213,7 @@ def verify_answer(
     rows = session.execute(
         text(
             "SELECT c.id, c.document_id, c.course_id AS chunk_course, c.origin AS chunk_origin, c.text, c.locator, "
-            "d.course_id AS doc_course, d.origin AS doc_origin, d.status, d.title, d.url, d.source_id, "
+            "d.course_id AS doc_course, d.origin AS doc_origin, d.status, d.title, d.url, d.source_id, d.mime_type, "
             "d.external_resource_id, s.enabled AS source_enabled, v.document_id AS v_document_id, "
             + ", ".join(f"v.{column} AS v_{column}" for column in _VERSION_COLUMNS)
             + " FROM chunks c JOIN documents d ON d.id = c.document_id "
@@ -256,7 +258,7 @@ def verify_answer(
                 "chunk_id": str(row.id),
                 "origin": origin,
                 "title": public_title(row.title),
-                "locator": public_locator(row.locator),
+                "locator": public_locator(row.locator, row.mime_type),
                 "url": url,
                 "snippet": snippet_for(row.text, cited.quote),
                 "provenance": provenance,

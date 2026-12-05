@@ -167,7 +167,7 @@ def test_empty_file(api, world, professor, course):
 @pytest.mark.parametrize(
     "filename, content_type",
     [
-        ("Slides.pptx", "application/vnd.openxmlformats-officedocument.presentationml.presentation"),
+        ("Slides.ppt", "application/vnd.ms-powerpoint"),  # .pptx is supported (tests/test_pptx.py)
         ("Notes.docx", "application/vnd.openxmlformats-officedocument.wordprocessingml.document"),
         ("Notes.txt", "text/plain"),
         ("Notes.md", "text/markdown"),
@@ -176,7 +176,7 @@ def test_empty_file(api, world, professor, course):
 def test_formats_other_than_pdf_are_unsupported(api, world, professor, course, filename, content_type):
     response = api.as_user(professor).upload(course, b"some content", filename=filename, content_type=content_type)
     body = _assert_rejected(api, world, course, response, 415, "unsupported_file_type")
-    assert body["detail"] == f"{filename} is not a supported type. Upload a PDF file."
+    assert body["detail"] == f"{filename} is not a supported type. Upload a PDF file or a PowerPoint (.pptx) file."
 
 
 def test_pdf_name_with_a_mismatching_declared_type_is_unsupported(api, world, professor, course):

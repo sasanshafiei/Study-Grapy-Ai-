@@ -179,6 +179,16 @@ class Settings(BaseSettings):
     chat_history_exchanges: int = Field(default=0, ge=0, le=3)
     chat_history_ttl_seconds: float = Field(default=1800.0, ge=10, le=86_400)
 
+    # --- LLM usage (revision 0015, docs/llm-usage.md) ------------------------------------------
+    # One llm_usage row per chat, quiz, exam and recommendation call: feature, course, outcome, HTTP status
+    # and the latency core-api measured. Needs scripts/db_privileges.sql re-run after the upgrade; a failed
+    # insert is logged and never fails the call.
+    llm_usage_enabled: bool = True
+    # PROPOSED usage/1 (docs/ai1-contract-proposals.md): also store model, prompt version, token counts and the
+    # service's latency from the X-StudyGraph-* response headers (AI-1 sends them with AI1_USAGE_HEADERS=true).
+    # Off until CE + AI sign-off; without it those columns stay NULL.
+    llm_usage_accept_proposed_headers: bool = False
+
     # --- external harvesting (M6, see docs/external-harvesting.md) -----------------------
     # Off by default. While off nothing is scheduled, dispatched or claimed and no
     # provider request is made; lease recovery and history cleanup still run.

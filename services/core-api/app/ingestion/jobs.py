@@ -76,6 +76,8 @@ GENERIC_FAILURE = "This document could not be processed because of a server prob
 PUBLIC_MESSAGES = {
     "encrypted_pdf": "This PDF is password-protected or encrypted. Upload a copy without protection.",
     "invalid_pdf": "This PDF could not be read. It may be damaged; export it again and upload the new file.",
+    "invalid_pptx": "This PowerPoint file could not be read. It may be damaged or protected; save it again as .pptx "
+                    "and upload the new file.",
     "no_text": "No selectable text was found in this PDF. Scanned documents are not supported yet.",
     "too_many_pages": "This PDF has more pages than the current processing limit allows.",
     "too_much_text": "This PDF contains more text than the current processing limit allows.",

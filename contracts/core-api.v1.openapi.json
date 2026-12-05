@@ -688,6 +688,7 @@
                 "type": "null"
               }
             ],
+            "description": "'website' for an allowed site an admin added; else the connector kind.",
             "title": "Kind"
           },
           "language": {
@@ -733,6 +734,18 @@
             ],
             "title": "Licence Url"
           },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Display name of an allowed site; null for other sources.",
+            "title": "Name"
+          },
           "provider": {
             "anyOf": [
               {
@@ -748,6 +761,7 @@
         "required": [
           "id",
           "kind",
+          "name",
           "provider",
           "language",
           "domain",
@@ -804,6 +818,150 @@
           "audit_event_id"
         ],
         "title": "AdminSourceChange",
+        "type": "object"
+      },
+      "AdminSourceCreated": {
+        "additionalProperties": false,
+        "properties": {
+          "audit_event_id": {
+            "title": "Audit Event Id",
+            "type": "string"
+          },
+          "courses": {
+            "description": "Courses with a harvest target for this source.",
+            "minimum": 0.0,
+            "title": "Courses",
+            "type": "integer"
+          },
+          "created_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created At"
+          },
+          "documents": {
+            "$ref": "#/components/schemas/AdminDocumentCounts"
+          },
+          "domain": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Domain"
+          },
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "'website' for an allowed site an admin added; else the connector kind.",
+            "title": "Kind"
+          },
+          "language": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Language"
+          },
+          "last_run": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AdminLastRun"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "licence": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Licence"
+          },
+          "licence_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Licence Url"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Display name of an allowed site; null for other sources.",
+            "title": "Name"
+          },
+          "provider": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Provider"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "name",
+          "provider",
+          "language",
+          "domain",
+          "licence",
+          "licence_url",
+          "enabled",
+          "created_at",
+          "courses",
+          "documents",
+          "last_run",
+          "audit_event_id"
+        ],
+        "title": "AdminSourceCreated",
         "type": "object"
       },
       "AdminSourceList": {
@@ -916,6 +1074,208 @@
           "trigger"
         ],
         "title": "AdminSubject",
+        "type": "object"
+      },
+      "AdminUsage": {
+        "additionalProperties": false,
+        "properties": {
+          "days": {
+            "maximum": 90.0,
+            "minimum": 1.0,
+            "title": "Days",
+            "type": "integer"
+          },
+          "features": {
+            "items": {
+              "$ref": "#/components/schemas/AdminUsageFeature"
+            },
+            "title": "Features",
+            "type": "array"
+          },
+          "headers_accepted": {
+            "description": "LLM_USAGE_ACCEPT_PROPOSED_HEADERS: model and tokens are stored.",
+            "title": "Headers Accepted",
+            "type": "boolean"
+          },
+          "models": {
+            "description": "Top 50 by calls; only calls with usage/1 values.",
+            "items": {
+              "$ref": "#/components/schemas/AdminUsageModel"
+            },
+            "title": "Models",
+            "type": "array"
+          },
+          "recording": {
+            "description": "LLM_USAGE_ENABLED: calls are being recorded.",
+            "title": "Recording",
+            "type": "boolean"
+          },
+          "since": {
+            "title": "Since",
+            "type": "string"
+          }
+        },
+        "required": [
+          "days",
+          "since",
+          "recording",
+          "headers_accepted",
+          "features",
+          "models"
+        ],
+        "title": "AdminUsage",
+        "type": "object"
+      },
+      "AdminUsageFeature": {
+        "additionalProperties": false,
+        "properties": {
+          "calls": {
+            "minimum": 1.0,
+            "title": "Calls",
+            "type": "integer"
+          },
+          "errors": {
+            "minimum": 0.0,
+            "title": "Errors",
+            "type": "integer"
+          },
+          "feature": {
+            "enum": [
+              "chat",
+              "quiz",
+              "exam",
+              "recommendations"
+            ],
+            "title": "Feature",
+            "type": "string"
+          },
+          "input_tokens": {
+            "description": "Sum over reported calls.",
+            "minimum": 0.0,
+            "title": "Input Tokens",
+            "type": "integer"
+          },
+          "latency_ms": {
+            "$ref": "#/components/schemas/AdminUsageLatency",
+            "description": "Measured by core-api around each call."
+          },
+          "ok": {
+            "minimum": 0.0,
+            "title": "Ok",
+            "type": "integer"
+          },
+          "output_tokens": {
+            "description": "Sum over reported calls.",
+            "minimum": 0.0,
+            "title": "Output Tokens",
+            "type": "integer"
+          },
+          "reported_calls": {
+            "description": "Calls with usage/1 values (model, prompt version, tokens).",
+            "minimum": 0.0,
+            "title": "Reported Calls",
+            "type": "integer"
+          },
+          "timeouts": {
+            "minimum": 0.0,
+            "title": "Timeouts",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "feature",
+          "calls",
+          "ok",
+          "errors",
+          "timeouts",
+          "latency_ms",
+          "reported_calls",
+          "input_tokens",
+          "output_tokens"
+        ],
+        "title": "AdminUsageFeature",
+        "type": "object"
+      },
+      "AdminUsageLatency": {
+        "additionalProperties": false,
+        "properties": {
+          "avg": {
+            "minimum": 0.0,
+            "title": "Avg",
+            "type": "integer"
+          },
+          "max": {
+            "minimum": 0.0,
+            "title": "Max",
+            "type": "integer"
+          },
+          "p95": {
+            "minimum": 0.0,
+            "title": "P95",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "avg",
+          "p95",
+          "max"
+        ],
+        "title": "AdminUsageLatency",
+        "type": "object"
+      },
+      "AdminUsageModel": {
+        "additionalProperties": false,
+        "properties": {
+          "avg_latency_ms": {
+            "description": "As reported by the AI service.",
+            "minimum": 0.0,
+            "title": "Avg Latency Ms",
+            "type": "integer"
+          },
+          "calls": {
+            "minimum": 1.0,
+            "title": "Calls",
+            "type": "integer"
+          },
+          "feature": {
+            "enum": [
+              "chat",
+              "quiz",
+              "exam",
+              "recommendations"
+            ],
+            "title": "Feature",
+            "type": "string"
+          },
+          "input_tokens": {
+            "minimum": 0.0,
+            "title": "Input Tokens",
+            "type": "integer"
+          },
+          "model": {
+            "title": "Model",
+            "type": "string"
+          },
+          "output_tokens": {
+            "minimum": 0.0,
+            "title": "Output Tokens",
+            "type": "integer"
+          },
+          "prompt_version": {
+            "title": "Prompt Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "feature",
+          "model",
+          "prompt_version",
+          "calls",
+          "input_tokens",
+          "output_tokens",
+          "avg_latency_ms"
+        ],
+        "title": "AdminUsageModel",
         "type": "object"
       },
       "AnalyticsResponse": {
@@ -6776,6 +7136,203 @@
         "tags": [
           "admin"
         ]
+      },
+      "post": {
+        "operationId": "admin_create_source_api_v1_admin_sources_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "domain": {
+                    "description": "Public host name such as openstax.org (no scheme, path or port); stored lower-case. 409 source_exists when already allowed.",
+                    "maxLength": 253,
+                    "type": "string"
+                  },
+                  "licence": {
+                    "description": "Licence of the site's content, such as CC BY 4.0.",
+                    "maxLength": 100,
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "name": {
+                    "description": "Display name, one line.",
+                    "maxLength": 100,
+                    "minLength": 1,
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "name",
+                  "domain",
+                  "licence"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminSourceCreated"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Malformed JSON body."
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized",
+            "headers": {
+              "WWW-Authenticate": {
+                "description": "Bearer authentication challenge.",
+                "required": true,
+                "schema": {
+                  "enum": [
+                    "Bearer"
+                  ],
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Not an active administrator."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "No such source, course or job."
+          },
+          "408": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Request Timeout"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Refused by the current state; nothing was changed."
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Request Entity Too Large"
+          },
+          "415": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unsupported Media Type"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/ErrorBody"
+                    },
+                    {
+                      "$ref": "#/components/schemas/HTTPValidationError"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Invalid application input or malformed path parameter."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Busy; nothing was changed. Retry later.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before retrying.",
+                "required": false,
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Add an allowed site (admin, audited); it is enabled and fetches nothing by itself",
+        "tags": [
+          "admin"
+        ]
       }
     },
     "/api/v1/admin/sources/{source_id}/enabled": {
@@ -6968,7 +7525,106 @@
             "HTTPBearer": []
           }
         ],
-        "summary": "Enable or disable a provider-managed source (admin, audited); disabling cancels its active runs",
+        "summary": "Enable or disable a provider-managed source or an allowed site (admin, audited); disabling cancels a source's active runs",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/v1/admin/usage": {
+      "get": {
+        "operationId": "admin_usage_api_v1_admin_usage_get",
+        "parameters": [
+          {
+            "description": "Window in days, ending now.",
+            "in": "query",
+            "name": "days",
+            "required": false,
+            "schema": {
+              "default": 7,
+              "maximum": 90,
+              "minimum": 1,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminUsage"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Unauthorized",
+            "headers": {
+              "WWW-Authenticate": {
+                "description": "Bearer authentication challenge.",
+                "required": true,
+                "schema": {
+                  "enum": [
+                    "Bearer"
+                  ],
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Not an active administrator."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/ErrorBody"
+                    },
+                    {
+                      "$ref": "#/components/schemas/HTTPValidationError"
+                    }
+                  ]
+                }
+              }
+            },
+            "description": "Invalid application input or malformed path parameter."
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "AI calls per feature and per reported model: outcomes, latency and tokens (admin)",
         "tags": [
           "admin"
         ]
@@ -9205,7 +9861,7 @@
                 "maxProperties": 5,
                 "properties": {
                   "file": {
-                    "description": "One PDF file (25 MiB by default, see MAX_UPLOAD_BYTES).",
+                    "description": "One PDF or PowerPoint (.pptx) file (25 MiB by default, see MAX_UPLOAD_BYTES).",
                     "format": "binary",
                     "type": "string"
                   }
@@ -9310,7 +9966,7 @@
                 }
               }
             },
-            "description": "Not a PDF, or not multipart/form-data"
+            "description": "Not a PDF or .pptx, or not multipart/form-data"
           },
           "422": {
             "content": {
@@ -9355,7 +10011,7 @@
             "HTTPBearer": []
           }
         ],
-        "summary": "Upload a PDF to a course",
+        "summary": "Upload a PDF or PowerPoint (.pptx) file to a course",
         "tags": [
           "documents"
         ]

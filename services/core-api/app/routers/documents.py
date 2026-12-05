@@ -46,7 +46,7 @@ _UPLOAD_BODY = {
                         FILE_FIELD: {
                             "type": "string",
                             "format": "binary",
-                            "description": "One PDF file (25 MiB by default, see MAX_UPLOAD_BYTES).",
+                            "description": "One PDF or PowerPoint (.pptx) file (25 MiB by default, see MAX_UPLOAD_BYTES).",
                         }
                     },
                 }
@@ -77,12 +77,12 @@ def list_course_documents(
         400: {"model": ErrorBody, "description": "Malformed or interrupted multipart body"},
         409: {"model": DuplicateDocumentBody, "description": "The same file is already in this course"},
         413: {"model": ErrorBody, "description": "File larger than the limit"},
-        415: {"model": ErrorBody, "description": "Not a PDF, or not multipart/form-data"},
+        415: {"model": ErrorBody, "description": "Not a PDF or .pptx, or not multipart/form-data"},
         422: validation_error(),
         503: {"model": ErrorBody, "description": "Outcome could not be confirmed, or uploads are unavailable"},
     },
     openapi_extra=_UPLOAD_BODY,
-    summary="Upload a PDF to a course",
+    summary="Upload a PDF or PowerPoint (.pptx) file to a course",
     description=(
         "Stores the file, records the document and a queued parse job, and returns the document "
         "with status `queued`. The job is then processed asynchronously: the document shows as "

@@ -88,6 +88,7 @@ class FakeChatService:
     requests: list[Recorded] = field(default_factory=list)
     closed: int = 0
     on_answer: Callable[[dict], None] | None = None
+    answer_headers: str = ""  # extra raw header lines ("Name: value\r\n") on a 200 answer (usage/1 tests)
 
     def __post_init__(self) -> None:
         self._lock = threading.Lock()
@@ -169,7 +170,7 @@ class FakeChatService:
                 self.on_answer(payload)
             if self.answer is None:
                 return json_response(503, {"error": {"code": "unavailable", "message": "no", "retryable": True}})
-            return json_response(200, self.answer(payload))
+            return http_response(200, json.dumps(self.answer(payload)).encode(), extra=self.answer_headers)
         return json_response(404, {"error": {"code": "not_found", "message": "no", "retryable": False}})
 
     def _handle(self, conn: socket.socket) -> None:

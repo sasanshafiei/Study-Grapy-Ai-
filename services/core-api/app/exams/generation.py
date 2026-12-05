@@ -110,7 +110,8 @@ class AiExamClient(AiQuizClient):
         s = self._settings
         body = json.dumps(payload, ensure_ascii=True, separators=(",", ":")).encode("ascii")
         response = await self._exchange("POST", GENERATE_PATH, body, deadline=s.exam_generate_deadline_seconds,
-                                        max_bytes=s.quiz_max_response_bytes * 4)  # fmt: skip
+                                        max_bytes=s.quiz_max_response_bytes * 4,
+                                        usage_course=payload.get("course_id"))  # fmt: skip
         if response.status == 422 and refusal_code(response) == INSUFFICIENT_EVIDENCE:
             raise ChatUpstreamError(INSUFFICIENT_EVIDENCE)
         if response.status != 200:

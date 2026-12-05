@@ -3,7 +3,9 @@
 GET  /api/v1/admin/overview                                      sources, documents, jobs, feature switches
 GET  /api/v1/admin/sources?enabled=&limit=&cursor=               external sources and their harvest state
 GET  /api/v1/admin/jobs?kind=&status=&limit=&cursor=             parse/index jobs and harvest runs
-PUT  /api/v1/admin/sources/{source_id}/enabled                   {"enabled": bool}: switch a provider source
+GET  /api/v1/admin/usage?days=                                   AI calls, latency and tokens per feature and model
+POST /api/v1/admin/sources                                       {"name", "domain", "licence"}: add an allowed site
+PUT  /api/v1/admin/sources/{source_id}/enabled                   {"enabled": bool}: switch a source or allowed site
 POST /api/v1/admin/harvest-runs                                  {"course_id", "source_id"}: queue a manual run
 POST /api/v1/admin/jobs/{job_id}/retry                           (no body): retry a failed parse/index job
 
@@ -21,6 +23,7 @@ is answered 503 admin_busy (Retry-After); nothing was committed.
 from __future__ import annotations
 
 import logging
+import re
 from typing import Any
 
 from fastapi import APIRouter, Depends, Request
@@ -41,7 +44,9 @@ from ..schemas.admin import (
     AdminJobRetry,
     AdminOverview,
     AdminSourceChange,
+    AdminSourceCreated,
     AdminSourceList,
+    AdminUsage,
 )
 from ..schemas.documents import ErrorBody
 from ..schemas.openapi import (
@@ -155,6 +160,28 @@ async def admin_jobs(request: Request, user: CurrentUser = Depends(get_current_u
     return await _guarded(run, "admin.jobs")
 
 
+@router.get(
+    "/usage",
+    responses={**_ERRORS, 200: {"model": AdminUsage}},
+    openapi_extra={"parameters": [query("days", {"type": "integer", "minimum": 1, "maximum": 90, "default": 7},
+                                        "Window in days, ending now.")]},  # fmt: skip
+    summary="AI calls per feature and per reported model: outcomes, latency and tokens (admin)",
+    response_model=None,
+)
+async def admin_usage(request: Request, user: CurrentUser = Depends(get_current_user)):
+    async def run():
+        state = request.app.state
+        await run_in_threadpool(observability.authorize, state.session_factory, user)
+        params = query_params(request, frozenset({"days"}))
+        raw = params.get("days", "7")
+        if not re.fullmatch(r"[1-9][0-9]?", raw) or int(raw) > 90:
+            raise ApiError(422, "invalid_query", "days must be an integer from 1 to 90.")
+        body = await run_in_threadpool(observability.usage, state.session_factory, user, state.settings, int(raw))
+        return _respond(body, AdminUsage)
+
+    return await _guarded(run, "admin.usage")
+
+
 # --- mutations (WP-9) ---------------------------------------------------------------------------------------
 
 MAX_BODY_BYTES = 1024
@@ -216,7 +243,8 @@ def _body_uuid(body: dict, name: str):
     "/sources/{source_id}/enabled",
     responses={**_MUTATION_ERRORS, 200: {"model": AdminSourceChange}},
     openapi_extra=json_body(exact(enabled=BOOLEAN)),
-    summary="Enable or disable a provider-managed source (admin, audited); disabling cancels its active runs",
+    summary="Enable or disable a provider-managed source or an allowed site (admin, audited); disabling cancels "
+            "a source's active runs",
     response_model=None,
 )
 async def admin_set_source(source_id: ResourceId, request: Request, user: CurrentUser = Depends(get_current_user)):
@@ -234,6 +262,36 @@ async def admin_set_source(source_id: ResourceId, request: Request, user: Curren
         return _respond(result, AdminSourceChange)
 
     return await _guarded_mutation(run, "admin.set_source")
+
+
+_SITE_TEXT = {**STRING, "minLength": 1, "maxLength": 100}
+
+
+@router.post(
+    "/sources",
+    status_code=201,
+    responses={**_MUTATION_ERRORS, 201: {"model": AdminSourceCreated}},
+    openapi_extra=json_body(exact(
+        name={**_SITE_TEXT, "description": "Display name, one line."},
+        domain={**STRING, "maxLength": 253, "description": "Public host name such as openstax.org (no scheme, path "
+                "or port); stored lower-case. 409 source_exists when already allowed."},
+        licence={**_SITE_TEXT, "description": "Licence of the site's content, such as CC BY 4.0."},
+    )),  # fmt: skip
+    summary="Add an allowed site (admin, audited); it is enabled and fetches nothing by itself",
+    response_model=None,
+)
+async def admin_create_source(request: Request, user: CurrentUser = Depends(get_current_user)):
+    async def run():
+        state = request.app.state
+        await run_in_threadpool(observability.authorize, state.session_factory, user)
+        query_params(request, frozenset())
+        body = await _body(request, frozenset({"name", "domain", "licence"}))
+        name, licence = mutations.site_text(body["name"], "name"), mutations.site_text(body["licence"], "licence")
+        domain = mutations.site_domain(body["domain"])
+        result = await run_in_threadpool(mutations.create_site, state.session_factory, user, name, domain, licence)
+        return _respond(result, AdminSourceCreated, 201)
+
+    return await _guarded_mutation(run, "admin.create_source")
 
 
 @router.post(

@@ -269,7 +269,7 @@ def ingest_upload(
     try:
         with storage.stage() as staged:
             try:
-                facts = copy_and_inspect(incoming.file, staged, name=name, max_bytes=max_bytes)
+                facts = copy_and_inspect(incoming.file, staged, name=name, max_bytes=max_bytes, media_type=mime_type)
             except OSError as exc:
                 raise StorageError("could not write the staged upload") from exc
             return _persist(

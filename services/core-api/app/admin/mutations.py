@@ -6,6 +6,7 @@ timeouts) that, in this order:
    or disablement either committed first and is seen here, or waits until this transaction ends;
 2. applies the existing operator transition, unchanged (the same functions the CLIs call):
    runs.set_source_enabled, runs.create_run(manual=True), jobs.queue_parse_retry / queue_index_retry;
+   or, for an allowed site (sources.kind 'website', revision 0015), inserts it or switches its flag;
 3. inserts one admin_audit_events row whose actor is the caller (never a value from the request);
 4. commits. The change and its audit row commit together or not at all.
 
@@ -25,6 +26,7 @@ from __future__ import annotations
 
 import json
 import logging
+import re
 import uuid
 from datetime import datetime
 
@@ -33,6 +35,7 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from ..auth import CurrentUser
 from ..config import Settings
+from ..chat.protocol import has_forbidden_controls
 from ..errors import ApiError
 from ..harvest import runs
 from ..ingestion import jobs
@@ -51,8 +54,8 @@ _GATE_ERRORS = {
 }
 
 
-def source_not_found() -> ApiError:
-    return ApiError(404, "source_not_found", "There is no provider-managed source with this id.")
+def source_not_found(message: str = "There is no provider-managed source with this id.") -> ApiError:
+    return ApiError(404, "source_not_found", message)
 
 
 def job_not_found() -> ApiError:
@@ -86,14 +89,78 @@ def _committed(action: str, actor: CurrentUser, entity_id: uuid.UUID, event_id: 
 
 # --- sources ------------------------------------------------------------------------------------------------
 
+# A lower-case DNS host name with at least two labels and an alphabetic top-level label (sources_website_check).
+_HOST = re.compile(r"(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}")
+# Names that never denote a public site.
+_PRIVATE_SUFFIXES = ("localhost", "local", "internal", "invalid", "arpa", "onion", "lan", "home")
+
+
+def site_domain(value: object) -> str:
+    """The host name of an allowed site, lower-cased; 422 for anything else (scheme, path, port, IP, wildcard)."""
+    if not isinstance(value, str):
+        raise ApiError(422, "invalid_domain", "domain must be a host name such as openstax.org.")
+    host = value.strip().lower().removesuffix(".")
+    if (not host.isascii() or len(host) > 253 or _HOST.fullmatch(host) is None
+            or host.rsplit(".", 1)[-1] in _PRIVATE_SUFFIXES):  # fmt: skip
+        raise ApiError(422, "invalid_domain", "domain must be a public host name such as openstax.org, "
+                       "without https://, a path or a port.")  # fmt: skip
+    return host
+
+
+def site_text(value: object, name: str) -> str:
+    if not isinstance(value, str) or not 1 <= len(value.strip()) <= 100 or has_forbidden_controls(value) \
+            or "\n" in value or "\t" in value:
+        raise ApiError(422, "invalid_fields", f"{name} must be 1 to 100 characters on one line.")
+    return value.strip()
+
+
+def create_site(factory: sessionmaker[Session], user: CurrentUser, name: str, domain: str, licence: str) -> dict:
+    """Add an allowed site (enabled). 409 `source_exists` when the host is already allowed; nothing else is
+    touched. No content is fetched: the allowlist gates a site fetcher or a web search (docs/admin-api.md)."""
+    with short_tx(factory) as session:
+        require_admin(session, user, lock=True)
+        row = session.execute(
+            text("INSERT INTO sources (kind, name, domain, licence, enabled) VALUES ('website', :n, :d, :l, true) "
+                 "ON CONFLICT (domain) WHERE kind = 'website' DO NOTHING "
+                 "RETURNING id, created_at AT TIME ZONE 'UTC' AS created_at"),
+            {"n": name, "d": domain, "l": licence},
+        ).one_or_none()  # fmt: skip
+        if row is None:
+            existing = session.execute(
+                text("SELECT id FROM sources WHERE kind = 'website' AND domain = :d"), {"d": domain}
+            ).scalar_one_or_none()
+            raise ApiError(409, "source_exists", "This site is already allowed.",
+                           extra={"source_id": None if existing is None else str(existing)})  # fmt: skip
+        event_id, _ = _audit(session, user, "source_created", "source", row.id, None,
+                             {"after": {"kind": "website", "enabled": True}})  # fmt: skip
+        session.commit()
+    _committed("source_created", user, row.id, event_id)
+    return {"id": str(row.id), "kind": "website", "name": name, "provider": None, "language": None,
+            "domain": domain, "licence": licence, "licence_url": None, "enabled": True,
+            "created_at": _iso(row.created_at), "courses": 0,
+            "documents": {"pending": 0, "indexed": 0, "failed": 0, "stale": 0}, "last_run": None,
+            "audit_event_id": str(event_id)}  # fmt: skip
+
+
+def _set_site_enabled(session: Session, source_id: uuid.UUID, enabled: bool) -> runs.SourceChange | None:
+    """Switch an allowed site on or off (it has no runs to cancel); None if there is no such site."""
+    was = session.execute(
+        text("SELECT enabled FROM sources WHERE id = :s AND kind = 'website' AND provider IS NULL FOR NO KEY UPDATE"),
+        {"s": source_id},
+    ).one_or_none()
+    if was is None:
+        return None
+    session.execute(text("UPDATE sources SET enabled = :e WHERE id = :s"), {"s": source_id, "e": enabled})
+    return runs.SourceChange(was_enabled=was.enabled is True, cancelled_runs=0)
+
 
 def set_source(factory: sessionmaker[Session], user: CurrentUser, source_id: uuid.UUID, enabled: bool) -> dict:
     action = "source_enabled" if enabled else "source_disabled"
     with short_tx(factory) as session:
         require_admin(session, user, lock=True)
-        change = runs.set_source_enabled(session, source_id, enabled)
+        change = runs.set_source_enabled(session, source_id, enabled) or _set_site_enabled(session, source_id, enabled)
         if change is None:
-            raise source_not_found()
+            raise source_not_found("There is no provider-managed source or allowed site with this id.")
         event_id = None
         if change.was_enabled != enabled or change.cancelled_runs:
             event_id, _ = _audit(session, user, action, "source", source_id, None, {
