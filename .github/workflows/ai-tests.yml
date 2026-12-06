@@ -31,5 +31,5 @@ jobs:
           python -m pip install -r services/ai-service/requirements-dev.txt -r eval/mastery/requirements.txt
       - name: ai-service tests
         run: python -m pytest -q services/ai-service/tests
-      - name: Evaluation tests (BKT fitter, recommendation simulation, AI-1 retrieval harness with smoke models)
-        run: python -m pytest -q eval/mastery eval/recommendations eval/retrieval
+      - name: Evaluation tests (BKT fitter, recommendation simulation, AI-1 retrieval harness with smoke models, topic extraction)
+        run: python -m pytest -q eval/mastery eval/recommendations eval/retrieval eval/topics

@@ -1,0 +1,255 @@
+{
+  "model": {
+    "name": "studygraph-topics",
+    "version": "0.1.0"
+  },
+  "gold": "gold_external.json",
+  "corpus": "eval/retrieval/data/corpus.json",
+  "documents": [
+    "e1",
+    "e2",
+    "e3",
+    "e4"
+  ],
+  "chunks": 15,
+  "reference_topics": 28,
+  "max_topics": 20,
+  "extracted": 18,
+  "precision": 0.722,
+  "recall": 0.429,
+  "recall_ceiling": 0.714,
+  "redundant": 1,
+  "grounded": 1.0,
+  "queries_valid": true,
+  "deterministic": true,
+  "topics": [
+    {
+      "name": "DNA replication",
+      "reference": "DNA replication",
+      "redundant": false,
+      "queries": [
+        "DNA replication",
+        "DNA replication explained",
+        "DNA replication worked example",
+        "DNA replication practice questions"
+      ],
+      "evidence": 1
+    },
+    {
+      "name": "Plants",
+      "reference": null,
+      "redundant": false,
+      "queries": [
+        "plants",
+        "plants fix carbon",
+        "plants explained",
+        "plants worked example",
+        "plants practice questions"
+      ],
+      "evidence": 3
+    },
+    {
+      "name": "Lagging strand",
+      "reference": "Lagging strand",
+      "redundant": false,
+      "queries": [
+        "lagging strand",
+        "lagging strand Okazaki fragments",
+        "lagging strand explained",
+        "lagging strand worked example",
+        "lagging strand practice questions"
+      ],
+      "evidence": 1
+    },
+    {
+      "name": "Okazaki fragments",
+      "reference": "Okazaki fragments",
+      "redundant": false,
+      "queries": [
+        "Okazaki fragments",
+        "Okazaki fragments lagging strand",
+        "Okazaki fragments explained",
+        "Okazaki fragments worked example",
+        "Okazaki fragments practice questions"
+      ],
+      "evidence": 1
+    },
+    {
+      "name": "Mitochondria",
+      "reference": "Mitochondrion",
+      "redundant": false,
+      "queries": [
+        "mitochondria",
+        "mitochondria cristae",
+        "mitochondria explained",
+        "mitochondria worked example",
+        "mitochondria practice questions"
+      ],
+      "evidence": 2
+    },
+    {
+      "name": "Mitochondrion",
+      "reference": "Mitochondrion",
+      "redundant": true,
+      "queries": [
+        "mitochondrion",
+        "mitochondrion explained",
+        "mitochondrion worked example",
+        "mitochondrion practice questions"
+      ],
+      "evidence": 1
+    },
+    {
+      "name": "Older textbooks state",
+      "reference": null,
+      "redundant": false,
+      "queries": [
+        "older textbooks state",
+        "older textbooks state explained",
+        "older textbooks state worked example",
+        "older textbooks state practice questions"
+      ],
+      "evidence": 1
+    },
+    {
+      "name": "Trophic level",
+      "reference": "Trophic levels",
+      "redundant": false,
+      "queries": [
+        "trophic level",
+        "trophic level energy",
+        "trophic level explained",
+        "trophic level worked example",
+        "trophic level practice questions"
+      ],
+      "evidence": 1
+    },
+    {
+      "name": "Decomposers",
+      "reference": "Decomposers",
+      "redundant": false,
+      "queries": [
+        "decomposers",
+        "decomposers explained",
+        "decomposers worked example",
+        "decomposers practice questions"
+      ],
+      "evidence": 1
+    },
+    {
+      "name": "Cristae",
+      "reference": "Cristae",
+      "redundant": false,
+      "queries": [
+        "cristae",
+        "cristae mitochondria",
+        "cristae explained",
+        "cristae worked example",
+        "cristae practice questions"
+      ],
+      "evidence": 1
+    },
+    {
+      "name": "Endosymbiotic theory",
+      "reference": "Endosymbiotic theory",
+      "redundant": false,
+      "queries": [
+        "endosymbiotic theory",
+        "endosymbiotic theory mitochondria",
+        "endosymbiotic theory explained",
+        "endosymbiotic theory worked example",
+        "endosymbiotic theory practice questions"
+      ],
+      "evidence": 1
+    },
+    {
+      "name": "Enzyme helicase",
+      "reference": "Helicase",
+      "redundant": false,
+      "queries": [
+        "enzyme helicase",
+        "enzyme helicase double helix",
+        "enzyme helicase explained",
+        "enzyme helicase worked example",
+        "enzyme helicase practice questions"
+      ],
+      "evidence": 1
+    },
+    {
+      "name": "Meselson-Stahl experiment",
+      "reference": "Meselson-Stahl experiment",
+      "redundant": false,
+      "queries": [
+        "Meselson-Stahl experiment",
+        "Meselson-Stahl experiment replication",
+        "Meselson-Stahl experiment explained",
+        "Meselson-Stahl experiment worked example",
+        "Meselson-Stahl experiment practice questions"
+      ],
+      "evidence": 1
+    },
+    {
+      "name": "Energy",
+      "reference": null,
+      "redundant": false,
+      "queries": [
+        "energy",
+        "energy trophic level",
+        "energy explained",
+        "energy worked example",
+        "energy practice questions"
+      ],
+      "evidence": 2
+    },
+    {
+      "name": "Fix carbon",
+      "reference": "Carbon fixation",
+      "redundant": false,
+      "queries": [
+        "fix carbon",
+        "fix carbon plants",
+        "fix carbon explained",
+        "fix carbon worked example",
+        "fix carbon practice questions"
+      ],
+      "evidence": 2
+    },
+    {
+      "name": "Inherited",
+      "reference": null,
+      "redundant": false,
+      "queries": [
+        "inherited",
+        "inherited explained",
+        "inherited worked example",
+        "inherited practice questions"
+      ],
+      "evidence": 1
+    },
+    {
+      "name": "Primary",
+      "reference": null,
+      "redundant": false,
+      "queries": [
+        "primary",
+        "primary explained",
+        "primary worked example",
+        "primary practice questions"
+      ],
+      "evidence": 1
+    },
+    {
+      "name": "Double helix",
+      "reference": "Double helix",
+      "redundant": false,
+      "queries": [
+        "double helix",
+        "double helix enzyme helicase",
+        "double helix explained",
+        "double helix worked example",
+        "double helix practice questions"
+      ],
+      "evidence": 1
+    }
+  ]
+}
