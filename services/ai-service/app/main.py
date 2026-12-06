@@ -209,6 +209,14 @@ if os.environ.get("AI1_PROVIDER", "fixture").strip().lower() == "real":
     REAL_PROFILES.extend(ai1_routes.register(app, SPEC, validator, authorize, read_payload, WireError,
                                              byte_limit=BYTE_LIMIT))
 
+if os.environ.get("TOPICS_PROVIDER", "fixture").strip().lower() == "real":
+    # AI-2's PROPOSED studygraph.topics/1 (docs/topic-extraction-handoff.md). Not in the shared contract and
+    # without a fixture: "fixture" (the default) leaves both paths 404. Reads through AI-1's retriever role.
+    from .topics import routes as topic_routes
+
+    topic_routes.register(app, SPEC, validator, authorize, read_payload, WireError)
+    REAL_PROFILES.append("topics")
+
 for name, action in ACTIONS.items():
     if name in REAL_PROFILES:
         continue

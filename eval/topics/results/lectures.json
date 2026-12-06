@@ -1,0 +1,282 @@
+{
+  "model": {
+    "name": "studygraph-topics",
+    "version": "0.1.0"
+  },
+  "gold": "gold_biology.json",
+  "corpus": "eval/retrieval/data/corpus.json",
+  "documents": [
+    "c1",
+    "c2",
+    "c3",
+    "c4"
+  ],
+  "chunks": 22,
+  "reference_topics": 50,
+  "max_topics": 20,
+  "extracted": 20,
+  "precision": 0.85,
+  "recall": 0.34,
+  "recall_ceiling": 0.4,
+  "redundant": 0,
+  "grounded": 1.0,
+  "queries_valid": true,
+  "deterministic": true,
+  "topics": [
+    {
+      "name": "Enzyme",
+      "reference": "Enzymes",
+      "redundant": false,
+      "queries": [
+        "enzyme",
+        "enzyme active site",
+        "enzyme explained",
+        "enzyme worked example",
+        "enzyme practice questions"
+      ],
+      "evidence": 3
+    },
+    {
+      "name": "ATP",
+      "reference": "ATP",
+      "redundant": false,
+      "queries": [
+        "ATP",
+        "ATP Calvin cycle",
+        "ATP explained",
+        "ATP worked example",
+        "ATP practice questions"
+      ],
+      "evidence": 3
+    },
+    {
+      "name": "Plasma membrane",
+      "reference": "Plasma membrane",
+      "redundant": false,
+      "queries": [
+        "plasma membrane",
+        "plasma membrane explained",
+        "plasma membrane worked example",
+        "plasma membrane practice questions"
+      ],
+      "evidence": 1
+    },
+    {
+      "name": "Oxygen",
+      "reference": null,
+      "redundant": false,
+      "queries": [
+        "oxygen",
+        "oxygen carbon dioxide",
+        "oxygen explained",
+        "oxygen worked example",
+        "oxygen practice questions"
+      ],
+      "evidence": 3
+    },
+    {
+      "name": "Gene",
+      "reference": "Gene",
+      "redundant": false,
+      "queries": [
+        "gene",
+        "gene messenger RNA",
+        "gene explained",
+        "gene worked example",
+        "gene practice questions"
+      ],
+      "evidence": 2
+    },
+    {
+      "name": "Nuclear envelope",
+      "reference": "Nuclear envelope",
+      "redundant": false,
+      "queries": [
+        "nuclear envelope",
+        "nuclear envelope eukaryot cells",
+        "nuclear envelope explained",
+        "nuclear envelope worked example",
+        "nuclear envelope practice questions"
+      ],
+      "evidence": 1
+    },
+    {
+      "name": "Mutation",
+      "reference": "Mutation",
+      "redundant": false,
+      "queries": [
+        "mutation",
+        "mutation amino acid",
+        "mutation explained",
+        "mutation worked example",
+        "mutation practice questions"
+      ],
+      "evidence": 1
+    },
+    {
+      "name": "Calvin cycle",
+      "reference": "Calvin cycle",
+      "redundant": false,
+      "queries": [
+        "Calvin cycle",
+        "Calvin cycle ATP",
+        "Calvin cycle explained",
+        "Calvin cycle worked example",
+        "Calvin cycle practice questions"
+      ],
+      "evidence": 2
+    },
+    {
+      "name": "Electron transport chain",
+      "reference": "Electron transport chain",
+      "redundant": false,
+      "queries": [
+        "electron transport chain",
+        "electron transport chain explained",
+        "electron transport chain worked example",
+        "electron transport chain practice questions"
+      ],
+      "evidence": 1
+    },
+    {
+      "name": "Human muscle cells",
+      "reference": null,
+      "redundant": false,
+      "queries": [
+        "human muscle cells",
+        "human muscle cells carbon dioxide",
+        "human muscle cells explained",
+        "human muscle cells worked example",
+        "human muscle cells practice questions"
+      ],
+      "evidence": 1
+    },
+    {
+      "name": "Induced fit model",
+      "reference": "Induced fit model",
+      "redundant": false,
+      "queries": [
+        "induced fit model",
+        "induced fit model active site",
+        "induced fit model explained",
+        "induced fit model worked example",
+        "induced fit model practice questions"
+      ],
+      "evidence": 1
+    },
+    {
+      "name": "Rough endoplasmic reticulum",
+      "reference": "Rough endoplasmic reticulum",
+      "redundant": false,
+      "queries": [
+        "rough endoplasmic reticulum",
+        "rough endoplasmic reticulum ribosome",
+        "rough endoplasmic reticulum explained",
+        "rough endoplasmic reticulum worked example",
+        "rough endoplasmic reticulum practice questions"
+      ],
+      "evidence": 1
+    },
+    {
+      "name": "Carbon dioxide",
+      "reference": null,
+      "redundant": false,
+      "queries": [
+        "carbon dioxide",
+        "carbon dioxide enzyme",
+        "carbon dioxide explained",
+        "carbon dioxide worked example",
+        "carbon dioxide practice questions"
+      ],
+      "evidence": 3
+    },
+    {
+      "name": "Active site",
+      "reference": "Active site",
+      "redundant": false,
+      "queries": [
+        "active site",
+        "active site substrate",
+        "active site explained",
+        "active site worked example",
+        "active site practice questions"
+      ],
+      "evidence": 2
+    },
+    {
+      "name": "Nucleoid",
+      "reference": "Nucleoid",
+      "redundant": false,
+      "queries": [
+        "nucleoid",
+        "nucleoid explained",
+        "nucleoid worked example",
+        "nucleoid practice questions"
+      ],
+      "evidence": 1
+    },
+    {
+      "name": "Ribosome",
+      "reference": "Ribosomes",
+      "redundant": false,
+      "queries": [
+        "ribosome",
+        "ribosome messenger RNA",
+        "ribosome explained",
+        "ribosome worked example",
+        "ribosome practice questions"
+      ],
+      "evidence": 2
+    },
+    {
+      "name": "Substrate",
+      "reference": "Substrate",
+      "redundant": false,
+      "queries": [
+        "substrate",
+        "substrate active site",
+        "substrate explained",
+        "substrate worked example",
+        "substrate practice questions"
+      ],
+      "evidence": 2
+    },
+    {
+      "name": "Aerobic respiration",
+      "reference": "Aerobic respiration",
+      "redundant": false,
+      "queries": [
+        "aerobic respiration",
+        "aerobic respiration ATP",
+        "aerobic respiration explained",
+        "aerobic respiration worked example",
+        "aerobic respiration practice questions"
+      ],
+      "evidence": 1
+    },
+    {
+      "name": "Cell theory",
+      "reference": "Cell theory",
+      "redundant": false,
+      "queries": [
+        "cell theory",
+        "cell theory explained",
+        "cell theory worked example",
+        "cell theory practice questions"
+      ],
+      "evidence": 1
+    },
+    {
+      "name": "Cellular respiration",
+      "reference": "Cellular respiration",
+      "redundant": false,
+      "queries": [
+        "cellular respiration",
+        "cellular respiration explained",
+        "cellular respiration worked example",
+        "cellular respiration practice questions"
+      ],
+      "evidence": 1
+    }
+  ]
+}
