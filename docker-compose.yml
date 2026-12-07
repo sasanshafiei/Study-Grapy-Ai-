@@ -194,6 +194,10 @@ services:
       AI1_LLM_TIMEOUT_SECONDS: ${AI1_LLM_TIMEOUT_SECONDS:-}
       AI1_QUIZ_REGENERATE_WITHIN_SECONDS: ${AI1_QUIZ_REGENERATE_WITHIN_SECONDS:-}
       AI1_CHAT_SCOPES: ${AI1_CHAT_SCOPES:-class_only}
+      # AI-2 topic extraction, PROPOSED studygraph.topics/1 (docs/topic-extraction-handoff.md). "fixture" (default)
+      # serves nothing: the profile has no fixture. "real" needs an AI1_REAL=1 image and reads the course's
+      # indexed class chunks through AI1_RETRIEVER_DATABASE_URL only. No LLM, so no LLM cost.
+      TOPICS_PROVIDER: ${TOPICS_PROVIDER:-fixture}
       # Downloaded embedding/reranker weights persist here (HF_HUB_OFFLINE=1 once they are present).
       HF_HOME: /data/models
       HF_HUB_OFFLINE: ${HF_HUB_OFFLINE:-0}
