@@ -37,6 +37,9 @@ HARVEST_MAINTAIN_TASK = "harvest.maintain"
 # mastery maintenance tick (recover, resume, dispatch) and the analytics/study-event tick
 # (weekly releases, telemetry retention). Both ticks are database work only: no upstream call.
 MASTERY_TASK = "mastery.deliver_stream"
+# Revision 0016: extract one course's topics (PROPOSED studygraph.topics/1). Published by the dispatch tick, consumed
+# by the index worker (it already reaches the AI service); see app/topics/extraction.py.
+TOPICS_TASK = "topics.extract_course"
 MASTERY_MAINTAIN_TASK = "mastery.maintain"
 ANALYTICS_MAINTAIN_TASK = "analytics.maintain"
 MAINTENANCE_TASKS = (
@@ -100,6 +103,7 @@ def make_celery(settings: Settings) -> Celery:
             INDEX_TASK: {"queue": settings.index_queue},
             HARVEST_TASK: {"queue": settings.harvest_queue},
             MASTERY_TASK: {"queue": settings.mastery_queue},
+            TOPICS_TASK: {"queue": settings.index_queue},
             **{name: {"queue": settings.maintenance_queue} for name in MAINTENANCE_TASKS},
         },
         timezone="UTC",

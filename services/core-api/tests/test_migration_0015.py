@@ -20,8 +20,8 @@ from tests.alembic_cli import head_revision
 MIGRATION = Path(__file__).resolve().parents[1] / "migrations" / "versions" / "0015_allowed_sites_llm_usage.py"
 
 
-def _migration():
-    spec = importlib.util.spec_from_file_location("migration_0015_under_test", MIGRATION)
+def _migration(path: Path = MIGRATION):
+    spec = importlib.util.spec_from_file_location(f"migration_{path.stem}_under_test", path)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
@@ -30,10 +30,13 @@ def _migration():
 def test_the_migration_and_the_models_share_their_checks_verbatim():
     module = _migration()
     assert (module.revision, module.down_revision) == ("0015", "0014")
-    for name in ("SOURCE_WEBSITE_CHECK", "LLM_USAGE_FEATURE_CHECK", "LLM_USAGE_SHAPE_CHECK", "ADMIN_AUDIT_ACTIONS",
-                 "ADMIN_AUDIT_SHAPE_CHECK"):  # fmt: skip
+    for name in ("SOURCE_WEBSITE_CHECK", "LLM_USAGE_SHAPE_CHECK", "ADMIN_AUDIT_ACTIONS", "ADMIN_AUDIT_SHAPE_CHECK"):
         assert getattr(module, name) == getattr(schema_checks, name), name
-    assert REQUIRED_SCHEMA_REVISION == head_revision() == "0015"
+    # Revision 0016 widened the feature check ('topics'); its downgrade restores exactly this one.
+    later = _migration(MIGRATION.parent / "0016_topic_extraction.py")
+    assert module.LLM_USAGE_FEATURE_CHECK == later.PREVIOUS_LLM_USAGE_FEATURE_CHECK
+    assert later.LLM_USAGE_FEATURE_CHECK == schema_checks.LLM_USAGE_FEATURE_CHECK
+    assert REQUIRED_SCHEMA_REVISION == head_revision() == "0016"
 
 
 def _state(world) -> tuple:

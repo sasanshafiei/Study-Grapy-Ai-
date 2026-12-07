@@ -30,8 +30,11 @@ the only writer, and an index on (course_id, name) could neither express the
 case/whitespace identity above nor be added safely to a database that already
 holds near-duplicate legacy rows.
 
-REQUIRED of any future code that inserts or renames topics (an API, the AI
-topic extractor, a seed): lock the course row FOR NO KEY UPDATE in the same
+The AI topic extractor (app/topics/extraction.py, revision 0016) writes through
+import_topics as well, with origin 'extracted'.
+
+REQUIRED of any future code that inserts or renames topics (an API, a seed):
+lock the course row FOR NO KEY UPDATE in the same
 transaction before reading the course's names, and compare with topic_key().
 Without that lock nothing prevents duplicates; if that cannot be guaranteed,
 add a migration-backed uniqueness rule instead.
@@ -130,10 +133,14 @@ class ImportResult:
     kept: list[Existing] = field(default_factory=list)  # existing topics the file does not list
 
 
-def import_topics(session: Session, course_id: uuid.UUID, names: list[str], *, dry_run: bool) -> ImportResult:
+def import_topics(
+    session: Session, course_id: uuid.UUID, names: list[str], *, dry_run: bool, origin: str = "manual"
+) -> ImportResult:
     """Add the missing names to the course. The caller commits (or rolls back a dry run).
 
-    Raises CatalogueError when the course does not exist. Must run at the start of a transaction.
+    `origin` (revision 0016) is recorded on the inserted rows only: 'manual' for an operator import, 'extracted' for
+    the topic extractor (app/topics/extraction.py). Raises CatalogueError when the course does not exist. Must run
+    at the start of a transaction.
     """
     if dry_run:
         session.execute(text("SET TRANSACTION READ ONLY"))
@@ -169,10 +176,10 @@ def import_topics(session: Session, course_id: uuid.UUID, names: list[str], *, d
         return result
     inserted = session.execute(
         text(
-            "INSERT INTO topics (course_id, name) SELECT :c, n FROM unnest(CAST(:names AS text[])) "
+            "INSERT INTO topics (course_id, name, origin) SELECT :c, n, :origin FROM unnest(CAST(:names AS text[])) "
             "WITH ORDINALITY AS t(n, i) ORDER BY i RETURNING id, name"
         ),
-        {"c": course_id, "names": missing},
+        {"c": course_id, "names": missing, "origin": origin},
     ).all()
     ids = {row.name: row.id for row in inserted}
     result.created = [(ids[name], name) for name in missing]

@@ -173,7 +173,7 @@ class AdminJobRetry(_Strict):
     audit_event_id: str
 
 
-UsageFeature = Literal["chat", "quiz", "exam", "recommendations"]
+UsageFeature = Literal["chat", "quiz", "exam", "recommendations", "topics"]  # "topics": revision 0016
 
 
 class AdminUsageLatency(_Strict):

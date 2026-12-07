@@ -63,5 +63,5 @@ def test_downgrade_refuses_while_audit_events_exist_and_round_trips_without_them
         assert _objects(world) == (False, 0, 0)
     finally:
         alembic("upgrade", "head")
-    assert world.scalar("SELECT version_num FROM alembic_version") == head_revision() == "0015"
+    assert world.scalar("SELECT version_num FROM alembic_version") == head_revision() == "0016"
     assert _objects(world) == (True, 2, 1)

@@ -1,4 +1,4 @@
-# LLM usage (revision 0015)
+# LLM usage (revision 0015; `topics` feature since 0016)
 
 core-api records one `llm_usage` row for every generative call it makes to the AI service, and admins read a
 summary at `GET /api/v1/admin/usage`. Code: `services/core-api/app/usage.py` (recorder and header parsing), the
@@ -8,7 +8,7 @@ shared client `app/chat/client.py` (`_exchange`), `app/admin/observability.py` (
 
 | Column | Source |
 | --- | --- |
-| `feature` | `chat` (`/ai/v1/chat/answer`), `quiz` (`/ai/v1/quiz/generate`), `exam` (`/ai/v1/exam/generate`), `recommendations` (`/ai/v1/recommendations/rank`) |
+| `feature` | `chat` (`/ai/v1/chat/answer`), `quiz` (`/ai/v1/quiz/generate`), `exam` (`/ai/v1/exam/generate`), `recommendations` (`/ai/v1/recommendations/rank`), `topics` (`/ai/v1/topics/extract`, recorded by worker-index) |
 | `course_id` | the course of the request (rows are deleted with the course) |
 | `outcome`, `http_status` | `ok` (2xx), `error` (any other status, or a transport/framing failure without one), `timeout` (deadline or socket timeout) |
 | `latency_ms` | measured by core-api around the whole call |

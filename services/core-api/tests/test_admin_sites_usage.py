@@ -17,6 +17,7 @@ from app.chat.protocol import ANSWER_PATH
 from app.exams.generation import GENERATE_PATH as EXAM_PATH
 from app.quiz.protocol import GENERATE_PATH as QUIZ_PATH
 from app.recommendations.client import RANK_PATH
+from app.topics.protocol import EXTRACT_PATH as TOPICS_PATH
 from tests.fake_chat_service import TOKEN, FakeChatService, answer_for
 from tests.test_chat_sessions import ask, done_of, grounded, scene  # noqa: F401 - fixtures
 
@@ -30,7 +31,8 @@ USAGE_HEADERS = ("X-StudyGraph-Usage-Profile: studygraph.usage/1\r\nX-StudyGraph
 
 
 def test_usage_features_are_the_clients_own_generative_paths():
-    assert usage.FEATURES == {ANSWER_PATH: "chat", QUIZ_PATH: "quiz", EXAM_PATH: "exam", RANK_PATH: "recommendations"}
+    assert usage.FEATURES == {ANSWER_PATH: "chat", QUIZ_PATH: "quiz", EXAM_PATH: "exam", RANK_PATH: "recommendations",
+                              TOPICS_PATH: "topics"}  # fmt: skip
 
 
 def _headers(**changes) -> httpx.Headers:

@@ -39,7 +39,7 @@ from sqlalchemy.dialects.postgresql import ARRAY, JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
 from .db import Base
-from .schema_checks import (  # shared verbatim with migrations 0007, 0008, 0012, 0013, 0014 and 0015
+from .schema_checks import (  # shared verbatim with migrations 0007, 0008, 0012, 0013, 0014, 0015 and 0016
     ADMIN_AUDIT_SHAPE_CHECK,
     AUDIT_SHAPE_CHECK,
     BLUEPRINT_VALUES_CHECK,
@@ -55,6 +55,7 @@ from .schema_checks import (  # shared verbatim with migrations 0007, 0008, 0012
     EXAM_ITEM_VALUES_CHECK,
     EXAM_STATE_CHECK,
     EXAM_STATUS_CHECK,
+    HARVEST_QUERY_SLOT_CHECK,
     IDEMPOTENCY_CHECK,
     LLM_USAGE_FEATURE_CHECK,
     LLM_USAGE_SHAPE_CHECK,
@@ -81,6 +82,9 @@ from .schema_checks import (  # shared verbatim with migrations 0007, 0008, 0012
     STUDY_EVENT_SHAPE_CHECK,
     STUDY_EVENT_TIME_CHECK,
     STUDY_EVENT_TYPE_CHECK,
+    TOPIC_CANDIDATE_CHECK,
+    TOPIC_EXTRACTION_CHECK,
+    TOPIC_ORIGIN_CHECK,
 )
 
 EMBED_DIM = 384
@@ -507,7 +511,11 @@ class HarvestQuery(Base):
             "(status = 'approved' AND revoked_at IS NULL) OR (status = 'revoked' AND revoked_at IS NOT NULL)",
             name="status",
         ),
-        Index(None, "course_id", "topic_id", unique=True, postgresql_where=text("status = 'approved'")),
+        # Revision 0016: at most five approved queries per topic (one per slot), each exact text approved once.
+        # Revision 0005's one-approved-query-per-topic index (course_id, topic_id) was replaced by these two.
+        CheckConstraint(HARVEST_QUERY_SLOT_CHECK, name="slot"),
+        Index(None, "topic_id", "slot", unique=True, postgresql_where=text("status = 'approved'")),
+        Index(None, "topic_id", "query_text", unique=True, postgresql_where=text("status = 'approved'")),
         Index(None, "topic_id"),
     )
 
@@ -522,6 +530,8 @@ class HarvestQuery(Base):
     )
     approved_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now())
     revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    # Revision 0016: 1..5; existing rows (one approved query per topic) got 1.
+    slot: Mapped[int] = mapped_column(SmallInteger, nullable=False, server_default=text("1"))
 
 
 class HarvestProviderBudget(Base):
@@ -778,11 +788,63 @@ class Chunk(Base):
 class Topic(Base):
     __tablename__ = "topics"
     # (id, course_id) is unique since revision 0006: the target of every course-consistent topic key.
-    __table_args__ = (Index(None, "course_id"), UniqueConstraint("id", "course_id"))
+    __table_args__ = (
+        Index(None, "course_id"),
+        UniqueConstraint("id", "course_id"),
+        CheckConstraint(TOPIC_ORIGIN_CHECK, name="origin"),
+    )
 
     id: Mapped[uuid.UUID] = pk()
     course_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("courses.id"))
     name: Mapped[str] = mapped_column(String(150))
+    # Revision 0016: 'manual' (operator import, seed; every earlier row) or 'extracted' (studygraph.topics/1).
+    origin: Mapped[str] = mapped_column(String(20), nullable=False, server_default=text("'manual'::character varying"))
+
+
+class TopicQueryCandidate(Base):
+    """A search query the topic extractor proposed for a topic (revision 0016). A proposal only: an operator
+    approves an exact text (app/harvest/queries.py) before anything is searched. Usable only while the topic still
+    has the name recorded here."""
+
+    __tablename__ = "topic_query_candidates"
+    __table_args__ = (
+        ForeignKeyConstraint(["topic_id", "course_id"], ["topics.id", "topics.course_id"], ondelete="CASCADE"),
+        UniqueConstraint("topic_id", "position"),
+        UniqueConstraint("topic_id", "query_text"),
+        CheckConstraint(TOPIC_CANDIDATE_CHECK, name="shape"),
+    )
+
+    id: Mapped[uuid.UUID] = pk()
+    course_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False)
+    topic_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False)
+    position: Mapped[int] = mapped_column(SmallInteger, nullable=False)
+    query_text: Mapped[str] = mapped_column(String(120), nullable=False)
+    topic_name: Mapped[str] = mapped_column(String(150), nullable=False)
+    model_name: Mapped[str] = mapped_column(String(100), nullable=False)
+    model_version: Mapped[str] = mapped_column(String(100), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now())
+
+
+class TopicExtraction(Base):
+    """Topic extraction state of one course (revision 0016): the material of the last attempt and its outcome."""
+
+    __tablename__ = "topic_extractions"
+    __table_args__ = (CheckConstraint(TOPIC_EXTRACTION_CHECK, name="state"),)
+
+    course_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("courses.id", ondelete="CASCADE"), primary_key=True)
+    # sha256 over the course's indexed class documents and their content digests (app/topics/extraction.py).
+    material_digest: Mapped[str] = mapped_column(String(64), nullable=False)
+    outcome: Mapped[str] = mapped_column(String(30), nullable=False)
+    failures: Mapped[int] = mapped_column(SmallInteger, nullable=False, server_default=text("0"))
+    error_code: Mapped[str | None] = mapped_column(String(40), nullable=True)
+    claimed_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    next_attempt_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now())
+    model_name: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    model_version: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    topics_created: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("0"))
+    topics_matched: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("0"))
+    extracted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now())
 
 
 class ChunkTopic(Base):

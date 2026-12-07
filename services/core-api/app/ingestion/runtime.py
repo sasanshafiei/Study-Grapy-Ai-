@@ -198,10 +198,11 @@ def check_ai_settings(settings: Settings, environ: Mapping[str, str]) -> None:
         parse_service_url(environ.get("AI_SERVICE_URL", settings.ai_service_url))
     except InvalidServiceUrl as exc:
         raise PreflightError(str(exc)) from None
-    if settings.indexing_enabled:
+    if settings.indexing_enabled or settings.topic_extraction_enabled:
+        flag = "INDEXING_ENABLED" if settings.indexing_enabled else "TOPIC_EXTRACTION_ENABLED"
         token = environ.get("AI_SERVICE_TOKEN", "")
         if not token.strip():
-            raise PreflightError("AI_SERVICE_TOKEN must be set explicitly while INDEXING_ENABLED is true")
+            raise PreflightError(f"AI_SERVICE_TOKEN must be set explicitly while {flag} is true")
         if len(token) < MIN_TOKEN_LENGTH or token != token.strip():
             raise PreflightError(f"AI_SERVICE_TOKEN must be at least {MIN_TOKEN_LENGTH} characters, without spaces")
 
@@ -301,7 +302,7 @@ def exit_on_failure(check, *args) -> None:
 
 _state: dict = {
     "pid": None, "engine": None, "context": None, "publisher": None, "index_context": None, "harvest_context": None,
-    "mastery_context": None,
+    "mastery_context": None, "topics_context": None,
 }  # fmt: skip
 
 
@@ -311,7 +312,7 @@ def reset_after_fork() -> None:
         engine.dispose(close=False)  # never close connections that belong to the parent
     _state.update(
         pid=None, engine=None, context=None, publisher=None, index_context=None, harvest_context=None,
-        mastery_context=None,
+        mastery_context=None, topics_context=None,
     )  # fmt: skip
 
 
@@ -332,6 +333,7 @@ def _ensure_process_state(settings: Settings, celery_app, environ: Mapping[str, 
         index_context=None,
         harvest_context=None,
         mastery_context=None,
+        topics_context=None,
     )
 
 
@@ -354,6 +356,21 @@ def index_context(settings: Settings, celery_app, environ: Mapping[str, str] = o
             session_factory=_state["context"].session_factory, settings=settings, client=AiIndexClient(settings)
         )
     return _state["index_context"]
+
+
+def topics_context(settings: Settings, celery_app, environ: Mapping[str, str] = os.environ):
+    """Revision 0016: the index worker's context for topic extraction (sessions, the topics/1 client, usage)."""
+    from ..topics.client import AiTopicsClient
+    from ..topics.extraction import TopicsContext
+    from ..usage import UsageRecorder
+
+    _ensure_process_state(settings, celery_app, environ)
+    if _state["topics_context"] is None:
+        factory = _state["context"].session_factory
+        client = AiTopicsClient(settings)
+        client.usage_recorder = UsageRecorder(factory) if settings.llm_usage_enabled else None
+        _state["topics_context"] = TopicsContext(session_factory=factory, settings=settings, client=client)
+    return _state["topics_context"]
 
 
 def harvest_context(settings: Settings, celery_app, environ: Mapping[str, str] = os.environ):
@@ -420,6 +437,17 @@ def stream_of(args: tuple, kwargs: dict) -> tuple[uuid.UUID, uuid.UUID] | None:
             return None
         ids.append(parsed)
     return ids[0], ids[1]
+
+
+def course_id_of(args: tuple, kwargs: dict) -> uuid.UUID | None:
+    """The course id of a topics message, or None unless it is exactly {"course_id": "<canonical uuid>"}."""
+    if args or set(kwargs) != {"course_id"} or not isinstance(kwargs["course_id"], str):
+        return None
+    try:
+        course_id = uuid.UUID(kwargs["course_id"])
+    except ValueError:
+        return None
+    return course_id if str(course_id) == kwargs["course_id"] else None
 
 
 def run_id_of(args: tuple, kwargs: dict) -> uuid.UUID | None:

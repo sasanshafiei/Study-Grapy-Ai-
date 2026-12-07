@@ -1,7 +1,7 @@
 """LLM usage per generative AI call (revision 0015, llm_usage; docs/llm-usage.md).
 
-core-api measures every chat, quiz, exam and recommendation call it makes to the AI service (the shared
-client in app/chat/client.py): feature, course, outcome, HTTP status and the latency it observed. Model,
+core-api measures every chat, quiz, exam, recommendation and topic extraction (revision 0016) call it makes to the
+AI service (the shared client in app/chat/client.py): feature, course, outcome, HTTP status and the latency it observed. Model,
 prompt version, token counts and the service's own latency are added only from the PROPOSED usage/1 response
 headers (docs/ai-provider-handoff.md "Proposed usage metadata"), and only while
 LLM_USAGE_ACCEPT_PROPOSED_HEADERS is on: the client then asks for them with the request header
@@ -32,6 +32,7 @@ FEATURES = {
     "/ai/v1/quiz/generate": "quiz",
     "/ai/v1/exam/generate": "exam",
     "/ai/v1/recommendations/rank": "recommendations",
+    "/ai/v1/topics/extract": "topics",  # revision 0016, PROPOSED studygraph.topics/1 (app/topics/client.py)
 }
 PROFILE = "studygraph.usage/1"
 HEADERS = ("x-studygraph-usage-profile", "x-studygraph-model", "x-studygraph-prompt-version",
