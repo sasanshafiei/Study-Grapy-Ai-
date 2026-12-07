@@ -1,11 +1,12 @@
 # Topic extraction: handoff contract (AI-2 → CE-1)
 
 **Status:** AI-2's provider exists behind `TOPICS_PROVIDER=real` ([AI-2 provider](#ai-2-provider-proposed-implemented-behind-a-switch)),
-with two changes to the exchange below. The `studygraph.topics/1` protocol is still PROPOSED and not in the
-shared contract, and CE has not built an adapter yet (its original note: no adapter against a non-existent
-endpoint). Today a course's topics come from an operator's import (`python -m app.topics.admin import`,
-[course-topics.md](course-topics.md)) or the demo seed; that is manual curation, not automatic extraction, and
-is not reported as such. This page is what both sides need to agree and build.
+with two changes to the exchange below, and CE's adapter exists behind `TOPIC_EXTRACTION_ENABLED` plus the
+`TOPIC_EXTRACTION_ACCEPT_PROPOSED_PROTOCOL` acknowledgement ([CE adapter](#ce-adapter-revision-0016-proposed-off-by-default)).
+The `studygraph.topics/1` protocol is still PROPOSED and not in the shared contract: both switches stay off on
+shared stacks until CE and AI-2 sign off. Until then a course's topics come from an operator's import
+(`python -m app.topics.admin import`, [course-topics.md](course-topics.md)) or the demo seed. This page is the
+exchange both sides build against.
 
 ## Proposed exchange (studygraph.topics/1)
 
@@ -43,7 +44,7 @@ Errors use the shared envelope `{"error": {"code", "message", "retryable"}}`.
   addresses, course codes, join codes or identifiers (CE screens them again; the guarantee is AI-2's).
 - Deterministic for the same input and model version; usage/1 headers if that proposal is agreed.
 
-## What CE-1 must build when the endpoint exists
+## What CE-1 must build when the endpoint exists (built: [CE adapter](#ce-adapter-revision-0016-proposed-off-by-default))
 
 1. Client and gate: reuse the shared AI client (`app/chat/client.py`), behind `TOPIC_EXTRACTION_ENABLED` and an
    `..._ACCEPT_PROPOSED_PROTOCOL` acknowledgement, like exam/1. Add `topics` to `llm_usage_feature_check`
@@ -63,8 +64,16 @@ Errors use the shared envelope `{"error": {"code", "message", "retryable"}}`.
 
 ## Open decisions
 
-Topic identity and merge rules across re-extraction, how often extraction runs (after N newly indexed
-documents, or on demand), the response size and deadline, and whether professors or admins approve queries.
+The CE adapter takes the answers below. They are implementation defaults, not agreed until the sign-off:
+
+- **Identity and merge:** a topic is matched by `topic_key` (NFC, collapsed whitespace, casefold). A name that
+  already exists keeps its id, name, mastery, questions, attempts and approved queries. Re-extraction only adds
+  topics that are new.
+- **When extraction runs:** automatically, once the course's indexed class material changes. It is debounced by
+  the maintenance tick, and unchanged material is never sent again.
+- **Size and deadline:** 20 topics, 5 queries per topic, 200 documents, 30 s.
+- **Who approves:** an operator with database access (`python -m app.harvest.admin approve-query`). An API for
+  professors is not built.
 
 ## AI-2 provider (PROPOSED, implemented behind a switch)
 
@@ -157,3 +166,75 @@ Limits:
 
 Typical misses are broad words used as subjects ("Oxygen") and descriptive phrases ("Human muscle cells").
 Approval stays human (item 5 above).
+
+## CE adapter (revision 0016, PROPOSED, off by default)
+
+Code: `services/core-api/app/topics/protocol.py` (request, capabilities and reply verification),
+`client.py` (subclass of the shared `AiChatClient`: same transport, framing and usage recording) and
+`extraction.py` (sweep, run, writer), with the Celery task `topics.extract_course` in `app/worker.py`. The
+migration is `0016_topic_extraction.py`. CE supports both of AI-2's changes: evidence names a chunk, and a 409
+`content_changed` answer is handled.
+
+### Settings
+
+| Variable | Default | Where | Effect |
+| --- | --- | --- | --- |
+| `TOPIC_EXTRACTION_ENABLED` | `false` | worker-maintenance, worker-index | sweep and run extractions |
+| `TOPIC_EXTRACTION_ACCEPT_PROPOSED_PROTOCOL` | `false` | same | required while the flag is on (settings refuse otherwise); disposable stacks only until the sign-off |
+| `TOPIC_EXTRACTION_DEADLINE_SECONDS` | `30` | worker-index | one bounded call; twice this must stay below the index soft time limit |
+| `TOPIC_EXTRACTION_MAX_TOPICS` / `_QUERIES_PER_TOPIC` | `20` / `5` | worker-index | clamped to the capabilities; queries 3..5 |
+| `TOPIC_EXTRACTION_RETRY_SECONDS` / `_MAX_FAILURES` | `600` / `5` | worker-maintenance | backoff after a failure of the same material |
+
+worker-index also needs `AI_SERVICE_TOKEN` while the flag is on; its preflight refuses to start without it.
+`infra/demo/compose.demo.example.yml` sets both switches from `DEMO_TOPIC_EXTRACTION`.
+
+### Flow
+
+1. Upload, parse and index run unchanged and never wait for extraction.
+2. The existing dispatch tick (worker-maintenance, database only) computes, per course, a digest over the
+   indexed **class** documents and their committed generations' content digests. A course is due when that digest
+   differs from the last attempt. Harvested (external) documents are never part of the material, so harvesting
+   never triggers extraction. A due course is claimed and one message goes to the index queue. Several uploads
+   indexed together cause one extraction, and unchanged material is never sent again.
+3. worker-index probes `GET /ai/v1/topics/capabilities`. It needs: the pinned model `studygraph-topics` 0.1.0,
+   `mock: false` and origins `["class"]`. It then sends ids and digests only.
+4. Verification. Any violation rejects the whole reply, and nothing is stored:
+   - protocol, `mock`, the request and course echo (`foreign_course`), and the pinned model;
+   - the limits and names;
+   - 3..5 candidates per topic that pass the context-free screen;
+   - evidence only in listed documents.
+   - Then, in the database: every evidence chunk belongs to that document of this course; the document is still
+     an indexed class document; and the chunk belongs to the generation whose digest CE sent. Otherwise:
+     `stale_evidence`.
+5. Writer, one transaction. `catalogue.import_topics` locks the course row `FOR NO KEY UPDATE` and matches by
+   `topic_key`. It inserts only new topics, as `origin = 'extracted'`. Existing topics are not renamed, deleted or
+   re-keyed, and neither are their mastery data, questions, attempts or approved queries.
+   - A topic gets the reply's candidates only if it has none yet, so re-extraction never duplicates or rewrites
+     them.
+   - A candidate that names the course code, the join code or a member is dropped (AI-2 cannot see those).
+6. Outcomes in `topic_extractions`:
+   - `extracted`;
+   - `insufficient_material` (422; kept until the material changes);
+   - `failed` with a code (`content_changed`, `stale_evidence`, `mock_response`, `ai_not_ready`,
+     `upstream_timeout`, `http_503`, ...). Failures are retried with backoff, at most `_MAX_FAILURES` times for
+     the same material.
+
+   Each call is one `llm_usage` row with feature `topics`; the probe is not recorded.
+
+### Approval: still human
+
+`python -m app.harvest.admin propose-queries --course C` lists, per topic, the derived name (`topic_name`) and
+the stored candidates (`extracted`), each with its screen verdict. `approve-query --course C --topic T --text
+"EXACT"` accepts only a listed text, exactly, after the screens. A topic can have up to 5 approved queries
+(`harvest_queries.slot` 1..5, unique approved text per topic), and the course cap
+`HARVEST_MAX_QUERIES_PER_COURSE` still applies. Candidates are bound to the topic name they were extracted
+for. A renamed topic's candidate approvals stop being searched until they are re-approved, the same rule as the
+derived name. Nothing is approved or searched automatically.
+
+### Tests
+
+- `tests/test_topics_extraction_unit.py`: verifier, client, guard and wiring.
+- `tests/test_topics_extraction_db.py`: sweep, persistence, unchanged and new material, mock, foreign and stale
+  rejection, backoff, course isolation, screens, multi-query approval.
+- `tests/test_migration_0016.py`: upgrade keeps data; downgrade refuses new state.
+- `contracts/tests/test_ce_topics_adapter.py`: CE's client and verifier against AI-2's real extractor.

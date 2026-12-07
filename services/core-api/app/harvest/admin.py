@@ -190,8 +190,10 @@ def cmd_propose(args, environ, settings: Settings) -> int:
         engine.dispose()
     for item in proposals:
         verdict = "ok" if item.refused is None else f"refused: {item.refused}"
-        print(f"{item.topic_id}\t{item.query_text!r}\t{verdict}")
-    print(f"{len(proposals)} topics; approve each text exactly with approve-query (nothing is approved automatically)")
+        print(f"{item.topic_id}\t{item.query_text!r}\t{verdict}\t{item.source}")
+    topics = len({item.topic_id for item in proposals})
+    print(f"{topics} topics, {len(proposals)} candidates; approve each text exactly with approve-query "
+          f"(at most {queries.MAX_APPROVED_PER_TOPIC} per topic; nothing is approved automatically)")
     return 0
 
 
@@ -305,8 +307,8 @@ def main(argv: list[str] | None = None, environ: Mapping[str, str] = os.environ)
     opt_in.add_argument("--source", required=True)
     opt_in.add_argument("--max-documents", type=int, choices=range(1, 501), metavar="1..500")
     command("course-opt-out", "stop harvesting for a course; cancels its runs", "course")
-    command("propose-queries", "show the query derived from each course topic (read only)", "course")
-    command("approve-query", "approve one exact query text for a topic", "course", "topic", "text")
+    command("propose-queries", "show each topic's derived query and extracted candidates (read only)", "course")
+    command("approve-query", "approve one exact listed query text for a topic", "course", "topic", "text")
     command("revoke-query", "revoke an approved query", "query")
     command("trigger", "queue a manual run for a course x source", "course", "source")
     command("status", "show a course's harvesting state", "course")

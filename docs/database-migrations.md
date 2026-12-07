@@ -171,6 +171,30 @@ additive and rewrites no row:
   exists. Audit events are append-only, so a database where an admin added a site stays at 0015.
 - Test 0015 only on disposable infrastructure: `tests/test_migration_0015.py`, `tests/test_admin_sites_usage.py`.
 
+## Revision 0016 rollout
+
+Revision 0016 (topic extraction, [topic-extraction-handoff.md](topic-extraction-handoff.md)) is additive and
+rewrites no row:
+
+- `topics.origin` (`manual` default, `extracted`): every existing topic becomes `manual`; ids, names and
+  everything that references a topic are untouched.
+- `topic_query_candidates`: 1..5 extracted query proposals per topic, bound to the topic name they were made for.
+  Deleted with the topic.
+- `topic_extractions`: one state row per course (material digest, outcome, failures, retry time, model).
+  Deleted with the course.
+- `harvest_queries.slot` (1..5, default 1). The one-approved-query-per-topic index
+  `harvest_queries_course_id_topic_id_idx` is replaced by two partial unique indexes on approved rows:
+  `(topic_id, slot)` and `(topic_id, query_text)`. Existing approved queries keep slot 1.
+- `llm_usage_feature_check` gains `topics`.
+
+- **Deploy order.** `alembic upgrade head` before the new core-api and workers; `REQUIRED_SCHEMA_REVISION` is
+  `0016`.
+- **Least-privilege runtime.** Re-run `scripts/db_privileges.sql` after the upgrade: the runtime group gets row DML
+  on the two new tables; the AI groups get nothing.
+- **Downgrade** to 0015 is refused while an extracted topic, a query candidate, an extraction state row, a second
+  approved query for a topic or a `topics` usage row exists.
+- Test 0016 only on disposable infrastructure: `tests/test_migration_0016.py`, `tests/test_topics_extraction_db.py`.
+
 ## Everyday commands
 
 ```bash

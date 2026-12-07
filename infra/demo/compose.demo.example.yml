@@ -8,11 +8,16 @@
 # history, index topic tags) that are NOT approved for a shared deployment: keep this overlay to a laptop or a
 # disposable staging stack until CE + AI sign-off. The tracked docker-compose.yml defaults stay off.
 #
-# Four switches stay off until their activation step is done, and are set in .env, not here:
+# Five switches stay off until their activation step is done, and are set in .env, not here:
 #   DEMO_MASTERY_DELIVERY=true    only after `python -m app.mastery.admin probe` reports `compatible`
 #   DEMO_AI_RECOMMENDATIONS=true  only with RECOMMENDATIONS_PROVIDER=real on ai-service
 #   DEMO_HARVEST=true             only with a real HARVEST_USER_AGENT contact and an opted-in course
 #   DEMO_ANALYTICS=true           class analytics; pending the privacy review (docs/analytics-privacy.md)
+#   DEMO_TOPIC_EXTRACTION=true    PROPOSED topics/1, only with TOPICS_PROVIDER=real on an AI1_REAL=1 ai-service
+#                                 (docs/topic-extraction-handoff.md, "CE adapter")
+x-topics: &topics
+  TOPIC_EXTRACTION_ENABLED: ${DEMO_TOPIC_EXTRACTION:-false}
+  TOPIC_EXTRACTION_ACCEPT_PROPOSED_PROTOCOL: ${DEMO_TOPIC_EXTRACTION:-false}   # disposable stacks only
 x-harvest: &harvest
   HARVEST_ENABLED: ${DEMO_HARVEST:-false}
   HARVEST_USER_AGENT: ${HARVEST_USER_AGENT:-}
@@ -52,12 +57,13 @@ services:
     environment:
       INDEXING_ENABLED: "true"
       INDEX_SEND_TOPICS: "true"              # PROPOSED index topic tags
+      <<: *topics
   worker-maintenance:
     environment:
       INDEXING_ENABLED: "true"
       MASTERY_DELIVERY_ENABLED: ${DEMO_MASTERY_DELIVERY:-false}
       ANALYTICS_ENABLED: ${DEMO_ANALYTICS:-false}   # generates the analytics releases
-      <<: *harvest
+      <<: [*harvest, *topics]
   worker-mastery:
     environment:
       MASTERY_DELIVERY_ENABLED: ${DEMO_MASTERY_DELIVERY:-false}

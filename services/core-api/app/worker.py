@@ -2,7 +2,7 @@
 
     celery -A app.worker worker -Q ingestion.parse        (parse worker)
     celery -A app.worker worker -Q ingestion.maintenance  (maintenance worker)
-    celery -A app.worker worker -Q ingestion.index        (index worker, M4; no upload volume)
+    celery -A app.worker worker -Q ingestion.index        (index worker, M4; no upload volume; also topic extraction)
     celery -A app.worker worker -Q harvest.run --concurrency 1   (harvest worker, M6; provider egress only)
     celery -A app.worker worker -Q mastery.deliver               (mastery worker, M8; AI service only, no upload volume)
     celery -A app.worker beat                              (scheduler, one instance)
@@ -33,6 +33,7 @@ from .celery_app import (
     PARSE_TASK,
     RECONCILE_TASK,
     RECOVER_TASK,
+    TOPICS_TASK,
     make_celery,
 )
 from .config import settings
@@ -44,6 +45,7 @@ from .mastery import runner as mastery_runner
 from .quiz import generation as quiz_generation
 from .quiz.diagnostics import describe
 from .indexing import pipeline as index_pipeline
+from .topics import extraction as topic_extraction
 from .ingestion import dispatch, jobs, pipeline, reconcile, runtime
 
 log = logging.getLogger(__name__)
@@ -132,6 +134,10 @@ def dispatch_parse_jobs(*args, **kwargs):
                 "index_dispatch_sweep published=%d released=%d skipped=%s",
                 result.published, result.released, result.skipped,
             )  # fmt: skip
+        if settings.topic_extraction_enabled:  # revision 0016: courses whose indexed class material changed
+            topics = topic_extraction.sweep(ctx.session_factory, publisher, settings)
+            log.info("topics_dispatch_sweep published=%d released=%d skipped=%s",
+                     topics.published, topics.released, topics.skipped)  # fmt: skip
 
 
 @celery_app.task(name=RECOVER_TASK, **_MAINTENANCE_LIMITS)
@@ -250,3 +256,25 @@ def analytics_maintain(*args, **kwargs):
             log.info("analytics_maintenance releases=%d study_events_removed=%d", published, removed)
 
         _safely(ANALYTICS_MAINTAIN_TASK, body)
+
+
+# --- revision 0016: topic extraction (PROPOSED studygraph.topics/1, app/topics/extraction.py) -------------------------
+
+
+@celery_app.task(
+    name=TOPICS_TASK,
+    soft_time_limit=settings.index_task_soft_time_limit_seconds,
+    time_limit=settings.index_task_time_limit_seconds,
+)
+def extract_course_topics(*args, **kwargs):
+    course_id = runtime.course_id_of(args, kwargs)
+    if course_id is None:
+        log.error("task_rejected task=%s reason=invalid_message", TOPICS_TASK)
+        return None
+
+    def body():
+        outcome = topic_extraction.run_course(course_id, runtime.topics_context(settings, celery_app))
+        log.info("topics_extraction course_id=%s outcome=%s", course_id, outcome)
+
+    _safely(TOPICS_TASK, body)
+    return None

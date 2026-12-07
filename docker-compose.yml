@@ -239,6 +239,9 @@ services:
       ENVIRONMENT: development
       MASTERY_DELIVERY_ENABLED: "false"
       ANALYTICS_ENABLED: "false"
+      # Topic extraction (REQ-036, PROPOSED studygraph.topics/1): the dispatch tick finds courses whose indexed
+      # class material changed and queues one extraction each (database only). Off until CE + AI-2 sign-off.
+      TOPIC_EXTRACTION_ENABLED: "false"
       # Dispatch needs the complete pins (x-mastery-pins above), never AI_SERVICE_TOKEN: it calls no upstream.
       <<: *mastery-pins
     command: >-
@@ -264,6 +267,8 @@ services:
       # without it then. Empty is fine while the flag is off.
       AI_SERVICE_TOKEN: ${AI_SERVICE_TOKEN:-}
       INDEXING_ENABLED: "false"
+      # Runs the queued topic extractions (one bounded call to /ai/v1/topics/extract); needs AI_SERVICE_TOKEN too.
+      TOPIC_EXTRACTION_ENABLED: "false"
       ENVIRONMENT: development
     depends_on:
       db:

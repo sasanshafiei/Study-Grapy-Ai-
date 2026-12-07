@@ -111,10 +111,13 @@ run reference).
 The baseline is deterministic: a query is the **existing course topic name**,
 NFC-normalized, control characters removed, whitespace collapsed (`derive_query`).
 
-- An operator approves **the exact text** for a course topic (`approve-query`). The
-  harvester only sends approved texts, and only while the topic still derives exactly
-  that text: a renamed topic stops being searched until its new text is approved.
-  Re-approval revokes the old row. At most `HARVEST_MAX_QUERIES_PER_COURSE` approvals.
+- An operator approves **the exact text** for a course topic (`approve-query`). The listed texts are the
+  derived name and, since revision 0016, the topic's 3–5 extracted query candidates (`source` `extracted`,
+  [topic-extraction-handoff.md](topic-extraction-handoff.md#ce-adapter-revision-0016-proposed-off-by-default)).
+  A text that is not listed is refused. The harvester only sends approved texts, and only while the topic
+  still has that name: a renamed topic stops being searched until a text for its new name is approved, and
+  that approval revokes the stale rows. At most 5 approved texts per topic (`harvest_queries.slot` 1..5,
+  unique approved text per topic) and `HARVEST_MAX_QUERIES_PER_COURSE` per course.
 - What a provider request can carry: one approved query text (search), page ids and
   revision ids obtained from the provider itself (info/content), and fixed protocol
   parameters. Never document passages, chunks, student questions or answers, course,
@@ -124,26 +127,16 @@ NFC-normalized, control characters removed, whitespace collapsed (`derive_query`
   guarantee**. Pattern matching cannot recognize all personal information; the guarantee
   is that inputs are curated topic labels plus an explicit human approval of each text.
 
-### Proposed `studygraph.topics/1` (not implemented; AI-2 owns the endpoint)
+### `studygraph.topics/1` (PROPOSED, off by default)
 
-The proposed `POST /ai/v1/topics/extract` exchange is deferred in the
-[provider handoff](ai-provider-handoff.md#future-interfaces).
+AI-2's provider and CE's adapter exist ([topic-extraction-handoff.md](topic-extraction-handoff.md)).
+The adapter is behind `TOPIC_EXTRACTION_ENABLED` and the proposed-protocol acknowledgement. The rules:
 
-```json
-{"protocol": "studygraph.topics/1", "course_id": "<uuid>",
- "documents": [{"document_id": "<uuid>", "content_digest": "<sha256 of the indexed content>"}],
- "max_topics": 20}
-```
-Response `200`:
-```json
-{"protocol": "studygraph.topics/1", "mock": false, "course_id": "<uuid>",
- "topics": [{"name": "Chemical equilibrium", "query_candidates": ["Chemical equilibrium"],
-             "evidence": [{"document_id": "<uuid>", "section_ordinal": 3}]}]}
-```
-Rules: `mock` must be `false` (mock output is refused, never stored); the AI side reads
-indexed course material itself (CE sends identifiers and digests, no text); candidates are
-only *proposals* shown to an operator, never approved automatically, and go through the
-same screens and exact-text approval as topic names. Embedding-based relevance
+- `mock` must be `false`; mock output is refused and never stored.
+- The AI side reads indexed **class** material itself: CE sends identifiers and digests, no text.
+- Harvested documents never trigger extraction and are never part of its material.
+- Candidates are only *proposals* shown to an operator, never approved automatically. They go through the same
+  screens and exact-text approval as topic names. Embedding-based relevance
 (similarity between a candidate article and course material) is deferred: today's
 relevance check is a **lexical** gate (a query word of ≥ 3 letters in the title or lead)
 and is not described as anything else.
@@ -370,7 +363,8 @@ disable-source  --source SOURCE_ID                       # cancels runs; hides i
 ## 11. Known limitations
 
 - Relevance is lexical only; no embedding similarity until the AI service offers it.
-- Topic extraction is not automated (`studygraph.topics/1` is a proposal).
+- Topic extraction runs automatically only behind the PROPOSED `studygraph.topics/1` switches; query
+  approval is always manual.
 - Course opt-out stops harvesting and indexing of new versions; already indexed versions
   stay visible and citable (source disable hides them). Per-course withdrawal of indexed
   material is a later milestone, as is any deletion (M6 deletes nothing).

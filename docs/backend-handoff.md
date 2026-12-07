@@ -2,7 +2,7 @@
 
 This is the final CE-1 handoff for the capstone backend: what is built, how to run it from a fresh clone, how to
 switch features on in the right order, what the clients still have to change, and what each team still has to do.
-Schema head: **revision 0015**. Authoritative API: [`contracts/core-api.v1.openapi.json`](../contracts/core-api.v1.openapi.json)
+Schema head: **revision 0016**. Authoritative API: [`contracts/core-api.v1.openapi.json`](../contracts/core-api.v1.openapi.json)
 (CI fails when it drifts from the code). AI boundary: [`contracts/ai-service.openapi.yaml`](../contracts/ai-service.openapi.yaml).
 
 Everything risky is **off by default** in `docker-compose.yml`. A demo turns features on with an untracked overlay
@@ -23,7 +23,7 @@ and `.env`, never by editing the tracked defaults.
 | Scheduled harvesting (Wikipedia, OpenStax), licence checks, missing-page detection, stale exclusion from retrieval | done | [external-harvesting.md](external-harvesting.md) |
 | robots.txt | done as policy: both connectors use APIs, not page crawling; rules fixed for any future fetcher | [external-harvesting.md §13](external-harvesting.md) |
 | Admin: jobs + retry, sources, enable/disable, manual harvest run, **add an allowed domain**, **LLM usage** | done (0015) | [admin-api.md](admin-api.md), [llm-usage.md](llm-usage.md) |
-| Topic extraction (REQ-036) | **blocked on AI-2**: no endpoint; handoff contract written | [topic-extraction-handoff.md](topic-extraction-handoff.md) |
+| Topic extraction (REQ-036): topic map + 3–5 query candidates per topic, auto-run after indexing, human approval | adapter done (0016) against AI-2's provider; PROPOSED topics/1, off until CE + AI-2 sign-off | [topic-extraction-handoff.md](topic-extraction-handoff.md#ce-adapter-revision-0016-proposed-off-by-default) |
 | Manual web search, Lane B (`class_plus_web`) | **needs a team decision**: no approved free provider or contract | §7 |
 | Learner-state retention / epoch reconciliation (D9, M10) | **needs a team decision**; nothing deletes learner state automatically | §7 |
 | Account provisioning (professor/admin), push reminders, staging host | **CE-3** | §6 |
@@ -49,9 +49,10 @@ Secrets and per-deployment values in `.env` (generate each with `openssl rand -h
 | `AI1_LLM_PROVIDER=ollama`, `AI1_OLLAMA_BASE_URL=http://host.docker.internal:11434`, `AI1_LLM_TIMEOUT_SECONDS=90`, `AI1_QUIZ_REGENERATE_WITHIN_SECONDS=60`, `AI1_CHAT_SCOPES=class_only,class_plus_external` | local LLM (free) |
 | `MASTERY_PROVIDER=real`, `MASTERY_STATE_EPOCH`, the pins `MASTERY_MODEL_NAME`, `MASTERY_MODEL_VERSION`, `MASTERY_PSEUDONYM_NAMESPACE`, `MASTERY_PSEUDONYM_KEY` | mastery (§4) |
 | `RECOMMENDATIONS_PROVIDER=real` | AI-2 ranker |
+| `TOPICS_PROVIDER=real` (with `AI1_REAL=1` and `AI1_RETRIEVER_DATABASE_URL`) | AI-2 topic extractor (§4 step 7) |
 | `HARVEST_USER_AGENT` (real contact) | harvesting |
 | `CORS_ALLOWED_ORIGINS` | the web client's origin, e.g. `["http://localhost:3000"]` |
-| `DEMO_MASTERY_DELIVERY`, `DEMO_AI_RECOMMENDATIONS`, `DEMO_HARVEST`, `DEMO_ANALYTICS` | the overlay's late switches (§4), `false` until their step |
+| `DEMO_MASTERY_DELIVERY`, `DEMO_AI_RECOMMENDATIONS`, `DEMO_HARVEST`, `DEMO_ANALYTICS`, `DEMO_TOPIC_EXTRACTION` | the overlay's late switches (§4), `false` until their step |
 
 Start, migrate, provision, check (order matters; never `down -v`, the `ai_mastery_state` volume must persist):
 
@@ -61,7 +62,7 @@ docker compose $O build                       # AI1_REAL=1 in .env builds the re
 docker compose $O up -d db redis
 docker compose run --rm migrate               # alembic upgrade head as the schema owner
 docker compose run --rm db-init               # roles, studygraph_app login, grants; re-run after EVERY upgrade
-docker compose run --rm migrate alembic current   # expect: 0015 (head)
+docker compose run --rm migrate alembic current   # expect: 0016 (head)
 docker compose $O up -d
 docker compose exec core-api python -m app.ingestion.admin init-storage --database studygraph   # once
 bash infra/dev/smoke.sh                       # read-only: identity, grants, workers, ports
@@ -100,7 +101,8 @@ creates a General Chemistry course (join code `SEEDCHEM`), a professor, an admin
 topics ([demo-seed.md](demo-seed.md)). Seeded users have **no usable password** by design. Until CE-3's provisioning
 API exists, the demo workaround is: register through `POST /api/v1/auth/register` (always a student), then, on a
 demo database only, as the owner: `UPDATE users SET role = 'professor' WHERE email = '...';` (or `'admin'`).
-Real topic maps: `python -m app.topics.admin import` ([course-topics.md](course-topics.md)).
+Real topic maps: `python -m app.topics.admin import` ([course-topics.md](course-topics.md)), or automatic extraction
+from the indexed lectures (§4 step 7, PROPOSED).
 
 ## 3. Providers: fixture or real, Ollama or Anthropic
 
@@ -134,6 +136,15 @@ Real topic maps: `python -m app.topics.admin import` ([course-topics.md](course-
    UTC weeks with at least 5 students who answered practice quizzes are shown; the current week never is.
 6. **LLM usage**: on by default (`LLM_USAGE_ENABLED`); `LLM_USAGE_ACCEPT_PROPOSED_HEADERS` stays off until the
    usage/1 sign-off ([llm-usage.md](llm-usage.md)).
+7. **Topic extraction** (REQ-036, PROPOSED topics/1, disposable stacks only until CE + AI-2 sign-off;
+   [topic-extraction-handoff.md, "CE adapter"](topic-extraction-handoff.md#ce-adapter-revision-0016-proposed-off-by-default)):
+   1. ai-service `TOPICS_PROVIDER=real` on the `AI1_REAL=1` image with `AI1_RETRIEVER_DATABASE_URL`; recreate it.
+      Its `GET /ai/v1/topics/capabilities` (bearer token) must answer 200 with `"mock": false`.
+   2. `DEMO_TOPIC_EXTRACTION=true`, then recreate worker-maintenance **and** worker-index, which both need it.
+   3. Indexed class lectures trigger one extraction per course on the next dispatch tick; upload is never
+      blocked. Check `SELECT outcome, error_code, topics_created FROM topic_extractions` and the course's topics.
+   4. Then continue as in step 4: `propose-queries --course C` lists each topic's name and its 3–5 extracted
+      candidates, and `approve-query` accepts up to 5 exact texts per topic. Nothing is approved automatically.
 
 ## 5. API reference (compact)
 
@@ -179,11 +190,11 @@ a staging host with HTTPS that a phone can reach (mobile `EXPO_PUBLIC_API_URL` d
 
 | Item | State | Decision needed |
 | --- | --- | --- |
-| Schema revisions 0014 (chat history, stored recommendations) and 0015 (allowed sites, LLM usage) | additive, data kept, downgrades refuse while rows exist | announce in the team channel before merging; deployments run `migrate`, `db-init`, `up -d` |
+| Schema revisions 0014 (chat history, stored recommendations), 0015 (allowed sites, LLM usage) and 0016 (topic extraction, up to 5 approved queries per topic) | additive, data kept, downgrades refuse while rows exist | announce in the team channel before merging; deployments run `migrate`, `db-init`, `up -d` |
 | chat/1 `history` (`CHAT_HISTORY_EXCHANGES`), index topic tags (`INDEX_SEND_TOPICS`), exam/1 (`EXAM_GENERATION_ACCEPT_PROPOSED_PROTOCOL`) | PROPOSED, off in tracked compose | CE + AI sign-off (proposals 1, 2, 4, 5) |
 | usage/1 headers (`LLM_USAGE_ACCEPT_PROPOSED_HEADERS`, AI-1 `AI1_USAGE_HEADERS`) | PROPOSED, off | CE-1 + AI-1 + AI-2 sign-off |
 | Lane B manual web search | not built; `used_web` is always `false` | build it (a `POST /internal/web/search` style contract, an approved free provider, cache, per-user caps, logging) or apply cut item 1 |
-| topics/1 extraction | PROPOSED, no endpoint | AI-2 builds it ([topic-extraction-handoff.md](topic-extraction-handoff.md)), or the team accepts operator-approved topics as delivered |
+| topics/1 extraction (`TOPIC_EXTRACTION_ENABLED` + `TOPIC_EXTRACTION_ACCEPT_PROPOSED_PROTOCOL`, AI-2 `TOPICS_PROVIDER`) | PROPOSED; AI-2 provider and CE adapter built, off in tracked compose | CE + AI-2 sign-off of the exchange and the defaults in [topic-extraction-handoff.md, "Open decisions"](topic-extraction-handoff.md#open-decisions) |
 | LLM | Ollama in the demo | stay local (documented deviation) or budget a hosted model |
 | Retention (D9/M10) | nothing expires: learner state, chat history, stored recommendations, LLM usage are deleted only with their user/course | retention periods and the mastery reconciliation procedure |
 | Class analytics | off | privacy review |
@@ -220,13 +231,14 @@ students who answered practice quizzes in the **previous** week (analytics shows
 | Symptom | Cause and fix |
 | --- | --- |
 | core-api restarts / unhealthy after a flag change | settings validation refused the combination (e.g. `EXAM_GENERATION_ENABLED` without the exam/1 acknowledgement): `docker compose logs core-api` |
-| `/health/ready` 503 `not_ready`, workers exit with status 78 | schema not at 0015: `migrate`, `db-init`, `up -d` |
+| `/health/ready` 503 `not_ready`, workers exit with status 78 | schema not at 0016: `migrate`, `db-init`, `up -d` |
 | `permission denied` for a table after an upgrade | `db-init` was not re-run |
 | `chat_unavailable`, `quiz_generation_unavailable`, `ai_unavailable` | AI-1 still fixture (mock refused), token mismatch, or an incomplete real profile: `docker compose logs ai-service` |
 | slow or timed-out answers on Ollama | Ollama running on the host? `AI1_LLM_TIMEOUT_SECONDS=90` and the overlay's longer quiz/exam deadlines |
 | mastery not changing | probe not `compatible`, delivery flag off on one of the two workers, or a model block: [ai-mastery-integration.md "Operations"](ai-mastery-integration.md) |
 | no harvest runs (`skipped=harvest_disabled` in maintenance logs) | flag off on a worker, missing `HARVEST_USER_AGENT`, source disabled, course not opted in, or no approved query |
 | upload 415 / 422 `invalid_pptx` | only PDF and .pptx; re-save the deck as .pptx |
+| no extracted topics (`topic_extractions.outcome = 'failed'`) | `error_code`: `ai_not_ready` (`TOPICS_PROVIDER` not real, mock, or model pin), `content_changed` / `stale_evidence` (re-indexed meanwhile; retried), `insufficient_material` (no topic in the lectures; waits for new material) |
 | analytics 503 `analytics_unavailable` / empty weeks | flag off / fewer than 5 students or only the current week |
 | a seeded user cannot sign in | intended (no usable password); §2 workaround or CE-3's provisioning |
 | browser CORS error | add the exact origin to `CORS_ALLOWED_ORIGINS` |
@@ -241,8 +253,8 @@ students who answered practice quizzes in the **previous** week (analytics shows
   review reminders.
 - **AI-1**: sign-off of chat/1 history, index topic tags, exam/1 and usage/1 (emit with `AI1_USAGE_HEADERS=true`
   once agreed); the manual citation-accuracy check by origin; Lane B if the team builds it.
-- **AI-2**: topics/1 extraction ([topic-extraction-handoff.md](topic-extraction-handoff.md)) or the team's
-  acceptance of operator topics; the M10 reconciliation and retention procedure with CE; harvest-precision and
+- **AI-2**: sign-off of topics/1 with CE (the exchange and the CE defaults in
+  [topic-extraction-handoff.md](topic-extraction-handoff.md#open-decisions)); the M10 reconciliation and retention procedure with CE; harvest-precision and
   recommendation evaluation for Table 6.
-- **CE-1**: nothing open in this phase. When AI-2 ships topics/1, CE builds the client, verifier and writer listed in
-  the topic handoff; when the team decides retention or Lane B, CE implements the agreed contract.
+- **CE-1**: topics/1 sign-off with AI-2; nothing else open in this phase. When the team decides retention or
+  Lane B, CE implements the agreed contract.

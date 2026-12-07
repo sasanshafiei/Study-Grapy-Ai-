@@ -1,4 +1,5 @@
-"""CHECK expressions of revisions 0007 (M8), 0008 (M9), 0012 (WP-9), 0013 (WP-10) and 0014, shared by the ORM models.
+"""CHECK expressions of revisions 0007 (M8), 0008 (M9), 0012 (WP-9), 0013 (WP-10), 0014, 0015 and 0016, shared by
+the ORM models.
 
 Migrations 0007, 0008, 0012 and 0013 are self-contained and keep their own verbatim copies;
 tests/test_m8_unit.py (0007), tests/test_migration_0008.py (0008), tests/test_migration_0012.py (0012) and
@@ -257,7 +258,8 @@ SOURCE_WEBSITE_CHECK = (
     " AND domain ~ '^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z]{2,63}$'"
     " AND licence IS NOT NULL AND licence = btrim(licence) AND char_length(licence) BETWEEN 1 AND 100)) IS TRUE"
 )
-LLM_USAGE_FEATURE_CHECK = "feature IN ('chat', 'quiz', 'exam', 'recommendations')"
+# Revision 0016 adds 'topics' (studygraph.topics/1 extraction calls); its downgrade restores the 0015 check.
+LLM_USAGE_FEATURE_CHECK = "feature IN ('chat', 'quiz', 'exam', 'recommendations', 'topics')"
 LLM_USAGE_SHAPE_CHECK = (
     "(outcome IN ('ok', 'error', 'timeout') AND latency_ms BETWEEN 0 AND 86400000"
     " AND (http_status IS NULL OR http_status BETWEEN 100 AND 599)"
@@ -266,4 +268,26 @@ LLM_USAGE_SHAPE_CHECK = (
     " AND reported_latency_ms IS NULL)"
     " OR (outcome = 'ok' AND char_length(model) BETWEEN 1 AND 100 AND char_length(prompt_version) BETWEEN 1 AND 100"
     " AND input_tokens >= 0 AND output_tokens >= 0 AND reported_latency_ms >= 0))) IS TRUE"
+)
+
+# Revision 0016: topic extraction over the PROPOSED studygraph.topics/1 (docs/topic-extraction-handoff.md, "CE adapter").
+# A topic records whether an operator import (or the seed) or the extractor created it. Query candidates are
+# proposals only (positions 1..5 per topic); nothing is approved automatically. An approved harvest query occupies
+# one of at most five slots of its topic. topic_extractions holds one row per course: the material digest of the
+# last attempt and its outcome, so unchanged material is never extracted twice.
+TOPIC_ORIGIN_CHECK = "origin IN ('manual', 'extracted')"
+TOPIC_CANDIDATE_CHECK = (
+    "(position BETWEEN 1 AND 5 AND query_text = btrim(query_text) AND char_length(query_text) BETWEEN 2 AND 120"
+    " AND query_text !~ '[[:cntrl:]]' AND char_length(topic_name) BETWEEN 1 AND 150"
+    " AND model_name ~ '^[A-Za-z0-9][A-Za-z0-9._:/+-]{0,99}$'"
+    " AND model_version ~ '^[A-Za-z0-9][A-Za-z0-9._:/+-]{0,99}$') IS TRUE"
+)
+HARVEST_QUERY_SLOT_CHECK = "slot BETWEEN 1 AND 5"
+TOPIC_EXTRACTION_CHECK = (
+    "(outcome IN ('pending', 'extracted', 'insufficient_material', 'failed')"
+    " AND material_digest ~ '^[0-9a-f]{64}$' AND failures >= 0 AND topics_created >= 0 AND topics_matched >= 0"
+    f" AND (error_code IS NULL OR error_code ~ '{ERROR_CODE}')"
+    " AND (outcome = 'failed') = (error_code IS NOT NULL)"
+    " AND (model_name IS NULL) = (model_version IS NULL)"
+    " AND (outcome <> 'extracted' OR (model_name IS NOT NULL AND extracted_at IS NOT NULL))) IS TRUE"
 )

@@ -1,9 +1,11 @@
 # Course topics: operator import (WP-1)
 
 A course's topics are the labels that harvest queries, quiz generation, exam blueprints,
-chunk topic tags and the dashboard refer to. Until the AI topic extractor
-(`studygraph.topics/1`, AI-2, proposed) exists, an operator loads them from a JSON file.
-`python -m app.topics.admin` is the only production writer of `topics`.
+chunk topic tags and the dashboard refer to. An operator loads them from a JSON file with
+`python -m app.topics.admin`. The second writer is the topic extractor (revision 0016, PROPOSED
+`studygraph.topics/1`, off by default; [topic-extraction-handoff.md](topic-extraction-handoff.md#ce-adapter-revision-0016-proposed-off-by-default)).
+It writes through the same `catalogue.import_topics`, so the lock and identity rules below hold for both.
+Extracted topics are marked `topics.origin = 'extracted'`, and imported ones `manual`.
 
 ## File format
 
@@ -59,8 +61,8 @@ means nothing was written.
   imports of one course are serialized and never insert a name twice. Other courses, uploads and
   enrollments are not blocked; a course join waits for the short import transaction. A dry run
   takes no lock.
-- **No schema change.** There is no unique index on `topics(course_id, name)`: the CLI is the only
-  writer, and an index could not express the case/whitespace identity above.
+- **No unique index.** There is no unique index on `topics(course_id, name)`: both writers go through
+  `catalogue.import_topics`, and an index could not express the case/whitespace identity above.
 - **Rule for future topic writers** (an API, the AI topic extractor, a seed): lock the course row
   `FOR NO KEY UPDATE` in the same transaction before reading the course's topic names, and compare
   names with `app.topics.catalogue.topic_key`. If that cannot be guaranteed, add a migration-backed

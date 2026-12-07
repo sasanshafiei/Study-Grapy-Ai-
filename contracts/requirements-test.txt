@@ -2,3 +2,6 @@
 jsonschema[format-nongpl]==4.25.1
 openapi-spec-validator==0.7.2
 PyYAML==6.0.3
+# AI-2 topic extractor (studygraph.topics/1), loaded in-process by contracts/tests/test_ce_topics_adapter.py;
+# same pin as services/ai-service/requirements-ai1.txt.
+snowballstemmer==3.2.1

@@ -58,7 +58,7 @@ from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session, sessionmaker
 
-from ..celery_app import HARVEST_TASK, INDEX_TASK, MASTERY_TASK, PARSE_TASK, broker_transport_options
+from ..celery_app import HARVEST_TASK, INDEX_TASK, MASTERY_TASK, PARSE_TASK, TOPICS_TASK, broker_transport_options
 from ..config import Settings
 
 log = logging.getLogger(__name__)
@@ -155,6 +155,10 @@ class CeleryPublisher:
 
     def index_queue_depth(self) -> int:
         return self._depth(self._settings.index_queue)
+
+    def publish_topics(self, course_id: uuid.UUID) -> None:
+        """Revision 0016: exactly {"course_id": "<uuid>"}, on the index queue (app/topics/extraction.py)."""
+        self._publish(TOPICS_TASK, self._settings.index_queue, course_id, key="course_id")
 
     def publish_harvest(self, run_id: uuid.UUID) -> None:
         self._publish(HARVEST_TASK, self._settings.harvest_queue, run_id, key="run_id")
