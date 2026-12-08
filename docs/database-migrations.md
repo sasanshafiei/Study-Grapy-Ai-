@@ -195,6 +195,24 @@ rewrites no row:
   approved query for a topic or a `topics` usage row exists.
 - Test 0016 only on disposable infrastructure: `tests/test_migration_0016.py`, `tests/test_topics_extraction_db.py`.
 
+## Revision 0017 rollout
+
+Revision 0017 (D9, deleting a learner's AI mastery state when they leave a course,
+[ai-mastery-integration.md](ai-mastery-integration.md#post-aiv1masterydelete-decision-0003-d9-ce-departure-hook-revision-0017))
+is additive and rewrites no row:
+
+- `mastery_streams_state_check` gains `deleting` (the deletion is due or being retried) and `deleted`
+  (confirmed by the AI service; terminal).
+- `mastery_streams.ai_state_deleted_at`, set exactly on `deleted` streams (`mastery_streams_deletion_check`).
+  Every existing row is NULL.
+- The outbox, its history and its guards are unchanged. No new table, so `scripts/db_privileges.sql` needs nothing new.
+
+- **Deploy order.** `alembic upgrade head` before the new core-api and workers; `REQUIRED_SCHEMA_REVISION` is
+  `0017`. The first maintenance run after the deploy marks the streams of learners who already left.
+- **Downgrade** to 0016 is refused while a stream is `deleting` or `deleted`: 0016 has no state for it, and
+  putting it back to `ready` would send events to an AI service that has forgotten them.
+- Test 0017 only on disposable infrastructure: `tests/test_migration_0017.py`, `tests/test_mastery_retention.py`.
+
 ## Everyday commands
 
 ```bash

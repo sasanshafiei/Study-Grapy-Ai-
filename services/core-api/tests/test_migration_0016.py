@@ -34,7 +34,7 @@ def test_the_migration_and_the_models_share_their_checks_verbatim():
     for name in ("LLM_USAGE_FEATURE_CHECK", "TOPIC_ORIGIN_CHECK", "TOPIC_CANDIDATE_CHECK", "HARVEST_QUERY_SLOT_CHECK",
                  "TOPIC_EXTRACTION_CHECK", "ERROR_CODE"):  # fmt: skip
         assert getattr(module, name) == getattr(schema_checks, name), name
-    assert REQUIRED_SCHEMA_REVISION == head_revision() == "0016"
+    assert REQUIRED_SCHEMA_REVISION == head_revision() == "0017"
 
 
 def _state(world) -> tuple:

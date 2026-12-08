@@ -1,5 +1,5 @@
-"""CHECK expressions of revisions 0007 (M8), 0008 (M9), 0012 (WP-9), 0013 (WP-10), 0014, 0015 and 0016, shared by
-the ORM models.
+"""CHECK expressions of revisions 0007 (M8), 0008 (M9), 0012 (WP-9), 0013 (WP-10), 0014, 0015, 0016 and 0017, shared
+by the ORM models.
 
 Migrations 0007, 0008, 0012 and 0013 are self-contained and keep their own verbatim copies;
 tests/test_m8_unit.py (0007), tests/test_migration_0008.py (0008), tests/test_migration_0012.py (0012) and
@@ -10,6 +10,7 @@ they are identical, so the ORM and the migrated database cannot drift apart sile
 
 ERROR_CODE = "^[a-z][a-z0-9_]{0,39}$"
 
+# Revision 0007's stream states (its verbatim copy); revision 0017 widens them (MASTERY_STREAM_STATE_CHECK).
 STREAM_STATE_CHECK = "state IN ('ready', 'delivering', 'paused', 'blocked')"
 STREAM_BATCH_CHECK = (
     "((batch_id IS NULL AND batch_epoch IS NULL AND batch_size IS NULL AND batch_created_at IS NULL"
@@ -291,3 +292,9 @@ TOPIC_EXTRACTION_CHECK = (
     " AND (model_name IS NULL) = (model_version IS NULL)"
     " AND (outcome <> 'extracted' OR (model_name IS NOT NULL AND extracted_at IS NOT NULL))) IS TRUE"
 )
+
+# Revision 0017 (decision 0003, D9): a stream whose learner left the course has its AI learner state deleted.
+# 'deleting' (POST /ai/v1/mastery/delete is due or being retried) and 'deleted' (confirmed, terminal) are never
+# claimed again; only a 'deleted' stream carries the time of the confirmed deletion (docs/ai-mastery-integration.md).
+MASTERY_STREAM_STATE_CHECK = "state IN ('ready', 'delivering', 'paused', 'blocked', 'deleting', 'deleted')"
+STREAM_DELETION_CHECK = "((state = 'deleted') = (ai_state_deleted_at IS NOT NULL)) IS TRUE"

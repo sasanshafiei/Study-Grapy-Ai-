@@ -242,12 +242,12 @@ AI learner state is kept only while it is needed:
   `learner_ref`, `course_ref` and the pinned epoch. The service deletes every event and topic state
   of that stream in that epoch (`learner_ref` is CE's HMAC of the user and the course, so this is
   one learner in one course) and answers with the counts. Deleting again succeeds with zeros. The
-  AI service still reads no core table: it learns about the unenrolment only from this call, and
-  CE's unenrolment hook that makes it is **not built yet**, so nothing is deleted automatically today.
+  AI service still reads no core table: it learns about the unenrolment only from this call, made
+  by CE's departure hook (revision 0017) once the learner has no student enrollment in the course.
   The service keeps no record of a deletion: a later batch of the stream that starts at
   `topic_seq` 1 recreates state, and one that continues the old numbering is reported as lost
-  state. Pending and in-flight events, retries and re-enrolment are therefore CE prerequisites of
-  the hook ([ai-mastery-integration.md](ai-mastery-integration.md), `POST /ai/v1/mastery/delete`).
+  state. CE therefore never sends a batch of a deleted stream, also after re-enrolment, until the M10
+  replay of a new epoch ([ai-mastery-integration.md](ai-mastery-integration.md), `POST /ai/v1/mastery/delete`).
 - **After an epoch rotation.** Once the new epoch is pinned on both sides and CE's `probe` is
   `compatible`, drop the old epochs:
 
