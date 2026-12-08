@@ -133,7 +133,7 @@ function AddSourceDialog({
           >
             Cancel
           </Button>
-          <Button type="submit" variant="primary" busy={busy}>
+          <Button type="submit" variant="brand" busy={busy}>
             Allow this source
           </Button>
         </div>
@@ -208,89 +208,77 @@ export default function SourcesPage() {
         title="Sources"
         description="Where StudyGraph is allowed to fetch material from, on its own, to go with what professors upload."
         actions={
-          <Button variant="primary" icon={<Plus className="size-4" aria-hidden />} onClick={() => setAdding(true)}>
+          <Button variant="brand" icon={<Plus className="size-4" aria-hidden />} onClick={() => setAdding(true)}>
             Allow a source
           </Button>
         }
       />
 
-      <Panel flush className="mb-4">
-        {!sources.data ? (
-          <div className="p-5">
-            <LoadingLines label="Loading sources" />
-          </div>
-        ) : sources.data.length === 0 ? (
-          <div className="p-5">
-            <EmptyState title="No sources allowed yet">
-              Until a source is allowed, answers can only use what professors upload.
-            </EmptyState>
-          </div>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="table-grid w-full">
-              <caption className="sr-only">Allowed sources</caption>
-              <thead>
-                <tr>
-                  <th scope="col">Source</th>
-                  <th scope="col">Schedule</th>
-                  <th scope="col">Last run</th>
-                  <th scope="col" className="num">Documents</th>
-                  <th scope="col">
-                    <span className="sr-only">Actions</span>
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {sources.data.map((source) => (
-                  <tr key={source.id} className={working === source.id ? "opacity-60" : undefined}>
-                    <td className="max-w-[20rem]">
-                      <div className="font-semibold text-ink">{source.name}</div>
-                      <div className="text-sm break-all text-ink-3">{source.domain}</div>
-                      <div className="text-sm text-ink-3">{source.licence}</div>
-                      {!source.enabled ? (
-                        <div className="mt-1">
-                          <Status tone="neutral">Turned off</Status>
-                        </div>
-                      ) : null}
-                    </td>
-                    <td className="text-ink-2">{source.schedule}</td>
-                    <td>
-                      {lastRunCell(source)}
-                      {source.lastRunAt ? (
-                        <div className="mt-1 text-sm text-ink-3">{dateTime(source.lastRunAt)}</div>
-                      ) : null}
-                      {source.error ? (
-                        <div className="mt-1 max-w-[18rem] text-sm text-crit-ink">{source.error}</div>
-                      ) : null}
-                    </td>
-                    <td className="num text-ink-2">{source.documents.toLocaleString("en-GB")}</td>
-                    <td>
-                      <div className="flex flex-wrap justify-end gap-2">
-                        <Button
-                          size="sm"
-                          disabled={working === source.id || !source.enabled}
-                          icon={<Play className="size-3.5" aria-hidden />}
-                          onClick={() => void runNow(source)}
-                        >
-                          Run now
-                        </Button>
-                        <Button
-                          size="sm"
-                          variant={source.enabled ? "danger" : "secondary"}
-                          disabled={working === source.id}
-                          onClick={() => void toggle(source)}
-                        >
-                          {source.enabled ? "Turn off" : "Turn on"}
-                        </Button>
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </Panel>
+      {!sources.data ? (
+        <div className="card mb-4 p-5">
+          <LoadingLines label="Loading sources" />
+        </div>
+      ) : sources.data.length === 0 ? (
+        <div className="card mb-4 p-5">
+          <EmptyState title="No sources allowed yet">
+            Until a source is allowed, answers can only use what professors upload.
+          </EmptyState>
+        </div>
+      ) : (
+        <ul aria-label="Allowed sources" className="mb-6 grid gap-4 md:grid-cols-2 2xl:grid-cols-3">
+          {sources.data.map((source) => (
+            <li
+              key={source.id}
+              className={`card relative flex flex-col gap-4 overflow-hidden p-5 ${working === source.id ? "opacity-60" : ""}`}
+            >
+              <span aria-hidden className={`absolute inset-x-0 top-0 h-1.5 ${source.enabled ? "bg-mark-external" : "bg-rule-strong"}`} />
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <h2 className="font-bold text-ink">{source.name}</h2>
+                  <p className="text-sm break-all text-ink-3">{source.domain}</p>
+                </div>
+                {source.enabled ? <Status tone="good">On</Status> : <Status tone="neutral">Turned off</Status>}
+              </div>
+              <p className="flex items-baseline gap-2">
+                <span className="text-4xl leading-none font-extrabold text-ink">
+                  {source.documents.toLocaleString("en-GB")}
+                </span>
+                <span className="text-sm text-ink-2">documents</span>
+              </p>
+              <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
+                <dt className="text-ink-3">Licence</dt>
+                <dd className="text-ink-2">{source.licence}</dd>
+                <dt className="text-ink-3">Schedule</dt>
+                <dd className="text-ink-2">{source.schedule}</dd>
+                <dt className="text-ink-3">Last run</dt>
+                <dd className="flex flex-wrap items-center gap-2 text-ink-2">
+                  {lastRunCell(source)}
+                  {source.lastRunAt ? <span>{dateTime(source.lastRunAt)}</span> : null}
+                </dd>
+              </dl>
+              {source.error ? <p className="text-sm text-crit-ink">{source.error}</p> : null}
+              <div className="mt-auto flex flex-wrap gap-2 border-t border-rule pt-4">
+                <Button
+                  size="sm"
+                  disabled={working === source.id || !source.enabled}
+                  icon={<Play className="size-3.5" aria-hidden />}
+                  onClick={() => void runNow(source)}
+                >
+                  Run now
+                </Button>
+                <Button
+                  size="sm"
+                  variant={source.enabled ? "danger" : "secondary"}
+                  disabled={working === source.id}
+                  onClick={() => void toggle(source)}
+                >
+                  {source.enabled ? "Turn off" : "Turn on"}
+                </Button>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
 
       <Panel title="Recent jobs" description="Fetching, reading and indexing work." flush>
         {!jobs.data ? (
@@ -302,7 +290,7 @@ export default function SourcesPage() {
             <EmptyState title="No jobs yet">Jobs appear when a source runs or a file is uploaded.</EmptyState>
           </div>
         ) : (
-          <div className="overflow-x-auto">
+          <div className="relative overflow-x-auto">
             <table className="table-grid w-full">
               <caption className="sr-only">Recent jobs</caption>
               <thead>

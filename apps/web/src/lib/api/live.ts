@@ -18,8 +18,17 @@ import { getSession, setSession } from "@/lib/session";
 import {
   ApiError,
   type Api,
+  type AttemptResult,
   type ChatMessage,
+  type Citation,
+  type Exam,
+  type ExamItem,
+  type ExamSummary,
+  type Question,
+  type Recommendation,
   type Session,
+  type Source,
+  type TopicMastery,
 } from "./types";
 
 const BASE = (process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000").replace(/\/$/, "");
@@ -55,6 +64,7 @@ function authHeaders(): Record<string, string> {
 async function failure(response: Response): Promise<ApiError> {
   let message = "";
   try {
+    // core-api errors are {detail, code}; older drafts used {message}.
     const body = (await response.json()) as { detail?: unknown; message?: unknown };
     if (typeof body.message === "string") message = body.message;
     else if (typeof body.detail === "string") message = body.detail;
@@ -101,15 +111,214 @@ async function get<T>(path: string): Promise<T> {
   return fromServer<T>(await response.json());
 }
 
-async function write<T>(method: "POST" | "PATCH" | "DELETE", path: string, body?: unknown): Promise<T> {
+async function write<T>(
+  method: "POST" | "PUT" | "PATCH" | "DELETE",
+  path: string,
+  body?: unknown,
+  extraHeaders: Record<string, string> = {},
+): Promise<T> {
   const response = await send(path, {
     method,
-    headers: body === undefined ? {} : { "Content-Type": "application/json" },
+    headers: { ...(body === undefined ? {} : { "Content-Type": "application/json" }), ...extraHeaders },
     body: body === undefined ? undefined : toServer(body),
   });
   if (response.status === 204) return undefined as T;
   return fromServer<T>(await response.json());
 }
+
+// --- Quiz bookkeeping ---------------------------------------------------------
+//
+// core-api answers with a quiz (quiz_id + questions whose choices are {id, text}),
+// and an attempt must name the quiz and the chosen choice id. The UI works with
+// plain question lists and choice texts, so we remember the mapping here.
+
+interface ServerChoice { id: string; text: string }
+interface ServerQuestion {
+  id: string; topicId: string; topicName: string; type: Question["type"];
+  difficulty: Question["difficulty"]; stem: string; hint: string; choices: ServerChoice[];
+}
+interface ServerQuiz { quizId: string; questions: ServerQuestion[]; failure: { detail: string } | null }
+interface ServerAttempt {
+  correct: boolean;
+  correctAnswer: ServerChoice;
+  explanation: string;
+  citations: Citation[];
+  mastery: {
+    topicId: string; topicName: string; before: number | null; after: number;
+    attempts: number; trend: "first" | "up" | "down" | "steady";
+  };
+}
+
+// --- Exams --------------------------------------------------------------------
+//
+// core-api's exam builder is richer than the web's first draft: a bank of questions that are
+// approved one by one, an exam that holds items, optimistic versions (If-Match) and a finalize step
+// bound to a reviewed preview. The screens keep their simple shape; this layer translates.
+
+interface SrvChoice { id: string; text: string }
+interface SrvExamItem {
+  id: string; questionId: string; questionStatus: "draft" | "approved" | "retired"; questionVersion: number;
+  points: number; blueprintRowId: string | null;
+  question: {
+    type: ExamItem["type"]; difficulty: ExamItem["difficulty"]; stem: string;
+    choices: SrvChoice[] | null; topic: { id: string; name: string } | null;
+    answerKey: { choiceId?: string; modelAnswer?: string; rubric?: string } | null;
+    sourceRefs: { title: string | null; locatorLabel: string | null }[];
+  };
+}
+interface SrvBlueprintRow {
+  id: string; topic: { id: string; name: string } | null; type: ExamItem["type"] | null;
+  difficulty: ExamItem["difficulty"] | null; count: number; pointsEach: number; assigned: number;
+}
+interface SrvExam {
+  id: string; courseId: string; title: string; status: "draft" | "finalized" | "archived"; version: number;
+  createdAt: string; itemCount: number; totalPoints: number; items: SrvExamItem[];
+  blueprint: { rows: SrvBlueprintRow[] };
+}
+interface SrvExamSummary {
+  id: string; title: string; status: SrvExam["status"]; version: number; itemCount: number;
+  totalPoints: number; updatedAt: string;
+}
+
+const examCourse = new Map<string, string>(); // exam id -> course id (the web routes carry no course)
+const examGenerating = new Set<string>();      // exams whose AI drafts are still being written
+const quoted = (version: number) => `"${version}"`;
+
+function examStatus(exam: { id: string; status: SrvExam["status"] }): Exam["status"] {
+  if (examGenerating.has(exam.id)) return "generating";
+  return exam.status === "draft" ? "in_review" : "approved";
+}
+
+function toExamItem(item: SrvExamItem): ExamItem {
+  const q = item.question;
+  const choices = (q.choices ?? []).map((c) => c.text);
+  const key = q.answerKey ?? {};
+  const answer = key.choiceId
+    ? (q.choices ?? []).find((c) => c.id === key.choiceId)?.text ?? key.choiceId
+    : key.modelAnswer ?? "";
+  const ref = q.sourceRefs[0];
+  return {
+    id: item.id,
+    topicId: q.topic?.id ?? "",
+    topicName: q.topic?.name ?? "General",
+    type: q.type,
+    difficulty: q.difficulty,
+    stem: q.stem,
+    choices,
+    answer,
+    rubric: key.rubric ?? "",
+    points: item.points,
+    status: item.questionStatus === "approved" ? "approved" : item.questionStatus === "retired" ? "rejected" : "pending",
+    flags: [],
+    citation: ref
+      ? { ...NO_CITATION_BASE, title: ref.title ?? "Course material", locator: ref.locatorLabel ?? "" }
+      : { ...NO_CITATION_BASE },
+  };
+}
+
+function toExam(exam: SrvExam): Exam {
+  const items = exam.items.map(toExamItem);
+  return {
+    id: exam.id,
+    title: exam.title,
+    status: examStatus(exam),
+    createdAt: exam.createdAt,
+    questionCount: exam.itemCount,
+    totalPoints: exam.totalPoints,
+    approvedCount: items.filter((i) => i.status === "approved").length,
+    blueprint: exam.blueprint.rows.map((r) => ({
+      topicId: r.topic?.id ?? "",
+      type: r.type ?? "mcq",
+      difficulty: r.difficulty ?? "medium",
+      count: r.count,
+      pointsEach: r.pointsEach,
+    })),
+    items,
+  };
+}
+
+async function courseOfExam(examId: string): Promise<string> {
+  const known = examCourse.get(examId);
+  if (known) return known;
+  // After a page reload the map is empty: look the exam up in the professor's courses.
+  for (const course of await get<{ id: string }[]>("/courses")) {
+    const list = await get<{ items: SrvExamSummary[] }>(`/courses/${course.id}/exams?status=draft&limit=100`)
+      .catch(() => ({ items: [] as SrvExamSummary[] }));
+    const finalized = await get<{ items: SrvExamSummary[] }>(`/courses/${course.id}/exams?status=finalized&limit=100`)
+      .catch(() => ({ items: [] as SrvExamSummary[] }));
+    if ([...list.items, ...finalized.items].some((e) => e.id === examId)) {
+      examCourse.set(examId, course.id);
+      return course.id;
+    }
+  }
+  throw new ApiError("This exam was not found in your courses.", 404);
+}
+
+async function readExam(examId: string): Promise<SrvExam> {
+  const courseId = await courseOfExam(examId);
+  return get<SrvExam>(`/courses/${courseId}/exams/${examId}`);
+}
+
+/** Draft questions for every blueprint row, then put each into the exam on its matching row. */
+async function draftExamQuestions(courseId: string, exam: SrvExam): Promise<void> {
+  const base = `/courses/${courseId}/exams/${exam.id}`;
+  try {
+    const drafts = await write<{ questionIds: string[] }>("POST", `${base}/generate-drafts`, { rowIds: null });
+    let current = exam;
+    const used = new Map<string, number>();
+    for (const questionId of drafts.questionIds) {
+      const q = await get<{ type: string; difficulty: string; topic: { id: string } | null }>(
+        `/courses/${courseId}/exam-questions/${questionId}`,
+      );
+      const row = current.blueprint.rows.find(
+        (r) =>
+          (r.topic?.id ?? null) === (q.topic?.id ?? null) &&
+          (r.type === null || r.type === q.type) &&
+          (r.difficulty === null || r.difficulty === q.difficulty) &&
+          (used.get(r.id) ?? 0) < r.count,
+      );
+      if (row) used.set(row.id, (used.get(row.id) ?? 0) + 1);
+      current = await write<SrvExam>(
+        "POST",
+        `${base}/items`,
+        { questionId, points: row?.pointsEach ?? 1, position: null, blueprintRowId: row?.id ?? null },
+        { "If-Match": quoted(current.version) },
+      );
+    }
+  } finally {
+    examGenerating.delete(exam.id);
+  }
+}
+
+// GET /courses/{id}/dashboard, after camelCase conversion (only the fields the UI uses).
+interface ServerDashboard {
+  topics: {
+    topicId: string; name: string; practiced: boolean; attempts: number; accuracy: number | null;
+    baseline: { value: number | null } | null;
+    prediction: { mastery: number; nextReviewAt: string | null } | null;
+  }[];
+  daily: { date: string; accuracy: number | null; attempts: number }[];
+  totals: { attempts: number; accuracy: number | null };
+  streak: { days: number };
+  activity: { studyTime: { minutes7d: number | null; byDay: { date: string; minutes: number | null }[] | null } };
+  recommendations: {
+    items: {
+      id: string; type: Recommendation["type"]; topicId: string; topicName: string;
+      reason: { text: string };
+      target: { title: string | null; origin: "class" | "external" | null; url: string | null };
+    }[];
+  };
+}
+
+const quizOf = new Map<string, { quizId: string; choices: ServerChoice[] }>();
+
+const NO_CITATION_BASE: Citation = {
+  marker: 1, chunkId: "", origin: "class", title: "Course material", locator: "", url: null, snippet: "",
+};
+
+const NO_CITATION: Citation = {
+  marker: 1, chunkId: "", origin: "class", title: "Course material", locator: "", url: null, snippet: "",
+};
 
 // --- The API ----------------------------------------------------------------
 
@@ -128,7 +337,49 @@ export const liveApi: Api = {
   listCourses: () => get("/courses"),
   listTopics: (courseId) => get(`/courses/${courseId}/topics`),
 
-  getStudentDashboard: (courseId) => get(`/courses/${courseId}/dashboard`),
+  async getStudentDashboard(courseId) {
+    const d = await get<ServerDashboard>(`/courses/${courseId}/dashboard`);
+    const mastery: TopicMastery[] = d.topics
+      .filter((t) => t.practiced)
+      .map((t) => ({
+        topicId: t.topicId,
+        topicName: t.name,
+        // The learned model's estimate when there is one, else the accuracy baseline.
+        mastery: t.prediction?.mastery ?? t.baseline?.value ?? t.accuracy ?? 0,
+        attempts: t.attempts,
+        trend: "flat",
+        nextReviewAt: t.prediction?.nextReviewAt ?? null,
+      }));
+    const recommendations: Recommendation[] = d.recommendations.items.map((r) => ({
+      id: r.id,
+      type: r.type,
+      topicId: r.topicId,
+      topicName: r.topicName,
+      title: r.target.title ?? r.topicName,
+      reason: r.reason.text,
+      origin: r.target.origin ?? null,
+      sourceTitle: r.target.title ?? null,
+      url: r.target.url ?? null,
+      minutes: r.type === "practice_quiz" ? 10 : 15,
+    }));
+    const byDay = d.activity.studyTime.byDay ?? [];
+    return {
+      mastery,
+      recommendations,
+      accuracyByDay: d.daily.map((x) => ({ date: x.date, accuracy: x.accuracy, attempts: x.attempts })),
+      // Study time is optional on the server (no client reports yet): show zero minutes per day then.
+      minutesByDay: (byDay.length > 0 ? byDay : d.daily).map((x) => ({
+        date: x.date,
+        minutes: "minutes" in x ? (x.minutes ?? 0) : 0,
+      })),
+      stats: {
+        questionsAnswered: d.totals.attempts,
+        accuracy: d.totals.accuracy ?? 0,
+        streakDays: d.streak.days,
+        minutesThisWeek: d.activity.studyTime.minutes7d ?? 0,
+      },
+    };
+  },
 
   /**
    * Streams an answer over server-sent events:
@@ -140,7 +391,9 @@ export const liveApi: Api = {
     const response = await send(`/courses/${courseId}/chat`, {
       method: "POST",
       headers: { "Content-Type": "application/json", Accept: "text/event-stream" },
-      body: toServer({ question, scope }),
+      // core-api accepts only {question, scope, session_id}; it rejects unknown keys,
+      // so the picked documents are not sent (the scope already says class or class + external).
+      body: toServer({ question, scope: scope === "class_plus_web" ? "class_plus_external" : scope }),
     });
     if (!response.body) throw new ApiError("The server sent an empty answer.");
 
@@ -185,8 +438,55 @@ export const liveApi: Api = {
     return done;
   },
 
-  generateQuiz: (courseId, request) => write("POST", `/courses/${courseId}/quizzes`, request),
-  submitAttempt: (courseId, input) => write("POST", `/courses/${courseId}/attempts`, input),
+  joinCourse: (joinCode) => write("POST", "/courses/join", { joinCode }),
+  createCourse: (name, code) => write("POST", "/courses", { name, code }),
+
+  async generateQuiz(courseId, request) {
+    const quiz = await write<ServerQuiz>(
+      "POST",
+      `/courses/${courseId}/quizzes`,
+      // core-api serves at most 10 questions per quiz.
+      { ...request, count: Math.min(request.count, 10), scope: "class_only" },
+      { "Idempotency-Key": crypto.randomUUID() },
+    );
+    if (quiz.failure || quiz.questions.length === 0) {
+      throw new ApiError(quiz.failure?.detail ?? "No questions could be made for these topics. Try again.");
+    }
+    return quiz.questions.map((q) => {
+      quizOf.set(q.id, { quizId: quiz.quizId, choices: q.choices });
+      return { ...q, choices: q.choices.map((c) => c.text) };
+    });
+  },
+
+  async submitAttempt(courseId, input) {
+    const known = quizOf.get(input.questionId);
+    if (!known) throw new ApiError("This question is from an earlier session. Start a new practice set.");
+    const choiceId = known.choices.find((c) => c.text === input.answer)?.id ?? input.answer;
+    const result = await write<ServerAttempt>("POST", `/courses/${courseId}/attempts`, {
+      quizId: known.quizId,
+      questionId: input.questionId,
+      answer: choiceId,
+      hintCount: Math.min(input.hintCount, 1),
+      responseMs: Math.min(input.responseMs, 3_600_000),
+    });
+    const m = result.mastery;
+    const mapped: AttemptResult = {
+      correct: result.correct,
+      correctAnswer: result.correctAnswer.text,
+      explanation: result.explanation,
+      citation: result.citations[0] ?? NO_CITATION,
+      masteryBefore: m.before ?? m.after,
+      mastery: {
+        topicId: m.topicId,
+        topicName: m.topicName,
+        mastery: m.after,
+        attempts: m.attempts,
+        trend: m.trend === "up" || m.trend === "down" ? m.trend : "flat",
+        nextReviewAt: null,
+      },
+    };
+    return mapped;
+  },
 
   listDocuments: (courseId) => get(`/courses/${courseId}/documents`),
 
@@ -201,15 +501,101 @@ export const liveApi: Api = {
   deleteDocument: (documentId) => write("DELETE", `/documents/${documentId}`),
 
   getClassAnalytics: (courseId) => get(`/courses/${courseId}/analytics`),
-  listExams: (courseId) => get(`/courses/${courseId}/exams`),
-  getExam: (examId) => get(`/exams/${examId}`),
-  createExam: (courseId, title, blueprint) =>
-    write("POST", `/courses/${courseId}/exams`, { title, blueprint }),
-  updateExamItem: (examId, itemId, patch) =>
-    write("PATCH", `/exams/${examId}/items/${itemId}`, patch),
-  regenerateExamItem: (examId, itemId) =>
-    write("POST", `/exams/${examId}/items/${itemId}/regenerate`),
-  approveExam: (examId) => write("POST", `/exams/${examId}/approve`),
+  async listExams(courseId) {
+    const list = await get<{ items: SrvExamSummary[] }>(`/courses/${courseId}/exams?limit=100`);
+    return Promise.all(
+      list.items.map(async (e): Promise<ExamSummary> => {
+        examCourse.set(e.id, courseId);
+        // The list has no approval counts: read each exam (a course has only a handful).
+        const full = await get<SrvExam>(`/courses/${courseId}/exams/${e.id}`);
+        const exam = toExam(full);
+        return {
+          id: exam.id,
+          title: exam.title,
+          status: exam.status,
+          createdAt: e.updatedAt,
+          questionCount: exam.questionCount,
+          totalPoints: exam.totalPoints,
+          approvedCount: exam.approvedCount,
+        };
+      }),
+    );
+  },
+
+  getExam: async (examId) => toExam(await readExam(examId)),
+
+  async createExam(courseId, title, blueprint) {
+    let exam = await write<SrvExam>(
+      "POST",
+      `/courses/${courseId}/exams`,
+      { title, instructions: null, durationMinutes: null },
+      { "Idempotency-Key": crypto.randomUUID() },
+    );
+    examCourse.set(exam.id, courseId);
+    const set = await write<{ exam: SrvExam }>(
+      "PUT",
+      `/courses/${courseId}/exams/${exam.id}/blueprint`,
+      {
+        rows: blueprint.map((r) => ({
+          id: null,
+          topicId: r.topicId || null,
+          type: r.type,
+          difficulty: r.difficulty,
+          bloomLevel: null,
+          count: r.count,
+          pointsEach: r.pointsEach,
+        })),
+      },
+      { "If-Match": quoted(exam.version) },
+    );
+    exam = set.exam;
+    // Drafting takes a while with a local model: the review page polls while it runs.
+    examGenerating.add(exam.id);
+    void draftExamQuestions(courseId, exam).catch(() => undefined);
+    return toExam(exam);
+  },
+
+  async updateExamItem(examId, itemId, patch) {
+    const exam = await readExam(examId);
+    const courseId = exam.courseId;
+    const item = exam.items.find((i) => i.id === itemId);
+    if (!item) throw new ApiError("This question is no longer in the exam.", 404);
+    if (patch.stem !== undefined || patch.answer !== undefined || patch.rubric !== undefined) {
+      throw new ApiError("Editing question text is not available here yet. Reject it and keep the others.");
+    }
+    if (patch.status === "approved" && item.questionStatus !== "approved") {
+      await write("POST", `/courses/${courseId}/exam-questions/${item.questionId}/approve`, {}, {
+        "If-Match": quoted(item.questionVersion),
+      });
+    } else if (patch.status === "rejected") {
+      await write("DELETE", `/courses/${courseId}/exams/${examId}/items/${itemId}`, {}, {
+        "If-Match": quoted(exam.version),
+      });
+    } else if (patch.points !== undefined) {
+      await write("PATCH", `/courses/${courseId}/exams/${examId}/items/${itemId}`, { points: patch.points }, {
+        "If-Match": quoted(exam.version),
+      });
+    }
+    return toExam(await readExam(examId));
+  },
+
+  regenerateExamItem: async () => {
+    throw new ApiError("Redrafting one question is not available yet. Reject it instead.");
+  },
+
+  async approveExam(examId) {
+    const exam = await readExam(examId);
+    // The professor reviewed every question on this page; the preview binds that review to the
+    // exact content, so a change made elsewhere in the meantime makes the finalize fail safely.
+    const preview = await get<{ previewFingerprint: string }>(
+      `/courses/${exam.courseId}/exams/${examId}/preview?variant=answer_key`,
+    );
+    await write("POST", `/courses/${exam.courseId}/exams/${examId}/finalize`, {
+      previewFingerprint: preview.previewFingerprint,
+      blueprintDeviationReason: null,
+    }, { "If-Match": quoted(exam.version) });
+    return toExam(await readExam(examId));
+  },
 
   getSystemOverview: () => get("/admin/overview"),
   listUsers: () => get("/admin/users"),
@@ -217,8 +603,18 @@ export const liveApi: Api = {
   updateUser: (userId, patch) => write("PATCH", `/admin/users/${userId}`, patch),
   listSources: () => get("/admin/sources"),
   createSource: (input) => write("POST", "/admin/sources", input),
-  updateSource: (sourceId, patch) => write("PATCH", `/admin/sources/${sourceId}`, patch),
-  runSource: (sourceId) => write("POST", `/admin/sources/${sourceId}/run`),
+  async updateSource(sourceId, patch) {
+    await write("PUT", `/admin/sources/${sourceId}/enabled`, { enabled: patch.enabled });
+    const sources = await get<Source[]>("/admin/sources");
+    const updated = sources.find((s) => s.id === sourceId);
+    if (!updated) throw new ApiError("The source changed. Reload the page.");
+    return updated;
+  },
+  // A harvest run belongs to one course (POST /admin/harvest-runs {course_id, source_id});
+  // the sources page has no course picker yet, so this stays unavailable in live mode.
+  runSource: async () => {
+    throw new ApiError("Running a source from this page is not available yet. Harvests run on their schedule.");
+  },
   listJobs: () => get("/admin/jobs"),
   retryJob: (jobId) => write("POST", `/admin/jobs/${jobId}/retry`),
 };

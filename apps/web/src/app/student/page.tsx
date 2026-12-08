@@ -11,12 +11,13 @@ import {
 import Link from "next/link";
 import { api, type Recommendation, type TopicMastery } from "@/lib/api";
 import { minutes, percent, plural, relativeDay, shortDate, weekday } from "@/lib/format";
+import { FocusCard, StatCard, weekChange } from "@/components/dashboard/today";
 import { useQuery } from "@/lib/use-query";
 import { useCourse } from "@/components/shell/app-shell";
 import { ChartPanel, Columns, MeterList, TrendLine, type ChartPoint } from "@/components/charts/charts";
 import { buttonClass } from "@/components/ui/button";
 import { EmptyState, ErrorNote, LoadingLines } from "@/components/ui/feedback";
-import { PageHeader, Panel, StatRow, StatTile } from "@/components/ui/page";
+import { PageHeader, Panel } from "@/components/ui/page";
 import { OriginTag } from "@/components/ui/status";
 
 const ICON = {
@@ -43,8 +44,10 @@ function RecommendationCard({ item }: { item: Recommendation }) {
         : "Start";
 
   return (
-    <li className="flex flex-col gap-3 rounded-lg border border-rule bg-surface p-4 sm:flex-row sm:items-center">
-      <Icon className="size-5 shrink-0 text-ink-2" aria-hidden />
+    <li className="card flex flex-col gap-4 p-5 transition-transform hover:-translate-y-0.5 motion-reduce:transition-none sm:flex-row sm:items-center">
+      <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-sunken text-ink">
+        <Icon className="size-5" aria-hidden />
+      </span>
       <div className="min-w-0 flex-1">
         <p className="font-semibold text-ink">{item.title}</p>
         <p className="mt-0.5 text-sm text-ink-2">{item.reason}</p>
@@ -124,23 +127,37 @@ export default function StudentHome() {
     <div className={loading ? "opacity-60 transition-opacity" : "transition-opacity"}>
       <PageHeader
         title="Today"
-        description={
-          weakest
-            ? `${weakest.topicName} is your weakest topic right now, at ${percent(weakest.mastery)}.`
-            : "Start practising to see where you stand."
-        }
+        description={weakest ? "Here is where to spend your time." : "Start practising to see where you stand."}
       />
 
-      <StatRow>
-        <StatTile label="Questions answered" value={stats.questionsAnswered.toLocaleString("en-GB")} />
-        <StatTile label="Accuracy this week" value={percent(stats.accuracy)} />
-        <StatTile
+      {weakest ? <FocusCard topic={weakest} /> : null}
+
+      <dl className="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <StatCard
+          label="Questions answered"
+          value={stats.questionsAnswered.toLocaleString("en-GB")}
+          values={accuracyByDay.map((d) => d.attempts)}
+          note={weekChange(accuracyByDay.map((d) => d.attempts), "answers")}
+        />
+        <StatCard
+          label="Accuracy this week"
+          value={percent(stats.accuracy)}
+          values={accuracyByDay.map((d) => d.accuracy)}
+          note="Daily accuracy, last 14 days"
+        />
+        <StatCard
           label="Study streak"
           value={plural(stats.streakDays, "day")}
-          note={stats.streakDays === 0 ? "Answer one question to start" : undefined}
+          values={minutesByDay.map((d) => (d.minutes > 0 ? 1 : 0))}
+          note={stats.streakDays === 0 ? "Answer one question to start" : "Days practised, last 14 days"}
         />
-        <StatTile label="Time this week" value={minutes(stats.minutesThisWeek)} />
-      </StatRow>
+        <StatCard
+          label="Time this week"
+          value={minutes(stats.minutesThisWeek)}
+          values={minutesByDay.map((d) => d.minutes)}
+          note={weekChange(minutesByDay.map((d) => d.minutes), "minutes")}
+        />
+      </dl>
 
       <section className="mt-8">
         <h2 className="text-[17px] font-bold text-ink">What to do next</h2>

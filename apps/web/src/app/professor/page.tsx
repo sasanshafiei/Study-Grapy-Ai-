@@ -6,10 +6,11 @@ import { api, type ItemStat } from "@/lib/api";
 import { percent, plural } from "@/lib/format";
 import { useQuery } from "@/lib/use-query";
 import { MeterList } from "@/components/charts/charts";
+import { Landscape } from "@/components/professor/landscape";
 import { useCourse } from "@/components/shell/app-shell";
 import { buttonClass } from "@/components/ui/button";
 import { EmptyState, ErrorNote, LoadingLines } from "@/components/ui/feedback";
-import { PageHeader, Panel, StatRow, StatTile } from "@/components/ui/page";
+import { Panel } from "@/components/ui/page";
 import { Status } from "@/components/ui/status";
 
 /**
@@ -25,7 +26,7 @@ function discriminationNote(value: number) {
 
 function ItemTable({ items }: { items: ItemStat[] }) {
   return (
-    <div className="overflow-x-auto">
+    <div className="relative overflow-x-auto">
       <table className="table-grid w-full">
         <caption className="sr-only">Questions the class found hardest</caption>
         <thead>
@@ -74,33 +75,44 @@ export default function ProfessorHome() {
 
   return (
     <div className={loading ? "opacity-60 transition-opacity" : "transition-opacity"}>
-      <PageHeader
-        title={course.name}
-        description={
-          weakest[0]
-            ? `The class is weakest on ${weakest[0].topicName}, averaging ${percent(weakest[0].averageMastery)}.`
-            : undefined
-        }
-        actions={
-          <Link href="/professor/exams/new" className={buttonClass("primary")}>
+      <section className="focus-card rounded-3xl px-5 py-8 text-cover-ink sm:px-9">
+        <div className="flex flex-col items-center text-center">
+          <p className="text-sm font-semibold text-cover-muted">
+            {course.code} · Join code {course.joinCode}
+          </p>
+          <h1 className="reading mt-2 text-3xl leading-tight font-semibold sm:text-4xl">{course.name}</h1>
+          <p className="mt-3 max-w-prose text-cover-muted">
+            {weakest[0] && !data.hiddenForPrivacy
+              ? `The class is weakest on ${weakest[0].topicName}, averaging ${percent(weakest[0].averageMastery)}.`
+              : "Averages appear once enough students have practised."}
+          </p>
+          <Link href="/professor/exams/new" className={buttonClass("brand", "md", "mt-5")}>
             <ClipboardList className="size-4" aria-hidden />
             Build an exam
           </Link>
-        }
-      />
+        </div>
+        {!data.hiddenForPrivacy && data.topics.length > 0 ? (
+          <div className="mt-8">
+            <Landscape topics={data.topics} />
+          </div>
+        ) : null}
+      </section>
 
-      <StatRow>
-        <StatTile
-          label="Students enrolled"
-          value={String(data.studentCount)}
-          note={`Join code ${course.joinCode}`}
-        />
-        <StatTile label="Active this week" value={String(data.activeThisWeek)} />
-        <StatTile label="Questions answered" value={data.questionsAnswered.toLocaleString("en-GB")} />
-        <StatTile label="Class accuracy" value={percent(data.classAccuracy)} />
-      </StatRow>
+      <dl className="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        {[
+          { label: "Students enrolled", value: String(data.studentCount) },
+          { label: "Active this week", value: String(data.activeThisWeek) },
+          { label: "Questions answered", value: data.questionsAnswered.toLocaleString("en-GB") },
+          { label: "Class accuracy", value: percent(data.classAccuracy) },
+        ].map((figure) => (
+          <div key={figure.label} className="card p-5">
+            <dt className="text-sm font-semibold text-ink-2">{figure.label}</dt>
+            <dd className="mt-2 text-[32px] leading-none font-extrabold text-ink">{figure.value}</dd>
+          </div>
+        ))}
+      </dl>
 
-      <p className="mt-4 flex items-start gap-2 rounded-md bg-sunken px-4 py-3 text-sm text-ink-2">
+      <p className="mt-4 flex items-start gap-2 rounded-2xl bg-sunken px-5 py-4 text-sm text-ink-2">
         <ShieldCheck className="mt-0.5 size-4 shrink-0" aria-hidden />
         <span className="min-w-0">
           Class averages only. Individual student results are never shown, and a topic is hidden until at

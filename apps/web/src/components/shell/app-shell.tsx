@@ -84,7 +84,7 @@ function NavList({
   onNavigate?: () => void;
 }) {
   return (
-    <ul className="space-y-0.5">
+    <ul className="space-y-1">
       {items.map(({ href, label, Icon, exact }) => {
         const active =
           pathname !== null && (exact ? pathname === href : pathname === href || pathname.startsWith(`${href}/`));
@@ -94,13 +94,16 @@ function NavList({
               href={href}
               onClick={onNavigate}
               aria-current={active ? "page" : undefined}
-              className={`flex items-center gap-3 rounded-md px-3 py-2 text-[15px] transition-colors ${
+              className={`group relative flex min-h-11 items-center gap-3 rounded-xl px-3.5 text-[15px] transition-[translate,background-color,color] duration-200 hover:translate-x-1 motion-reduce:transition-none ${
                 active
-                  ? "bg-cover-active font-semibold text-cover-ink shadow-[inset_3px_0_0_var(--cover-ink)]"
+                  ? "bg-cover-active font-bold text-cover-ink before:absolute before:inset-y-2.5 before:left-0 before:w-1 before:rounded-full before:bg-brand"
                   : "text-cover-muted hover:bg-cover-active hover:text-cover-ink"
               }`}
             >
-              <Icon className="size-[18px] shrink-0" aria-hidden />
+              <Icon
+                className="size-[18px] shrink-0 transition-transform duration-200 group-hover:scale-125 motion-reduce:transition-none"
+                aria-hidden
+              />
               {label}
             </Link>
           </li>
@@ -221,9 +224,9 @@ export function AppShell({ role, children }: { role: Role; children: ReactNode }
   );
 
   return (
-    <div className="min-h-dvh lg:pl-60">
+    <div className="min-h-dvh lg:pl-[17.5rem]">
       {/* Desktop: fixed sidebar */}
-      <aside className="no-print fixed inset-y-0 left-0 hidden w-60 flex-col bg-cover px-3 py-5 lg:flex">
+      <aside className="no-print fixed inset-y-3 left-3 hidden w-64 flex-col overflow-y-auto rounded-3xl border border-white/10 bg-cover px-3 py-5 shadow-[var(--shadow-card)] lg:flex">
         <Link href={HOME[role]} className="mb-6 px-3 text-cover-ink">
           <Wordmark />
         </Link>
@@ -254,11 +257,15 @@ export function AppShell({ role, children }: { role: Role; children: ReactNode }
         ) : null}
       </header>
 
-      <main className="mx-auto max-w-6xl px-5 py-8 sm:px-8 lg:px-10 lg:py-10">
+      {/* Wide enough for the three-pane Ask workspace; narrower pages set their
+          own measure so long prose never runs the full width. */}
+      <main className="mx-auto max-w-[88rem] px-5 py-8 sm:px-8 lg:px-10 lg:py-10">
         <CourseContext.Provider value={course}>
           {needsCourse && !course ? (
             courses.error ? (
               <ErrorNote error={courses.error} onRetry={courses.reload} />
+            ) : courses.data ? (
+              <NoCourse role={role} onDone={courses.reload} />
             ) : (
               <LoadingLines label="Loading your course" />
             )
@@ -268,5 +275,66 @@ export function AppShell({ role, children }: { role: Role; children: ReactNode }
         </CourseContext.Provider>
       </main>
     </div>
+  );
+}
+
+/**
+ * First visit with no course yet: students join with the professor's code,
+ * professors create one. Shown only when the course list loaded and is empty.
+ */
+function NoCourse({ role, onDone }: { role: Role; onDone: () => void }) {
+  const professor = role === "professor";
+  const [first, setFirst] = useState("");
+  const [second, setSecond] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<unknown>(null);
+
+  async function submit(event: React.FormEvent) {
+    event.preventDefault();
+    setBusy(true);
+    setError(null);
+    try {
+      if (professor) await api.createCourse(first.trim(), second.trim());
+      else await api.joinCourse(first.trim());
+      onDone();
+    } catch (reason) {
+      setError(reason);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const field =
+    "mt-1 w-full rounded-xl border border-rule bg-surface px-3 py-2 text-ink outline-none focus-visible:outline-2 focus-visible:outline-focus";
+
+  return (
+    <section className="mx-auto max-w-md rounded-3xl border border-rule bg-surface p-6 shadow-[var(--shadow-card)]">
+      <h1 className="text-2xl font-semibold text-ink">{professor ? "Create your course" : "Join your course"}</h1>
+      <p className="mt-2 text-ink-3">
+        {professor
+          ? "Give the course a name and a short code. Students join with the join code shown afterwards."
+          : "Enter the join code your professor shared."}
+      </p>
+      <form onSubmit={submit} className="mt-5 space-y-4">
+        <label className="block text-sm font-semibold text-ink">
+          {professor ? "Course name" : "Join code"}
+          <input className={field} value={first} onChange={(e) => setFirst(e.target.value)} required />
+        </label>
+        {professor ? (
+          <label className="block text-sm font-semibold text-ink">
+            Course code
+            <input className={field} value={second} onChange={(e) => setSecond(e.target.value)} required />
+          </label>
+        ) : null}
+        {error ? <ErrorNote error={error} /> : null}
+        <button
+          type="submit"
+          disabled={busy}
+          className="rounded-xl bg-action px-4 py-2 font-semibold text-action-ink disabled:opacity-60"
+        >
+          {busy ? "Working" : professor ? "Create course" : "Join course"}
+        </button>
+      </form>
+    </section>
   );
 }

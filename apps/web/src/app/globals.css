@@ -14,25 +14,44 @@
   Change a value here and it changes everywhere, in both themes.
 */
 
+/* Landing page: one dark look in both themes. */
+:root {
+  /* Brand accent: the highlighter, used for the one main action and the current page. */
+  --brand: #ffe566;
+  --brand-ink: #10152b;
+  --hero-bg: #05070f;
+  --hero-panel: #121830;
+  --hero-glass: rgb(17 23 48 / 0.78);
+  --hero-edge: rgb(255 255 255 / 0.14);
+  --hero-ink: #f3f5ff;
+  --hero-dim: #a9b2d1;
+  --hero-line: #5468b8;
+  --hero-class: #ffe566;
+  --hero-external: #6fb0ff;
+  --hero-web: #ff8fbd;
+  --hero-ink-on-mark: #10152b;
+}
+
 :root,
 [data-theme="light"] {
   color-scheme: light;
+  --shadow-card: 0 1px 2px rgb(15 23 48 / 0.06), 0 10px 30px -14px rgb(15 23 48 / 0.16);
 
-  --page: #f3f5f8;
+  --page: #f2f4f9;
   --surface: #ffffff;
-  --sunken: #ebeef3;
-  --ink: #141b2e;
-  --ink-2: #434c63;
-  --ink-3: #667085;
-  --rule: #dce1e9;
-  --rule-strong: #bcc4d2;
+  --sunken: #e9edf5;
+  --ink: #0f1730;
+  --ink-2: #3b4460;
+  --ink-3: #566079;
+  --rule: #dfe4ee;
+  --rule-strong: #c3cbdc;
 
-  --cover: #141b2e;
-  --cover-ink: #e9ecf3;
-  --cover-muted: #9aa3b8;
-  --cover-active: #28324f;
+  --cover: #0f1730;
+  --cover-ink: #eef1fa;
+  --cover-muted: #a3acc6;
+  --cover-active: #222c4d;
 
-  --action: #141b2e;
+  --action: #0f1730;
   --action-ink: #ffffff;
 
   /* Where an answer came from: highlighter tint (behind text) and solid (marks). */
@@ -65,23 +84,24 @@
 
 [data-theme="dark"] {
   color-scheme: dark;
+  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.4), 0 16px 36px -18px rgb(0 0 0 / 0.7);
 
-  --page: #0c101c;
-  --surface: #161c30;
-  --sunken: #1f2740;
-  --ink: #e9ecf3;
-  --ink-2: #b7bfd1;
-  --ink-3: #8d96ad;
-  --rule: #2a3350;
-  --rule-strong: #3d4869;
+  --page: #090d19;
+  --surface: #121830;
+  --sunken: #1b2340;
+  --ink: #eef1fa;
+  --ink-2: #bcc4da;
+  --ink-3: #97a0ba;
+  --rule: #252e4e;
+  --rule-strong: #3a456b;
 
-  --cover: #090c16;
+  --cover: #060913;
   --cover-ink: #e9ecf3;
   --cover-muted: #8d96ad;
-  --cover-active: #1f2740;
+  --cover-active: #1b2340;
 
-  --action: #e9ecf3;
-  --action-ink: #141b2e;
+  --action: #eef1fa;
+  --action-ink: #0f1730;
 
   --hl-class: #5c4a10;
   --hl-external: #1d3d6c;
@@ -109,6 +129,8 @@
 }
 
 @theme inline {
+  --color-brand: var(--brand);
+  --color-brand-ink: var(--brand-ink);
   --font-sans: "Atkinson Hyperlegible Next Variable", ui-sans-serif, system-ui,
     "Segoe UI", sans-serif;
   --font-serif: "Literata Variable", Georgia, "Times New Roman", serif;
@@ -214,12 +236,50 @@
   }
 
   /* Graph-paper ground, used once on the sign-in page. */
-  .graph-paper {
-    background-color: var(--cover);
-    background-image:
-      linear-gradient(rgb(233 236 243 / 0.07) 1px, transparent 1px),
-      linear-gradient(90deg, rgb(233 236 243 / 0.07) 1px, transparent 1px);
-    background-size: 24px 24px;
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--rule);
+    border-radius: 1.25rem;
+    box-shadow: var(--shadow-card);
+  }
+
+  .rise {
+    animation: rise 0.45s cubic-bezier(0.2, 0.7, 0.1, 1) backwards;
+  }
+  @keyframes rise {
+    from {
+      opacity: 0;
+      translate: 0 12px;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .rise {
+      animation: none;
+    }
+  }
+
+  .focus-card {
+    background:
+      radial-gradient(ellipse 60% 90% at 100% 0%, color-mix(in srgb, var(--mark-external) 34%, transparent), transparent),
+      radial-gradient(ellipse 50% 80% at 0% 100%, color-mix(in srgb, var(--mark-web) 22%, transparent), transparent),
+      var(--cover);
+    border: 1px solid var(--rule);
+    box-shadow: var(--shadow-card);
+  }
+
+  .dial-needle {
+    transform-origin: 100px 100px;
+    animation: dial-sweep 1.4s cubic-bezier(0.3, 1.3, 0.4, 1) backwards;
+  }
+  @keyframes dial-sweep {
+    from {
+      transform: rotate(-135deg);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .dial-needle {
+      animation: none;
+    }
   }
 
   .hl {

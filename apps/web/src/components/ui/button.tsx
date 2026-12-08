@@ -2,13 +2,15 @@ import Link from "next/link";
 import { LoaderCircle } from "lucide-react";
 import type { ComponentProps, ReactNode } from "react";
 
-type Variant = "primary" | "secondary" | "quiet" | "danger";
+type Variant = "brand" | "primary" | "secondary" | "quiet" | "danger";
 type Size = "md" | "sm";
 
 const BASE =
-  "inline-flex items-center justify-center gap-2 rounded-md font-semibold whitespace-nowrap transition-colors disabled:opacity-50";
+  "inline-flex items-center justify-center gap-2 rounded-xl font-semibold whitespace-nowrap transition-colors disabled:opacity-50";
 
 const VARIANT: Record<Variant, string> = {
+  /* The one main action of a screen. */
+  brand: "!rounded-full bg-brand font-extrabold text-brand-ink hover:opacity-90",
   primary: "bg-action text-action-ink hover:opacity-90",
   secondary: "border border-rule-strong bg-surface text-ink hover:bg-sunken",
   quiet: "text-ink-2 hover:bg-sunken hover:text-ink",
@@ -16,8 +18,8 @@ const VARIANT: Record<Variant, string> = {
 };
 
 const SIZE: Record<Size, string> = {
-  md: "h-10 px-4 text-[15px]",
-  sm: "h-8 px-3 text-sm",
+  md: "h-11 px-5 text-[15px]",
+  sm: "h-9 px-3.5 text-sm",
 };
 
 export function buttonClass(variant: Variant = "secondary", size: Size = "md", extra = "") {

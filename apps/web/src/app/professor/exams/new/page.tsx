@@ -123,7 +123,7 @@ export default function NewExamPage() {
           }
         >
           {rows.length === 0 ? (
-            <p className="rounded-lg border border-dashed border-rule-strong px-5 py-8 text-center text-ink-2">
+            <p className="rounded-2xl border-2 border-dashed border-rule-strong px-5 py-10 text-center text-ink-2">
               No lines yet. Add one to say which topic to cover and how many questions to write.
             </p>
           ) : (
@@ -131,7 +131,7 @@ export default function NewExamPage() {
               {rows.map((row, index) => (
                 <li
                   key={index}
-                  className="grid gap-3 rounded-lg border border-rule p-3 sm:grid-cols-[minmax(0,2fr)_minmax(0,1.4fr)_minmax(0,1fr)_5.5rem_5.5rem_auto]"
+                  className="rise grid gap-3 rounded-2xl border border-rule bg-sunken p-4 sm:grid-cols-[minmax(0,2fr)_minmax(0,1.4fr)_minmax(0,1fr)_5.5rem_5.5rem_auto]"
                 >
                   <Field label="Topic" htmlFor={`topic-${index}`}>
                     <Select
@@ -211,17 +211,15 @@ export default function NewExamPage() {
             </ul>
           )}
 
-          {rows.length > 0 ? (
-            <p className="mt-4 border-t border-rule pt-3 font-semibold text-ink">
-              {plural(total, "question")}, {points} points in total.
-            </p>
-          ) : null}
         </Panel>
 
         {error ? <ErrorNote error={error} /> : null}
 
-        <div className="flex flex-wrap gap-2">
-          <Button variant="primary" busy={busy} disabled={rows.length === 0} onClick={() => void create()}>
+        <div className="card flex flex-wrap items-center gap-3 p-5">
+          <p className="mr-auto font-bold text-ink">
+            {plural(total, "question")} · {plural(points, "point")}
+          </p>
+          <Button variant="brand" busy={busy} disabled={rows.length === 0} onClick={() => void create()}>
             Draft the questions
           </Button>
           <Button onClick={() => router.push("/professor/exams")}>Cancel</Button>

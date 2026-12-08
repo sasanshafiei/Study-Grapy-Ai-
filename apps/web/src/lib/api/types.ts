@@ -66,6 +66,8 @@ export interface ChatMessage {
   grounded: boolean;
   usedWeb: boolean;
   scope: Scope;
+  /** Topics this answer covered, for offering practice on them. */
+  topicIds: string[];
   createdAt: string;
 }
 
@@ -353,6 +355,10 @@ export interface Api {
 
   login(email: string, password: string): Promise<Session>;
   listCourses(): Promise<Course[]>;
+  /** Students: join a course with the code the professor shares. */
+  joinCourse(joinCode: string): Promise<Course>;
+  /** Professors: create a course. */
+  createCourse(name: string, code: string): Promise<Course>;
   listTopics(courseId: string): Promise<Topic[]>;
 
   // Student
@@ -362,6 +368,11 @@ export interface Api {
     question: string,
     scope: Scope,
     onText: (textSoFar: string) => void,
+    /**
+     * Restrict the answer to these documents. Omit for every indexed document.
+     * Not yet in core-api: see contracts/core-api.web.md, "Source selection".
+     */
+    documentIds?: string[],
   ): Promise<ChatMessage>;
   generateQuiz(courseId: string, request: QuizRequest): Promise<Question[]>;
   submitAttempt(courseId: string, input: AttemptInput): Promise<AttemptResult>;
