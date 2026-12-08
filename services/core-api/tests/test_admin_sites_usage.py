@@ -49,7 +49,8 @@ def test_usage_headers_are_taken_only_complete_and_well_formed():
                 {"X-StudyGraph-Input-Tokens": "-1"}, {"X-StudyGraph-Output-Tokens": "1e3"},
                 {"X-StudyGraph-Latency-Ms": "0012"}, {"X-StudyGraph-Model": " padded"},
                 {"X-StudyGraph-Prompt-Version": "x" * 101}, {"X-StudyGraph-Input-Tokens": "9" * 10},
-                {"X-StudyGraph-Input-Tokens": "unknown"}, {"X-StudyGraph-Model": "a b"}):  # fmt: skip
+                {"X-StudyGraph-Input-Tokens": "unknown"}, {"X-StudyGraph-Model": "a b"},
+                {"X-StudyGraph-Model": "unknown"}, {"X-StudyGraph-Prompt-Version": "unknown"}):  # fmt: skip
         assert usage.reported_usage(_headers(**bad)) is None, bad
     repeated = httpx.Headers(list(_headers().multi_items()) + [("X-StudyGraph-Model", "other")])
     assert usage.reported_usage(repeated) is None
@@ -168,16 +169,20 @@ def test_each_chat_call_is_recorded_and_usage_headers_only_when_accepted(chat, f
     assert done_of(ask(accepting, course))["grounded"] is True
     fake.answer = None  # the service answers 503
     assert ask(accepting, course).status_code == 200  # the stream reports the error
+    fake.error_headers = USAGE_HEADERS  # a failure after LLM calls: its tokens are kept on the error row
+    assert ask(accepting, course).status_code == 200
 
     asked = [r.headers.get("x-studygraph-usage-profile") for r in fake.requests if r.path == "/ai/v1/chat/answer"]
-    assert asked == [None, "studygraph.usage/1", "studygraph.usage/1"]  # requested only while accepted
-    first, second, failed = _usage_rows(world, course)
+    assert asked == [None, "studygraph.usage/1", "studygraph.usage/1", "studygraph.usage/1"]  # only while accepted
+    first, second, failed, failed_reported = _usage_rows(world, course)
     assert (first["feature"], first["outcome"], first["http_status"], first["model"]) == ("chat", "ok", 200, None)
     assert {k: second[k] for k in ("model", "prompt_version", "input_tokens", "output_tokens", "reported_latency_ms")} == {
         "model": "llama3.2:3b", "prompt_version": "chat/2", "input_tokens": 1200, "output_tokens": 85,
         "reported_latency_ms": 640}  # fmt: skip
     assert (failed["outcome"], failed["http_status"], failed["model"]) == ("error", 503, None)
-    assert all(row["latency_ms"] >= 0 for row in (first, second, failed))
+    assert (failed_reported["outcome"], failed_reported["http_status"], failed_reported["model"],
+            failed_reported["input_tokens"]) == ("error", 503, "llama3.2:3b", 1200)  # fmt: skip
+    assert all(row["latency_ms"] >= 0 for row in (first, second, failed, failed_reported))
     stored = world.scalar("SELECT count(*) FROM information_schema.columns WHERE table_name = 'llm_usage' "
                           "AND column_name IN ('user_id', 'question', 'answer', 'prompt')")  # fmt: skip
     assert stored == 0  # nothing about the student or the text

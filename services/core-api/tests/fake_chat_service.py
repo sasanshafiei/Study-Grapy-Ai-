@@ -37,8 +37,8 @@ def http_response(status: int, body: bytes, content_type: str = "application/jso
     return head.encode("latin-1") + body
 
 
-def json_response(status: int, payload) -> bytes:
-    return http_response(status, json.dumps(payload).encode())
+def json_response(status: int, payload, extra: str = "") -> bytes:
+    return http_response(status, json.dumps(payload).encode(), extra=extra)
 
 
 def default_capabilities() -> dict:
@@ -89,6 +89,7 @@ class FakeChatService:
     closed: int = 0
     on_answer: Callable[[dict], None] | None = None
     answer_headers: str = ""  # extra raw header lines ("Name: value\r\n") on a 200 answer (usage/1 tests)
+    error_headers: str = ""  # the same on the 503 answer, for a provider that reports usage on failure
 
     def __post_init__(self) -> None:
         self._lock = threading.Lock()
@@ -169,7 +170,8 @@ class FakeChatService:
             if self.on_answer is not None:
                 self.on_answer(payload)
             if self.answer is None:
-                return json_response(503, {"error": {"code": "unavailable", "message": "no", "retryable": True}})
+                return json_response(503, {"error": {"code": "unavailable", "message": "no", "retryable": True}},
+                                     extra=self.error_headers)
             return http_response(200, json.dumps(self.answer(payload)).encode(), extra=self.answer_headers)
         return json_response(404, {"error": {"code": "not_found", "message": "no", "retryable": False}})
 
