@@ -1,4 +1,4 @@
-"""Deterministic topic extraction over a course's indexed class chunks (studygraph-topics 0.1.0).
+"""Deterministic topic extraction over a course's indexed class chunks (studygraph-topics 0.2.0).
 
 No LLM, no embeddings, no state: the same chunks give the same topics, names, queries and evidence.
 
@@ -18,9 +18,9 @@ No LLM, no embeddings, no state: the same chunks give the same topics, names, qu
    Candidates are ranked by score; one that shares half its stems with a chosen topic is skipped, so the
    map does not list one idea twice.
 4. Output. The name keeps the casing the text uses mid-sentence (DNA, Golgi apparatus) and otherwise is
-   sentence case. Queries are the name, the name with the concept it most often appears with, and fixed
-   study phrasings ("explained", "worked example", "practice questions"), screened like core-api screens
-   them. Evidence is the chunks that use the name most.
+   sentence case. Queries are the name and the name with each concept it shares a sentence with; looser
+   company, then "explained" and "overview", only fill up to the protocol's minimum of three. All are screened
+   like core-api screens them. Evidence is the chunks that use the name most.
 """
 
 from __future__ import annotations
@@ -34,7 +34,7 @@ from functools import lru_cache
 from . import lexicon, protocol
 
 MODEL_NAME = "studygraph-topics"
-MODEL_VERSION = "0.1.0"
+MODEL_VERSION = "0.2.0"
 MAX_WORDS = 4
 EVIDENCE_PER_TOPIC = 3
 
@@ -439,38 +439,49 @@ def _overlaps(a: set, b: set) -> bool:
     return shared > 0 and shared * 2 >= min(len(a), len(b)) + (1 if min(len(a), len(b)) > 1 else 0)
 
 
-def _co_term(cand: _Candidate, chosen, pool) -> list[str] | None:
-    """The topic (or else candidate) that shares the most sentences with this one, as words."""
+def _co_terms(cand: _Candidate, chosen, pool, chunks) -> tuple[list[list[str]], list[list[str]]]:
+    """Concepts this one appears with, as words, best first, in two groups.
+
+    Close: other topics and multi-word candidates that share a sentence with it ("induced fit model active
+    site"). Loose: those that share only a chunk, then single words that share a sentence; a single word that
+    is not a topic narrows a search least ("enzyme human")."""
     stems = set(cand.key)
-    best = None
-    for other, words in [(c, w) for c, w in chosen if c is not cand] + [(c, None) for c in pool]:
-        if other is cand or stems & set(other.key) or other.words > 3:
+    topics = {id(c): w for c, w in chosen}
+    close, loose, seen = [], [], set()
+    for other in [c for c, _ in chosen] + pool:
+        if other is cand or id(other) in seen or stems & set(other.key) or other.words > 3:
             continue
-        shared = len(cand.sentences & other.sentences)
-        if shared == 0:
+        seen.add(id(other))
+        specific = id(other) in topics or other.words >= 2
+        sentences = len(cand.sentences & other.sentences)
+        shared = len(set(cand.chunks) & set(other.chunks))
+        if shared == 0 or (not specific and sentences == 0):
             continue
-        rank = (shared, words is not None, other.occurrences, tuple(reversed(other.key)))
-        if best is None or rank > best[0]:
-            best = (rank, words if words is not None else _name_words(other))
-    return None if best is None else best[1]
+        rank = (specific, sentences, shared, id(other) in topics, other.occurrences, tuple(reversed(other.key)))
+        (close if specific and sentences else loose).append((rank, other))
+    words = lambda group: [topics.get(id(o)) or _surface(o, chunks) for _, o in sorted(group, key=lambda r: r[0],
+                                                                                       reverse=True)]  # fmt: skip
+    return words(close), words(loose)
 
 
 def _queries(cand, words, chosen, pool, chunks, max_queries) -> list[str]:
+    """The name, then the name with each closely related concept. Looser concepts, and last the study phrasing
+    "explained", are used only to reach the protocol's minimum: phrasings written for web search
+    ("worked example", "practice questions") mostly find unrelated pages in an encyclopedia (eval/harvest)."""
     base = " ".join(words)
-    co = _co_term(cand, chosen, pool)
-    options = [base]
-    if co is not None:
-        options.append(f"{base} {' '.join(co)}")
-    options += [f"{base} explained", f"{base} worked example", f"{base} practice questions"]
+    close, loose = _co_terms(cand, chosen, pool, chunks)
+    preferred = [base] + [f"{base} {' '.join(co)}" for co in close]
+    fill = [f"{base} {' '.join(co)}" for co in loose] + [f"{base} explained", f"{base} overview"]
     queries, seen = [], set()
-    for query in options:
-        key = protocol.compare_key(query)
-        if key in seen or protocol.query_problem(query):
-            continue
-        seen.add(key)
-        queries.append(query)
-        if len(queries) == max_queries:
-            break
+    for options, limit in ((preferred, max_queries), (fill, protocol.MIN_QUERIES)):
+        for query in options:
+            if len(queries) >= limit:
+                break
+            key = protocol.compare_key(query)
+            if key in seen or protocol.query_problem(query):
+                continue
+            seen.add(key)
+            queries.append(query)
     return queries
 
 

@@ -28,7 +28,7 @@ There are two query sets:
 | Set | Queries | Where they come from |
 | --- | --- | --- |
 | `chemistry` | 25, one per topic | `data/chemistry_topics.json`: the 4 topics of the demo course and 21 more first-year General Chemistry topics. Each query is the text derived from the topic name (`derive_query`), the default an operator approves. |
-| `extracted` | 48 (10 topics × 3 to 5) | The AI-2 extractor's proposed queries for the first 10 topics of the lecture run (`eval/topics/results/lectures.json`, biology). |
+| `extracted` | 34 (10 topics × 3 to 5) | The AI-2 extractor's proposed queries (`studygraph-topics` 0.2.0) for the first 10 topics of the lecture run (`eval/topics/results/lectures.json`, biology). |
 
 ```
 PYTHONPATH=services/core-api python eval/harvest/run_harvest.py --set chemistry \
@@ -40,12 +40,16 @@ PYTHONPATH=services/core-api python eval/harvest/run_harvest.py --set chemistry 
 command writes two files: `results/<set>.json` (every candidate and its outcome) and
 `results/<set>_ratings_template.csv` (one blank row per fetched page and rater).
 
-Run of 2026-12-08:
+Runs of 2026-12-08:
 
-| Set | Candidates | Fetched | Duplicates | Refused | Errors |
-| --- | --- | --- | --- | --- | --- |
-| chemistry | 125 | 102 | 1 | 22 (disambiguation 3, not lexically relevant 14, too short 5) | 0 |
-| extracted | 237 | 138 | 67 | 32 (disambiguation 2, not lexically relevant 23, too short 7) | 0 |
+| Set | Queries | Candidates | Fetched | Duplicates | Refused | Errors |
+| --- | --- | --- | --- | --- | --- | --- |
+| chemistry | 25 | 125 | 102 | 1 | 22 (disambiguation 3, not lexically relevant 14, too short 5) | 0 |
+| extracted, extractor 0.1.0 | 48 | 237 | 138 | 67 | 32 (disambiguation 2, not lexically relevant 23, too short 7) | 0 |
+| extracted, extractor 0.2.0 | 34 | 170 | 107 | 52 | 11 (disambiguation 2, not lexically relevant 5, too short 4) | 0 |
+
+`results/` holds the chemistry run and the 0.2.0 extracted run. The 0.1.0 extracted run is in the git
+history (commit d55bc8f).
 
 ## How to rate (human raters)
 
@@ -81,9 +85,10 @@ Its purpose is to show where precision is lost before the humans rate. It does n
 | Set | Pages | Relevant (draft) | Precision (draft) |
 | --- | --- | --- | --- |
 | chemistry | 102 | 69 | 0.68 |
-| extracted | 138 | 43 | 0.31 |
+| extracted, extractor 0.1.0 | 138 | 43 | 0.31 |
+| extracted, extractor 0.2.0 | 107 | 40 | 0.37 |
 
-The draft precision by search rank and by kind of query:
+The draft precision by search rank and by kind of query (extracted: the 0.1.0 run, before the fix):
 
 | | chemistry | extracted |
 | --- | --- | --- |
@@ -100,18 +105,44 @@ What the draft shows, to be confirmed by the human rating:
 - **The first hit is reliable and the rest are not.** For every chemistry topic, the top result was the
   topic's own article. Ranks 2 to 5 are often a neighbouring field, a person, or another sense of the
   words. Examples: "Entropy (album)", "Henry Louis Le Chatelier", "Phasor" for Phase diagrams.
-- **The extractor's study phrasings do not suit Wikipedia search.** "… worked example" and "… practice
+- **The extractor's study phrasings do not suit Wikipedia search (fixed in extractor 0.2.0, below).** "… worked example" and "… practice
   questions" are web-search phrasings. On Wikipedia they match unrelated pages, for example
   "Back-of-the-envelope calculation" for nuclear envelope, or tennis players for ATP. The lexical gate
   lets these through, because the topic word itself is in the title or lead.
 - **Short or ambiguous names need context.** "ATP", "Gene" and "Oxygen" bring in tennis, people
   (Gene Simmons, Gene Hackman), a TV network and a video game.
 
-Possible changes, each to be measured with this harness before it is adopted:
+### Extractor 0.2.0
 
-- the extractor proposes only the name and the co-occurrence query for the Wikipedia provider;
-- fewer candidates per query, for example 2;
-- a stricter gate, for example requiring the whole topic name, not one word, in the title or the lead.
+The extractor no longer proposes "… worked example" or "… practice questions". It proposes the name and the
+name with each concept that shares a sentence with it. "… explained" and "… overview" only fill up to the
+protocol's minimum of three queries. Topics, names and evidence are unchanged (eval/topics gives the same
+precision and recall). On the extracted set, the draft precision went from 0.31 to 0.37: there are 31 fewer
+pages, and 3 fewer of them are relevant. The name-with-concept queries still score low (13/56, 0.23).
+They usually fetch the other concept's own article (for example "ATP glucose molecule" fetches "Glucose").
+That article is a good page in itself, but not one about the topic it was fetched for. The rest of the loss
+is in ranks 2 to 5 and ambiguous names ("ATP": 1 of 16 pages).
+
+### What core-api's settings would give
+
+This simulation reuses the fetched pages and the draft rating. A page counts only if its search rank is at most
+k (`HARVEST_CANDIDATES_PER_QUERY`). Optionally, the whole topic name (same stems, same order) must also
+appear in the title, or in the title or the first 200 characters of the lead. The number of topics with at
+least one relevant page is in brackets. The simulation is approximate for the extracted set, because with
+fewer candidates some duplicates would be fetched for their own topic.
+
+| Candidates per query | Gate | chemistry (25 topics) | extracted 0.2.0 (10 topics) |
+| --- | --- | --- | --- |
+| 5 (today) | one query word (today) | 0.68 (25) | 0.37 (10) |
+| 5 | whole name in title | 0.82 (24) | 0.47 (7) |
+| 3 | whole name in title | 0.88 (24) | 0.52 (7) |
+| 2 | one query word | 0.78 (25) | 0.44 (8) |
+| 1 | one query word | 1.00 (25) | 0.68 (8) |
+| 1 | whole name in title or lead | 1.00 (23) | 0.83 (7) |
+
+For operator-named topics such as the chemistry set, one candidate per query, or three with the whole name in
+the title, would meet 0.80 on the draft. Extracted lecture topics stay below it unless the gate is stricter
+and some topics then get no page. Any change still has to be measured with the human rating.
 
 ## Files
 

@@ -27,7 +27,7 @@ Response `200`:
 {"protocol": "studygraph.topics/1", "request_id": "<uuid>", "mock": false, "course_id": "<uuid>",
  "model": {"name": "...", "version": "..."},
  "topics": [{"name": "Chemical equilibrium",
-             "query_candidates": ["chemical equilibrium", "Le Chatelier principle worked example"],
+             "query_candidates": ["chemical equilibrium", "chemical equilibrium Le Chatelier principle"],
              "evidence": [{"document_id": "<uuid>", "section_ordinal": 3}]}]}
 ```
 
@@ -104,7 +104,7 @@ chunks per topic, and 422 `insufficient_material` when the material yields no to
 "min_queries_per_topic": 3, "max_queries_per_topic": 5, "origins": ["class"]}`. Schemas and the
 response rules are in `app/topics/protocol.py`. `check_response` runs on every response before it is sent.
 
-### Method: `studygraph-topics` 0.1.0, deterministic
+### Method: `studygraph-topics` 0.2.0, deterministic
 
 The extractor (`app/topics/extractor.py`, word lists in `lexicon.py`) uses phrases of 1 to 4 words,
 compared by stem. It does not use an LLM or embeddings. A phrase ranks higher when:
@@ -122,10 +122,14 @@ casing the text uses mid-sentence (DNA, Golgi apparatus).
 Queries are:
 
 1. the name;
-2. the name with the concept it most often appears with ("active site substrate");
-3. "… explained";
-4. "… worked example";
-5. "… practice questions".
+2. the name with each concept it shares a sentence with, most shared first ("active site substrate");
+3. only when fewer than three: the name with a concept it shares only a chunk with (or a single word it
+   shares a sentence with), then "… explained", then "… overview".
+
+0.1.0 also proposed "… worked example" and "… practice questions" for every topic. Those are web-search
+phrasings: on Wikipedia they fetched mostly unrelated pages (draft precision 0.15 and 0.04 in
+[eval/harvest](../eval/harvest/README.md)), so 0.2.0 dropped them. The topics, names and evidence are the
+same as 0.1.0; only the queries changed.
 
 Each query is screened with core-api's own patterns (`app/harvest/queries.py`: length, 8 words, e-mail,
 URL, 5+ digits, UUID; a test keeps them identical). Anything shaped like a course or join code (CHEM101,
@@ -163,9 +167,10 @@ Limits:
 - the corpus is tiny and written for evaluation;
 - there was no chemistry material to test on (the demo course's map is General Chemistry);
 - the plan's Table 6 metric, harvest precision (≥ 80% of fetched pages relevant), is measured in
-  [eval/harvest](../eval/harvest/README.md), not here. Human ratings are still to come. The provisional
-  draft rating there gives 0.31 for these queries, and the "… worked example" and "… practice questions"
-  queries account for most of the loss on Wikipedia.
+  [eval/harvest](../eval/harvest/README.md), not here. Human ratings are still to come. On the provisional
+  draft rating there, these topics' queries went from 0.31 (0.1.0) to 0.37 (0.2.0). Most of the remaining loss
+  comes from core-api's settings (5 candidates per query, a one-word lexical gate) and from ambiguous names
+  ("ATP"); the README shows what fewer candidates and a stricter gate would give.
 
 Typical misses are broad words used as subjects ("Oxygen") and descriptive phrases ("Human muscle cells").
 Approval stays human (item 5 above).
@@ -199,7 +204,7 @@ worker-index also needs `AI_SERVICE_TOKEN` while the flag is on; its preflight r
    differs from the last attempt. Harvested (external) documents are never part of the material, so harvesting
    never triggers extraction. A due course is claimed and one message goes to the index queue. Several uploads
    indexed together cause one extraction, and unchanged material is never sent again.
-3. worker-index probes `GET /ai/v1/topics/capabilities`. It needs: the pinned model `studygraph-topics` 0.1.0,
+3. worker-index probes `GET /ai/v1/topics/capabilities`. It needs: the pinned model `studygraph-topics` 0.2.0,
    `mock: false` and origins `["class"]`. It then sends ids and digests only.
 4. Verification. Any violation rejects the whole reply, and nothing is stored:
    - protocol, `mock`, the request and course echo (`foreign_course`), and the pinned model;

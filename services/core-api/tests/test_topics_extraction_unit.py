@@ -61,7 +61,7 @@ def test_only_the_pinned_non_mock_class_extractor_is_ready():
     good = FakeTopics().capabilities()
     assert protocol.validate_capabilities(200, good) == protocol.Capabilities(True, None, 200, 20, 5)
     cases = {
-        "mock_service": {"mock": True}, "model_mismatch": {"model": {"name": "studygraph-topics", "version": "0.2.0"}},
+        "mock_service": {"mock": True}, "model_mismatch": {"model": {"name": "studygraph-topics", "version": "0.1.0"}},
         "protocol_mismatch": {"protocol": "studygraph.topics/0"}, "origins_mismatch": {"origins": ["class", "external"]},
         "capabilities_shape": {"max_queries_per_topic": 9},
     }  # fmt: skip

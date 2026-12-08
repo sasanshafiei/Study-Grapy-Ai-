@@ -1,17 +1,17 @@
 {
  "source": "en.wikipedia.org",
- "run_at": "2026-12-08T19:43:07+00:00",
+ "run_at": "2026-12-08T19:59:48+00:00",
  "candidates_per_query": 5,
  "set": "extracted",
  "summary": {
-  "queries": 48,
-  "candidates": 237,
-  "fetched": 138,
-  "duplicates": 67,
+  "queries": 34,
+  "candidates": 170,
+  "fetched": 107,
+  "duplicates": 52,
   "refused": {
    "disambiguation_page": 2,
-   "not_lexically_relevant": 23,
-   "too_short": 7
+   "not_lexically_relevant": 5,
+   "too_short": 4
   },
   "errors": {}
  },
@@ -118,8 +118,8 @@
   },
   {
    "topic": "Enzyme",
-   "query": "enzyme explained",
-   "rank": 1,
+   "query": "enzyme substrate",
+   "rank": 2,
    "page_id": 9257,
    "title": "Enzyme",
    "outcome": "duplicate",
@@ -128,8 +128,8 @@
   },
   {
    "topic": "Enzyme",
-   "query": "enzyme explained",
-   "rank": 2,
+   "query": "enzyme substrate",
+   "rank": 3,
    "page_id": 3043886,
    "title": "Enzyme kinetics",
    "outcome": "duplicate",
@@ -138,8 +138,8 @@
   },
   {
    "topic": "Enzyme",
-   "query": "enzyme explained",
-   "rank": 3,
+   "query": "enzyme substrate",
+   "rank": 4,
    "page_id": 5464960,
    "title": "Enzyme inhibitor",
    "outcome": "duplicate",
@@ -148,48 +148,8 @@
   },
   {
    "topic": "Enzyme",
-   "query": "enzyme explained",
-   "rank": 4,
-   "page_id": 711593,
-   "title": "Enalapril",
-   "outcome": "fetched",
-   "url": "https://en.wikipedia.org/wiki/Enalapril",
-   "lead": "Enalapril, sold under the brand name Vasotec among others, is an ACE inhibitor medication used to treat high blood pressure, diabetic kidney disease, and heart failure. For heart failure, it is generally used with a diuretic, such as furosemide. It is given by mouth or by injection into a vein. Onset of effects are typically within an hour when taken by mouth and last for up to a day. Common side "
-  },
-  {
-   "topic": "Enzyme",
-   "query": "enzyme explained",
+   "query": "enzyme substrate",
    "rank": 5,
-   "page_id": 6182049,
-   "title": "Allosteric enzyme",
-   "outcome": "fetched",
-   "url": "https://en.wikipedia.org/wiki/Allosteric_enzyme",
-   "lead": "Allosteric enzymes are enzymes that change their conformational ensemble upon binding of an effector (allosteric modulator) which results in an apparent change in binding affinity at a different ligand binding site. This \"action at a distance\" through binding of one ligand affecting the binding of another at a distinctly different site, is the essence of the allosteric concept. Allostery plays a c"
-  },
-  {
-   "topic": "Enzyme",
-   "query": "enzyme worked example",
-   "rank": 1,
-   "page_id": 9257,
-   "title": "Enzyme",
-   "outcome": "duplicate",
-   "url": "",
-   "lead": ""
-  },
-  {
-   "topic": "Enzyme",
-   "query": "enzyme worked example",
-   "rank": 2,
-   "page_id": 95162,
-   "title": "ELISA",
-   "outcome": "duplicate",
-   "url": "",
-   "lead": ""
-  },
-  {
-   "topic": "Enzyme",
-   "query": "enzyme worked example",
-   "rank": 3,
    "page_id": 2634856,
    "title": "Enzyme assay",
    "outcome": "duplicate",
@@ -198,8 +158,68 @@
   },
   {
    "topic": "Enzyme",
-   "query": "enzyme worked example",
+   "query": "enzyme substrate",
+   "rank": 1,
+   "page_id": 8526433,
+   "title": "Substrate (chemistry)",
+   "outcome": "fetched",
+   "url": "https://en.wikipedia.org/wiki/Substrate_(chemistry)",
+   "lead": "In chemistry, the term substrate is highly context-dependent. Broadly speaking, it can refer either to a chemical species being observed in a chemical reaction, or to a surface on which other chemical reactions or microscopy are performed. In biochemistry, an enzyme substrate is the molecule upon which an enzyme acts. In synthetic and organic chemistry a substrate is the chemical of interest that "
+  },
+  {
+   "topic": "Enzyme",
+   "query": "enzyme carbon dioxide",
+   "rank": 1,
+   "page_id": 45079602,
+   "title": "Carbonic anhydrase",
+   "outcome": "fetched",
+   "url": "https://en.wikipedia.org/wiki/Carbonic_anhydrase",
+   "lead": "The carbonic anhydrases (or carbonate dehydratases) (EC 4.2.1.1) form a family of enzymes that catalyze the interconversion between carbon dioxide and water and the dissociated ions of carbonic acid (i.e. bicarbonate and hydrogen ions). The active site of most carbonic anhydrases contains a zinc ion. They are therefore classified as metalloenzymes. The enzyme maintains acid-base balance and helps "
+  },
+  {
+   "topic": "Enzyme",
+   "query": "enzyme carbon dioxide",
+   "rank": 2,
+   "page_id": 5906,
+   "title": "Carbon dioxide",
+   "outcome": "fetched",
+   "url": "https://en.wikipedia.org/wiki/Carbon_dioxide",
+   "lead": "Carbon dioxide is a chemical compound with the chemical formula CO2. It is made up of molecules that each have one carbon atom covalently double bonded to two oxygen atoms. It is found in a gas state at room temperature and at normally-encountered concentrations it is odorless. As the source of carbon in the carbon cycle, atmospheric CO2 is the primary carbon source for life on Earth. In the air, "
+  },
+  {
+   "topic": "Enzyme",
+   "query": "enzyme carbon dioxide",
+   "rank": 3,
+   "page_id": 2951653,
+   "title": "Supercritical carbon dioxide",
+   "outcome": "fetched",
+   "url": "https://en.wikipedia.org/wiki/Supercritical_carbon_dioxide",
+   "lead": "Supercritical carbon dioxide (sCO 2) is a fluid state of carbon dioxide where it is held at or above its critical temperature and critical pressure. Carbon dioxide usually behaves as a gas in air at standard temperature and pressure (STP), or as a solid called dry ice when cooled and/or pressurised sufficiently. If the temperature and pressure are both increased from STP to be at or above the crit"
+  },
+  {
+   "topic": "Enzyme",
+   "query": "enzyme carbon dioxide",
    "rank": 4,
+   "page_id": 6136,
+   "title": "Carbon monoxide",
+   "outcome": "fetched",
+   "url": "https://en.wikipedia.org/wiki/Carbon_monoxide",
+   "lead": "Carbon monoxide (chemical formula CO) is a poisonous, flammable gas that is colorless, odorless, flavorless, and slightly less dense than air. Carbon monoxide consists of one carbon atom and one oxygen atom connected by a triple bond. It is the simplest carbon oxide. In coordination complexes, the carbon monoxide ligand is called carbonyl. It is a key ingredient in many processes in industrial che"
+  },
+  {
+   "topic": "Enzyme",
+   "query": "enzyme carbon dioxide",
+   "rank": 5,
+   "page_id": 573489,
+   "title": "C3 carbon fixation",
+   "outcome": "fetched",
+   "url": "https://en.wikipedia.org/wiki/C3_carbon_fixation",
+   "lead": "C3 carbon fixation is the most common of three metabolic pathways for carbon fixation in photosynthesis, the other two being C4 and CAM. This process converts carbon dioxide and ribulose bisphosphate (RuBP, a 5-carbon sugar) into two molecules of 3-phosphoglycerate through the following reaction: CO2 + H2O + RuBP → (2) 3-phosphoglycerate This reaction was first discovered by Melvin Calvin, Andrew "
+  },
+  {
+   "topic": "Enzyme",
+   "query": "enzyme non-competitive inhibitor",
+   "rank": 2,
    "page_id": 5464960,
    "title": "Enzyme inhibitor",
    "outcome": "duplicate",
@@ -208,63 +228,43 @@
   },
   {
    "topic": "Enzyme",
-   "query": "enzyme worked example",
-   "rank": 5,
-   "page_id": 26194,
-   "title": "Restriction enzyme",
-   "outcome": "duplicate",
-   "url": "",
-   "lead": ""
-  },
-  {
-   "topic": "Enzyme",
-   "query": "enzyme practice questions",
+   "query": "enzyme non-competitive inhibitor",
    "rank": 1,
-   "page_id": 9257,
-   "title": "Enzyme",
-   "outcome": "duplicate",
-   "url": "",
-   "lead": ""
-  },
-  {
-   "topic": "Enzyme",
-   "query": "enzyme practice questions",
-   "rank": 2,
-   "page_id": 7137983,
-   "title": "Enzyme catalysis",
+   "page_id": 2557688,
+   "title": "Non-competitive inhibition",
    "outcome": "fetched",
-   "url": "https://en.wikipedia.org/wiki/Enzyme_catalysis",
-   "lead": "Enzyme catalysis is the increase in the rate of a process by an enzyme. Most enzymes are proteins, and most such processes are chemical reactions. Within the enzyme, generally catalysis occurs at a localized site, called the active site. Most enzymes are made predominantly of proteins, either a single protein chain or many such chains in a multi-subunit complex. Enzymes often also incorporate non-"
+   "url": "https://en.wikipedia.org/wiki/Non-competitive_inhibition",
+   "lead": "Non-competitive inhibition is a type of enzyme inhibition where the inhibitor reduces the activity of the enzyme and binds equally well to the enzyme regardless of whether it has already bound the substrate. This is unlike competitive inhibition, where binding affinity for the substrate in the enzyme is decreased in the presence of an inhibitor. The inhibitor may bind to the enzyme regardless of w"
   },
   {
    "topic": "Enzyme",
-   "query": "enzyme practice questions",
+   "query": "enzyme non-competitive inhibitor",
    "rank": 3,
-   "page_id": 6796314,
-   "title": "Cholesterol side-chain cleavage enzyme",
+   "page_id": 59841811,
+   "title": "Competitive inhibition",
    "outcome": "fetched",
-   "url": "https://en.wikipedia.org/wiki/Cholesterol_side-chain_cleavage_enzyme",
-   "lead": "Cholesterol side-chain cleavage enzyme is commonly referred to as P450scc, where \"scc\" is an abbreviation for side-chain cleavage, and more properly named CYP11A1. P450scc is a mitochondrial enzyme that catalyzes conversion of cholesterol to pregnenolone. This is the first reaction in the process of steroidogenesis in all mammalian tissues that specialize in the production of various steroid hormo"
+   "url": "https://en.wikipedia.org/wiki/Competitive_inhibition",
+   "lead": "Competitive inhibition is interruption of a chemical pathway owing to one chemical substance inhibiting the effect of another by competing with it for binding or bonding. Any metabolic or chemical messenger system can potentially be affected by this principle, but several classes of competitive inhibition are especially important in biochemistry and medicine, including the competitive form of enzy"
   },
   {
    "topic": "Enzyme",
-   "query": "enzyme practice questions",
+   "query": "enzyme non-competitive inhibitor",
    "rank": 4,
-   "page_id": 57545267,
-   "title": "Ian Gibbons (biochemist)",
-   "outcome": "refused:not_lexically_relevant",
-   "url": "",
-   "lead": ""
+   "page_id": 2767,
+   "title": "ACE inhibitor",
+   "outcome": "fetched",
+   "url": "https://en.wikipedia.org/wiki/ACE_inhibitor",
+   "lead": "Angiotensin-converting-enzyme inhibitors (ACE inhibitors) are a class of medication used primarily for the treatment of cardiovascular and kidney diseases. This class of medicine works by causing relaxation of blood vessels as well as a decrease in blood volume, which leads to lower blood pressure and decreased oxygen demand from the heart. ACE inhibitors inhibit the activity of angiotensin-conver"
   },
   {
    "topic": "Enzyme",
-   "query": "enzyme practice questions",
+   "query": "enzyme non-competitive inhibitor",
    "rank": 5,
-   "page_id": 39562449,
-   "title": "Crop desiccation",
-   "outcome": "refused:not_lexically_relevant",
-   "url": "",
-   "lead": ""
+   "page_id": 1112147,
+   "title": "Mixed inhibition",
+   "outcome": "fetched",
+   "url": "https://en.wikipedia.org/wiki/Mixed_inhibition",
+   "lead": "Mixed inhibition is a type of enzyme inhibition in which the inhibitor may bind to the enzyme whether or not the enzyme has already bound the substrate but has a greater affinity for one state or the other. It is called \"mixed\" because it can be seen as a conceptual \"mixture\" of competitive inhibition, in which the inhibitor can only bind the enzyme if the substrate has not already bound, and unco"
   },
   {
    "topic": "ATP",
@@ -368,153 +368,103 @@
   },
   {
    "topic": "ATP",
-   "query": "ATP explained",
+   "query": "ATP aerobic respiration",
    "rank": 1,
-   "page_id": 1800,
-   "title": "Adenosine triphosphate",
+   "page_id": 102871,
+   "title": "Cellular respiration",
+   "outcome": "fetched",
+   "url": "https://en.wikipedia.org/wiki/Cellular_respiration",
+   "lead": "Cellular respiration is the process of oxidizing biological fuels using an inorganic electron acceptor, such as oxygen, to drive production of adenosine triphosphate (ATP), which stores chemical energy in a biologically accessible form. Cellular respiration may be described as a set of metabolic reactions and processes that take place in the cells to transfer chemical energy from nutrients to ATP,"
+  },
+  {
+   "topic": "ATP",
+   "query": "ATP aerobic respiration",
+   "rank": 2,
+   "page_id": 92635,
+   "title": "Aerobic organism",
+   "outcome": "fetched",
+   "url": "https://en.wikipedia.org/wiki/Aerobic_organism",
+   "lead": "An aerobic organism or aerobe is an organism that can survive and grow in an oxygenated environment. The ability to exhibit aerobic respiration may yield benefits to the aerobic organism, as aerobic respiration yields more energy than anaerobic respiration. Energy production of the cell involves the synthesis of ATP by an enzyme called ATP synthase. In aerobic respiration, ATP synthase is coupled "
+  },
+  {
+   "topic": "ATP",
+   "query": "ATP aerobic respiration",
+   "rank": 3,
+   "page_id": 435420,
+   "title": "Anaerobic respiration",
+   "outcome": "fetched",
+   "url": "https://en.wikipedia.org/wiki/Anaerobic_respiration",
+   "lead": "Anaerobic respiration is respiration using inorganic electron acceptors other than molecular oxygen (O2) in its electron transport chain. It differs from fermentation, a biochemical reaction which transfers electrons to organic compounds.. In aerobic organisms, electrons are shuttled to an electron transport chain, and the final electron acceptor is oxygen. Molecular oxygen is an excellent electro"
+  },
+  {
+   "topic": "ATP",
+   "query": "ATP aerobic respiration",
+   "rank": 4,
+   "page_id": 49482835,
+   "title": "Aerobic fermentation",
+   "outcome": "fetched",
+   "url": "https://en.wikipedia.org/wiki/Aerobic_fermentation",
+   "lead": "Aerobic fermentation or aerobic glycolysis is a metabolic process by which cells metabolize sugars via fermentation in the presence of oxygen and occurs through the repression of normal respiratory metabolism. Preference of aerobic fermentation over aerobic respiration is referred to as the Crabtree effect in yeast, and is part of the Warburg effect in tumor cells. While aerobic fermentation does "
+  },
+  {
+   "topic": "ATP",
+   "query": "ATP aerobic respiration",
+   "rank": 5,
+   "page_id": 12219719,
+   "title": "Cellular waste product",
+   "outcome": "fetched",
+   "url": "https://en.wikipedia.org/wiki/Cellular_waste_product",
+   "lead": "Cellular waste products are formed as a by-product of cellular respiration, a series of processes and reactions that generate energy for the cell, in the form of ATP. One example of cellular respiration creating cellular waste products are aerobic respiration and anaerobic respiration. Each pathway generates different waste products."
+  },
+  {
+   "topic": "ATP",
+   "query": "ATP glucose molecule",
+   "rank": 1,
+   "page_id": 102871,
+   "title": "Cellular respiration",
    "outcome": "duplicate",
    "url": "",
    "lead": ""
   },
   {
    "topic": "ATP",
-   "query": "ATP explained",
+   "query": "ATP glucose molecule",
    "rank": 2,
-   "page_id": 20344252,
-   "title": "ATP 500 tournaments",
-   "outcome": "refused:too_short",
-   "url": "",
-   "lead": ""
+   "page_id": 542948,
+   "title": "Glucose 6-phosphate",
+   "outcome": "fetched",
+   "url": "https://en.wikipedia.org/wiki/Glucose_6-phosphate",
+   "lead": "Glucose 6-phosphate (G6P, sometimes called the Robison ester) is a glucose sugar phosphorylated at the hydroxy group on carbon 6. This dianion is very common in cells as the majority of glucose entering a cell will become phosphorylated in this way. Because of its prominent position in cellular chemistry, glucose 6-phosphate has many possible fates within the cell. It lies at the start of two majo"
   },
   {
    "topic": "ATP",
-   "query": "ATP explained",
+   "query": "ATP glucose molecule",
    "rank": 3,
-   "page_id": 53436694,
-   "title": "2017 Next Gen ATP Finals",
+   "page_id": 214573,
+   "title": "Carbohydrate catabolism",
    "outcome": "fetched",
-   "url": "https://en.wikipedia.org/wiki/2017_Next_Gen_ATP_Finals",
-   "lead": "The 2017 Next Gen ATP Finals was a men's exhibition tennis tournament played in Milan, Italy, from 7 to 11 November 2017. It was the season-ending event for the best singles players who were age 21 and under on the 2017 ATP World Tour. Chung Hyeon defeated Andrey Rublev in the final, 3–4(5–7), 4–3(7–2), 4–2, 4–2 to capture the 2017 Next Gen ATP Finals title."
+   "url": "https://en.wikipedia.org/wiki/Carbohydrate_catabolism",
+   "lead": "Carbohydrate catabolism is the metabolic breakdown of carbohydrates to release chemical energy that can be conserved as adenosine triphosphate (ATP). Glucose is initially metabolized through glycolysis, a pathway in the cytosol that converts one glucose molecule into two molecules of pyruvate, with a net production of two ATP and two NADH molecules. Glycolysis does not require oxygen. The subseque"
   },
   {
    "topic": "ATP",
-   "query": "ATP explained",
+   "query": "ATP glucose molecule",
    "rank": 4,
-   "page_id": 32216998,
-   "title": "ATP Masters 1000 singles records and statistics",
+   "page_id": 383675,
+   "title": "Carbohydrate metabolism",
    "outcome": "fetched",
-   "url": "https://en.wikipedia.org/wiki/ATP_Masters_1000_singles_records_and_statistics",
-   "lead": "In tennis, the ATP Masters 1000 is an annual series of nine top-level tennis tournaments featuring the elite men's tennis players on the ATP Tour. The tournaments are important for the top players on the professional circuit as the series constituted the most prestigious tournaments in men's tennis after the four Grand Slam events. The Masters series along with the Grand Slam tournaments, the ATP "
+   "url": "https://en.wikipedia.org/wiki/Carbohydrate_metabolism",
+   "lead": "Carbohydrate metabolism is the whole of the biochemical processes responsible for the metabolic formation, breakdown, and interconversion of carbohydrates in living organisms, primarily for energy metabolism. Carbohydrate biology unrelated to energy metabolism is encompassed in the process of glycosylation, where complex carbohydrate chains or glycans are covalently linked to a massive range of ma"
   },
   {
    "topic": "ATP",
-   "query": "ATP explained",
+   "query": "ATP glucose molecule",
    "rank": 5,
-   "page_id": 60061043,
-   "title": "Jannik Sinner",
+   "page_id": 12950,
+   "title": "Glucose",
    "outcome": "fetched",
-   "url": "https://en.wikipedia.org/wiki/Jannik_Sinner",
-   "lead": "Jannik Sinner (born 16 August 2001) is an Italian professional tennis player. He has been ranked world No. 1 in men's singles by the Association of Tennis Professionals (ATP) for 95 weeks, and finished as the year-end No. 1 in 2024. Sinner has won 30 ATP Tour–level singles titles, including five majors, ten Masters and two ATP Finals titles. He led Italy to back-to-back Davis Cup crowns in 2023 an"
-  },
-  {
-   "topic": "ATP",
-   "query": "ATP worked example",
-   "rank": 1,
-   "page_id": 1800,
-   "title": "Adenosine triphosphate",
-   "outcome": "duplicate",
-   "url": "",
-   "lead": ""
-  },
-  {
-   "topic": "ATP",
-   "query": "ATP worked example",
-   "rank": 2,
-   "page_id": 1524792,
-   "title": "ATP hydrolysis",
-   "outcome": "fetched",
-   "url": "https://en.wikipedia.org/wiki/ATP_hydrolysis",
-   "lead": "ATP hydrolysis is the catabolic reaction process by which chemical energy that has been stored in the high-energy phosphoanhydride bonds in adenosine triphosphate (ATP) is released after splitting these bonds, for example in muscles, by producing work in the form of mechanical energy. The product is adenosine diphosphate (ADP) and an inorganic phosphate (Pi). ADP can be further hydrolyzed to give "
-  },
-  {
-   "topic": "ATP",
-   "query": "ATP worked example",
-   "rank": 3,
-   "page_id": 1551873,
-   "title": "ABC transporter",
-   "outcome": "fetched",
-   "url": "https://en.wikipedia.org/wiki/ABC_transporter",
-   "lead": "The ABC transporters, also known as ATP-binding cassette transporters, are a transport system superfamily that is one of the largest and possibly one of the oldest gene families. It is represented in all extant phyla, from prokaryotes to humans. ABC transporters belong to translocases. ABC transporters often consist of multiple subunits, one or two of which are transmembrane proteins and one or tw"
-  },
-  {
-   "topic": "ATP",
-   "query": "ATP worked example",
-   "rank": 4,
-   "page_id": 1029211,
-   "title": "Metabolomics",
-   "outcome": "fetched",
-   "url": "https://en.wikipedia.org/wiki/Metabolomics",
-   "lead": "Metabolomics is the scientific study of chemical processes involving metabolites, the small molecule substrates, intermediates, and products of cell metabolism. Specifically, metabolomics is the \"systematic study of the unique chemical fingerprints that specific cellular processes leave behind\", the study of their small-molecule metabolite profiles. The metabolome represents the complete set of me"
-  },
-  {
-   "topic": "ATP",
-   "query": "ATP worked example",
-   "rank": 5,
-   "page_id": 320157,
-   "title": "Arthur Ashe",
-   "outcome": "fetched",
-   "url": "https://en.wikipedia.org/wiki/Arthur_Ashe",
-   "lead": "Arthur Robert Ashe Jr. (July 10, 1943 – February 6, 1993) was an American professional tennis player. He won three Grand Slam singles titles in singles and two in doubles. Ashe was the first Black player selected to the United States Davis Cup team, and the only Black man ever to win the singles titles at Wimbledon, the US Open, and the Australian Open. He remained an amateur player before the adv"
-  },
-  {
-   "topic": "ATP",
-   "query": "ATP practice questions",
-   "rank": 3,
-   "page_id": 320157,
-   "title": "Arthur Ashe",
-   "outcome": "duplicate",
-   "url": "",
-   "lead": ""
-  },
-  {
-   "topic": "ATP",
-   "query": "ATP practice questions",
-   "rank": 1,
-   "page_id": 63121147,
-   "title": "Carlos Alcaraz",
-   "outcome": "fetched",
-   "url": "https://en.wikipedia.org/wiki/Carlos_Alcaraz",
-   "lead": "Carlos Alcaraz Garfia (born 5 May 2003) is a Spanish professional tennis player. He has been ranked world No. 1 in men's singles by the Association of Tennis Professionals (ATP) for 66 weeks, and finished as the year-end No. 1 in 2022 and 2025. Alcaraz has won 30 ATP Tour–level singles titles, including seven majors, nine ATP Masters 1000 titles, and the 2026 ATP Finals. He is the ninth and younge"
-  },
-  {
-   "topic": "ATP",
-   "query": "ATP practice questions",
-   "rank": 2,
-   "page_id": 16100029,
-   "title": "Novak Djokovic",
-   "outcome": "fetched",
-   "url": "https://en.wikipedia.org/wiki/Novak_Djokovic",
-   "lead": "Novak Djokovic (born 22 May 1987) is a Serbian professional tennis player. He has been ranked as the world No. 1 in men's singles by the Association of Tennis Professionals (ATP) for a record 428 weeks, finished as the year-end No. 1 a record eight times, and has been ranked No. 1 at least once in a year for a record 13 different years. Djokovic has won 102 ATP Tour–level singles titles, including"
-  },
-  {
-   "topic": "ATP",
-   "query": "ATP practice questions",
-   "rank": 4,
-   "page_id": 1439517,
-   "title": "Rafael Nadal",
-   "outcome": "fetched",
-   "url": "https://en.wikipedia.org/wiki/Rafael_Nadal",
-   "lead": "Excmo. Sr. D. Rafael \"Rafa\" Nadal Parera, 1st Marquess of Llevant de Mallorca (born 3 June 1986) is a Spanish former professional tennis player. He was ranked as the world No. 1 in men's singles by the Association of Tennis Professionals (ATP) for 209 weeks, and finished as the year-end No. 1 five times. Nadal won 92 ATP Tour–level singles titles, with 22 major titles—including a record 14 French "
-  },
-  {
-   "topic": "ATP",
-   "query": "ATP practice questions",
-   "rank": 5,
-   "page_id": 980836,
-   "title": "Andy Murray",
-   "outcome": "fetched",
-   "url": "https://en.wikipedia.org/wiki/Andy_Murray",
-   "lead": "Sir Andrew Barron Murray (born 15 May 1987) is a British professional tennis coach and former player. He was ranked as the world No. 1 in men's singles by the Association of Tennis Professionals (ATP) for 41 weeks, including as the year-end No. 1 in 2016. Murray won 46 ATP Tour singles titles, including three majors at the 2012 US Open, 2013 Wimbledon Championships, and 2016 Wimbledon Championship"
+   "url": "https://en.wikipedia.org/wiki/Glucose",
+   "lead": "Glucose is a sugar with the molecular formula C6H12O6. It is the most abundant sugar monomer (or monosaccharide) in the biosphere. The primary source of new glucose from inorganic sources is through photosynthesis by plants and most algae, which synthesize glucose from water and carbon dioxide using the energy from sunlight. Glucose is used by plants to make the glucose polysaccharide cellulose, t"
   },
   {
    "topic": "Plasma membrane",
@@ -568,6 +518,56 @@
   },
   {
    "topic": "Plasma membrane",
+   "query": "plasma membrane oxygen",
+   "rank": 1,
+   "page_id": 33051527,
+   "title": "Cell membrane",
+   "outcome": "duplicate",
+   "url": "",
+   "lead": ""
+  },
+  {
+   "topic": "Plasma membrane",
+   "query": "plasma membrane oxygen",
+   "rank": 2,
+   "page_id": 67158,
+   "title": "Red blood cell",
+   "outcome": "fetched",
+   "url": "https://en.wikipedia.org/wiki/Red_blood_cell",
+   "lead": "Red blood cells (RBCs), referred to as erythrocytes (from Ancient Greek erythros 'red' and kytos 'hollow vessel', with -cyte translated as 'cell' in modern usage) in academia and medical publishing, also known as red cells, erythroid cells, and rarely haematids, are the most common type of blood cell and the vertebrate's principal means of delivering oxygen (O2) to the body tissues—via blood flow "
+  },
+  {
+   "topic": "Plasma membrane",
+   "query": "plasma membrane oxygen",
+   "rank": 3,
+   "page_id": 212240,
+   "title": "Blood plasma",
+   "outcome": "fetched",
+   "url": "https://en.wikipedia.org/wiki/Blood_plasma",
+   "lead": "Blood plasma is a light amber-colored liquid component of blood in which blood cells are absent, but which contains proteins and other constituents of whole blood in suspension. It makes up about 55% of the body's total blood volume. It is the intravascular part of extracellular fluid (all body fluid outside cells). It is mostly water (up to 95% by volume), and contains important dissolved protein"
+  },
+  {
+   "topic": "Plasma membrane",
+   "query": "plasma membrane oxygen",
+   "rank": 4,
+   "page_id": 83943291,
+   "title": "Plasma-activated water",
+   "outcome": "fetched",
+   "url": "https://en.wikipedia.org/wiki/Plasma-activated_water",
+   "lead": "Plasma-activated water (PAW) is water that has been treated using cold atmospheric plasma (CAP). Possible uses for PAW include in medical treatments such as wound healing and cancer treatment, along with agriculture processes, from seed germination to crop protection. Additionally, PAW has the potential to replace the use of more toxic chemicals for the elimination of spoilage bacteria in foodstuf"
+  },
+  {
+   "topic": "Plasma membrane",
+   "query": "plasma membrane oxygen",
+   "rank": 5,
+   "page_id": 479385,
+   "title": "Extracellular fluid",
+   "outcome": "fetched",
+   "url": "https://en.wikipedia.org/wiki/Extracellular_fluid",
+   "lead": "In cell biology, extracellular fluid (ECF) denotes all body fluid outside the cells of any multicellular organism. Total body water in healthy adults is about 50–60% (range 45 to 75%) of total body weight; women and the obese typically have a lower percentage than lean men. Extracellular fluid makes up about one-third of body fluid, the remaining two-thirds is intracellular fluid within cells. The"
+  },
+  {
+   "topic": "Plasma membrane",
    "query": "plasma membrane explained",
    "rank": 2,
    "page_id": 8841254,
@@ -615,106 +615,6 @@
    "outcome": "fetched",
    "url": "https://en.wikipedia.org/wiki/Cell_surface_receptor",
    "lead": "Cell surface receptors (membrane receptors, transmembrane receptors) are receptors that are embedded in the plasma membrane of cells. They act in cell signaling by receiving (binding to) extracellular molecules. They are specialized integral membrane proteins that allow communication between the cell and the extracellular space. The extracellular molecules may be hormones, neurotransmitters, cytok"
-  },
-  {
-   "topic": "Plasma membrane",
-   "query": "plasma membrane worked example",
-   "rank": 2,
-   "page_id": 33051527,
-   "title": "Cell membrane",
-   "outcome": "duplicate",
-   "url": "",
-   "lead": ""
-  },
-  {
-   "topic": "Plasma membrane",
-   "query": "plasma membrane worked example",
-   "rank": 4,
-   "page_id": 563161,
-   "title": "Membrane potential",
-   "outcome": "duplicate",
-   "url": "",
-   "lead": ""
-  },
-  {
-   "topic": "Plasma membrane",
-   "query": "plasma membrane worked example",
-   "rank": 1,
-   "page_id": 213887,
-   "title": "Semipermeable membrane",
-   "outcome": "fetched",
-   "url": "https://en.wikipedia.org/wiki/Semipermeable_membrane",
-   "lead": "Semipermeable membrane is a type of synthetic or biologic, polymeric membrane that allows certain molecules or ions to pass through it by osmosis, electroosmosis, electrodialysis, or gaseous permeation. The rate of passage depends on the pressure, concentration, and temperature of the molecules or solutes on either side, as well as the permeability of the membrane to each solute. Depending on the "
-  },
-  {
-   "topic": "Plasma membrane",
-   "query": "plasma membrane worked example",
-   "rank": 3,
-   "page_id": 212240,
-   "title": "Blood plasma",
-   "outcome": "fetched",
-   "url": "https://en.wikipedia.org/wiki/Blood_plasma",
-   "lead": "Blood plasma is a light amber-colored liquid component of blood in which blood cells are absent, but which contains proteins and other constituents of whole blood in suspension. It makes up about 55% of the body's total blood volume. It is the intravascular part of extracellular fluid (all body fluid outside cells). It is mostly water (up to 95% by volume), and contains important dissolved protein"
-  },
-  {
-   "topic": "Plasma membrane",
-   "query": "plasma membrane worked example",
-   "rank": 5,
-   "page_id": 958752,
-   "title": "Lipid raft",
-   "outcome": "fetched",
-   "url": "https://en.wikipedia.org/wiki/Lipid_raft",
-   "lead": "Lipid rafts are described as specialized structures, or as dynamic cell membrane microdomains. They are believed to be glycolipoprotein lipid microdomains containing a combination of glycosphingolipids, cholesterol, and protein that is recruited, including receptors. Although initially described in the plasma membrane and Golgi membrane, lipid rafts have also been reported in other endomembranes s"
-  },
-  {
-   "topic": "Plasma membrane",
-   "query": "plasma membrane practice questions",
-   "rank": 1,
-   "page_id": 1002590,
-   "title": "Plasmapheresis",
-   "outcome": "fetched",
-   "url": "https://en.wikipedia.org/wiki/Plasmapheresis",
-   "lead": "Plasmapheresis (from the Greek πλάσμα, plasma, something molded, and ἀφαίρεσις aphairesis, taking away) is the removal, treatment, and return or exchange of blood plasma or components thereof from and to the blood circulation. It is thus an extracorporeal therapy, a medical procedure performed outside the body. Three general types of plasmapheresis can be distinguished: Autologous, removing blood "
-  },
-  {
-   "topic": "Plasma membrane",
-   "query": "plasma membrane practice questions",
-   "rank": 2,
-   "page_id": 175719,
-   "title": "Suxamethonium chloride",
-   "outcome": "refused:not_lexically_relevant",
-   "url": "",
-   "lead": ""
-  },
-  {
-   "topic": "Plasma membrane",
-   "query": "plasma membrane practice questions",
-   "rank": 3,
-   "page_id": 590920,
-   "title": "Hemodialysis",
-   "outcome": "fetched",
-   "url": "https://en.wikipedia.org/wiki/Hemodialysis",
-   "lead": "Hemodialysis, also spelled haemodialysis, or simply dialysis, is a process of filtering the blood of a person whose kidneys are not working normally. This type of dialysis achieves the extracorporeal removal of waste products such as creatinine and urea and free water from the blood when the kidneys are in a state of kidney failure. Hemodialysis is one of three renal replacement therapies (the oth"
-  },
-  {
-   "topic": "Plasma membrane",
-   "query": "plasma membrane practice questions",
-   "rank": 4,
-   "page_id": 18455584,
-   "title": "Thyroid hormones",
-   "outcome": "refused:not_lexically_relevant",
-   "url": "",
-   "lead": ""
-  },
-  {
-   "topic": "Plasma membrane",
-   "query": "plasma membrane practice questions",
-   "rank": 5,
-   "page_id": 1067469,
-   "title": "Type I hypersensitivity",
-   "outcome": "fetched",
-   "url": "https://en.wikipedia.org/wiki/Type_I_hypersensitivity",
-   "lead": "Type I hypersensitivity (or immediate hypersensitivity), in the Gell and Coombs classification of allergic reactions, is an allergic reaction provoked by re-exposure to a specific type of antigen referred to as an allergen. Type I is distinct from type II, type III and type IV hypersensitivities. The relevance of the Gell and Coombs classification of allergic reactions has been questioned in the m"
   },
   {
    "topic": "Oxygen",
@@ -769,6 +669,16 @@
   {
    "topic": "Oxygen",
    "query": "oxygen carbon dioxide",
+   "rank": 3,
+   "page_id": 5906,
+   "title": "Carbon dioxide",
+   "outcome": "duplicate",
+   "url": "",
+   "lead": ""
+  },
+  {
+   "topic": "Oxygen",
+   "query": "oxygen carbon dioxide",
    "rank": 1,
    "page_id": 4328275,
    "title": "Carbaminohemoglobin",
@@ -789,16 +699,6 @@
   {
    "topic": "Oxygen",
    "query": "oxygen carbon dioxide",
-   "rank": 3,
-   "page_id": 5906,
-   "title": "Carbon dioxide",
-   "outcome": "fetched",
-   "url": "https://en.wikipedia.org/wiki/Carbon_dioxide",
-   "lead": "Carbon dioxide is a chemical compound with the chemical formula CO2. It is made up of molecules that each have one carbon atom covalently double bonded to two oxygen atoms. It is found in a gas state at room temperature and at normally-encountered concentrations it is odorless. As the source of carbon in the carbon cycle, atmospheric CO2 is the primary carbon source for life on Earth. In the air, "
-  },
-  {
-   "topic": "Oxygen",
-   "query": "oxygen carbon dioxide",
    "rank": 4,
    "page_id": 60621440,
    "title": "Liquid carbon dioxide",
@@ -810,15 +710,45 @@
    "topic": "Oxygen",
    "query": "oxygen carbon dioxide",
    "rank": 5,
-   "page_id": 618291,
-   "title": "Bohr effect",
+   "page_id": 12637359,
+   "title": "Carbon dioxide scrubber",
    "outcome": "fetched",
-   "url": "https://en.wikipedia.org/wiki/Bohr_effect",
-   "lead": "The Bohr effect is a phenomenon first described in 1904 by the Danish physiologist Christian Bohr (who was also the father of the physicist and Nobel laureate Niels Bohr). Hemoglobin's oxygen binding affinity (see oxygen–haemoglobin dissociation curve) is inversely related both to acidity and to the concentration of carbon dioxide. That is, the Bohr effect refers to the shift in the oxygen dissoci"
+   "url": "https://en.wikipedia.org/wiki/Carbon_dioxide_scrubber",
+   "lead": "A carbon dioxide scrubber is a piece of equipment that absorbs carbon dioxide (CO2). It is used to treat exhaust gases from industrial plants or from exhaled air in life support systems such as rebreathers or in spacecraft, submersible craft or airtight chambers. Carbon dioxide scrubbers are also used in controlled atmosphere (CA) storage and carbon capture and storage processes. Some of them incl"
   },
   {
    "topic": "Oxygen",
-   "query": "oxygen explained",
+   "query": "oxygen glucose molecule",
+   "rank": 1,
+   "page_id": 102871,
+   "title": "Cellular respiration",
+   "outcome": "duplicate",
+   "url": "",
+   "lead": ""
+  },
+  {
+   "topic": "Oxygen",
+   "query": "oxygen glucose molecule",
+   "rank": 2,
+   "page_id": 12950,
+   "title": "Glucose",
+   "outcome": "duplicate",
+   "url": "",
+   "lead": ""
+  },
+  {
+   "topic": "Oxygen",
+   "query": "oxygen glucose molecule",
+   "rank": 3,
+   "page_id": 214573,
+   "title": "Carbohydrate catabolism",
+   "outcome": "duplicate",
+   "url": "",
+   "lead": ""
+  },
+  {
+   "topic": "Oxygen",
+   "query": "oxygen glucose molecule",
    "rank": 4,
    "page_id": 13483,
    "title": "Hemoglobin",
@@ -828,143 +758,63 @@
   },
   {
    "topic": "Oxygen",
-   "query": "oxygen explained",
-   "rank": 1,
-   "page_id": 314402,
-   "title": "Liquid oxygen",
-   "outcome": "fetched",
-   "url": "https://en.wikipedia.org/wiki/Liquid_oxygen",
-   "lead": "Liquid oxygen, sometimes abbreviated as LOX or LOXygen, is a clear, pale cyan liquid form of dioxygen O2. It was used as the oxidizer in the first liquid-fueled rocket invented in 1926 by Robert H. Goddard, an application which is ongoing."
-  },
-  {
-   "topic": "Oxygen",
-   "query": "oxygen explained",
-   "rank": 2,
-   "page_id": 3268926,
-   "title": "Great Oxidation Event",
-   "outcome": "fetched",
-   "url": "https://en.wikipedia.org/wiki/Great_Oxidation_Event",
-   "lead": "The Great Oxidation Event (GOE) or Great Oxygenation Event, also called the Oxygen Catastrophe, Oxygen Revolution, Oxygen Crisis, or Oxygen Holocaust, was a time interval during the Earth's Paleoproterozoic era when the Earth's atmosphere and shallow seas first experienced a rise in the concentration of free oxygen. This began approximately 2.46–2.426 billion years ago (Ga) during the Siderian per"
-  },
-  {
-   "topic": "Oxygen",
-   "query": "oxygen explained",
-   "rank": 3,
-   "page_id": 4316423,
-   "title": "Oxygen (TV network)",
-   "outcome": "fetched",
-   "url": "https://en.wikipedia.org/wiki/Oxygen_(TV_network)",
-   "lead": "Oxygen (branded on air as Oxygen True Crime) is an American cable and digital multicast television network owned by Versant. The network primarily airs true crime television series and police procedural dramas. The channel launched on February 1, 2000, under the ownership of Oxygen Media, a consortium including Geraldine Laybourne and Oprah Winfrey among other stakeholders. It originally carried a"
-  },
-  {
-   "topic": "Oxygen",
-   "query": "oxygen explained",
+   "query": "oxygen glucose molecule",
    "rank": 5,
-   "page_id": 508455,
-   "title": "Oxygen therapy",
+   "page_id": 56098091,
+   "title": "Continuous glucose monitor",
    "outcome": "fetched",
-   "url": "https://en.wikipedia.org/wiki/Oxygen_therapy",
-   "lead": "Oxygen therapy, also referred to as supplemental oxygen, is the use of oxygen as medical treatment. Supplemental oxygen can also refer to the use of oxygen enriched air at altitude. Acute indications for therapy include hypoxemia (low blood oxygen levels), carbon monoxide toxicity and cluster headache. It may also be prophylactically given to maintain blood oxygen levels during the induction of an"
+   "url": "https://en.wikipedia.org/wiki/Continuous_glucose_monitor",
+   "lead": "A continuous glucose monitoring (CGM) system is a medical or wellness device used to continuously track interstitial glucose levels in real time, replacing the need for periodic finger-stick blood draws. Tracking interstitial glucose is a valid way to monitor blood glucose due to their high correlation, despite a lag time in glucose levels between the interstitial space and the bloodstream. While "
   },
   {
    "topic": "Oxygen",
-   "query": "oxygen worked example",
-   "rank": 1,
-   "page_id": 22303,
-   "title": "Oxygen",
-   "outcome": "duplicate",
-   "url": "",
-   "lead": ""
-  },
-  {
-   "topic": "Oxygen",
-   "query": "oxygen worked example",
-   "rank": 2,
-   "page_id": 13483,
-   "title": "Hemoglobin",
-   "outcome": "duplicate",
-   "url": "",
-   "lead": ""
-  },
-  {
-   "topic": "Oxygen",
-   "query": "oxygen worked example",
+   "query": "oxygen overall reaction",
    "rank": 3,
-   "page_id": 1592074,
-   "title": "Oxygen concentrator",
-   "outcome": "fetched",
-   "url": "https://en.wikipedia.org/wiki/Oxygen_concentrator",
-   "lead": "An oxygen concentrator is a device that concentrates the oxygen from a gas supply (typically ambient air) by selectively removing nitrogen to supply an oxygen-enriched product gas stream. They are used in industry, to provide supplemental oxygen at high altitudes, and as medical devices for oxygen therapy. Oxygen concentrators are widely used for oxygen provision in healthcare applications, especi"
+   "page_id": 24544,
+   "title": "Photosynthesis",
+   "outcome": "duplicate",
+   "url": "",
+   "lead": ""
   },
   {
    "topic": "Oxygen",
-   "query": "oxygen worked example",
+   "query": "oxygen overall reaction",
+   "rank": 1,
+   "page_id": 10225184,
+   "title": "Oxygen evolution",
+   "outcome": "fetched",
+   "url": "https://en.wikipedia.org/wiki/Oxygen_evolution",
+   "lead": "Oxygen evolution is the chemical process of generating diatomic oxygen (O2) by a chemical reaction, usually from water, the most abundant oxide compound in the universe. Oxygen evolution on Earth is effected by biotic oxygenic photosynthesis, photodissociation, hydroelectrolysis, and thermal decomposition of various oxides and oxyacids. When relatively pure oxygen is required industrially, it is i"
+  },
+  {
+   "topic": "Oxygen",
+   "query": "oxygen overall reaction",
+   "rank": 2,
+   "page_id": 616752,
+   "title": "Ozone–oxygen cycle",
+   "outcome": "fetched",
+   "url": "https://en.wikipedia.org/wiki/Ozone%E2%80%93oxygen_cycle",
+   "lead": "The ozone–oxygen cycle is the process by which ozone is continually regenerated in Earth's stratosphere, converting ultraviolet radiation (UV) into heat. In 1930 Sydney Chapman resolved the chemistry involved. The process is commonly called the Chapman cycle by atmospheric scientists. Most of the ozone production occurs in the tropical upper stratosphere and mesosphere. The total mass of ozone pro"
+  },
+  {
+   "topic": "Oxygen",
+   "query": "oxygen overall reaction",
    "rank": 4,
-   "page_id": 968834,
-   "title": "VO2 max",
-   "outcome": "fetched",
-   "url": "https://en.wikipedia.org/wiki/VO2_max",
-   "lead": "V̇O2 max (also maximal oxygen consumption, maximal oxygen uptake or maximal aerobic capacity) is the maximum rate of oxygen consumption attainable during physical exertion. The name is derived from three abbreviations: \"V̇\" for volume (the dot over the V indicates \"per unit of time\" in Newton's notation), \"O2\" for oxygen, and \"max\" for maximum and usually normalized per kilogram of body mass. A si"
-  },
-  {
-   "topic": "Oxygen",
-   "query": "oxygen worked example",
-   "rank": 5,
-   "page_id": 98534,
-   "title": "Asphyxia",
-   "outcome": "fetched",
-   "url": "https://en.wikipedia.org/wiki/Asphyxia",
-   "lead": "Asphyxia or asphyxiation is a condition of deficient supply of oxygen to the body which arises from abnormal breathing. Asphyxia causes generalized hypoxia, which affects all the tissues and organs, some more rapidly than others. There are many circumstances that can induce asphyxia, all of which are characterized by the inability of a person to acquire sufficient oxygen through breathing for an e"
-  },
-  {
-   "topic": "Oxygen",
-   "query": "oxygen practice questions",
-   "rank": 1,
-   "page_id": 3997,
-   "title": "Blood",
-   "outcome": "duplicate",
+   "page_id": 19916613,
+   "title": "Radical (chemistry)",
+   "outcome": "refused:not_lexically_relevant",
    "url": "",
    "lead": ""
   },
   {
    "topic": "Oxygen",
-   "query": "oxygen practice questions",
-   "rank": 3,
-   "page_id": 508455,
-   "title": "Oxygen therapy",
-   "outcome": "duplicate",
-   "url": "",
-   "lead": ""
-  },
-  {
-   "topic": "Oxygen",
-   "query": "oxygen practice questions",
-   "rank": 2,
-   "page_id": 81827141,
-   "title": "Daisuke Serizawa",
-   "outcome": "fetched",
-   "url": "https://en.wikipedia.org/wiki/Daisuke_Serizawa",
-   "lead": "Dr. Daisuke Serizawa is a fictional character from the 1954 film Godzilla. Portrayed by Akihiko Hirata, he is depicted as a Japanese scientist who invents the \"Oxygen Destroyer\", a devastating superweapon capable of liquefying organic matter by removing oxygen from water. Horrified by its potential for misuse in an era of nuclear proliferation, Serizawa uses it only once to kill Godzilla at the co"
-  },
-  {
-   "topic": "Oxygen",
-   "query": "oxygen practice questions",
-   "rank": 4,
-   "page_id": 50800016,
-   "title": "Oxygen Not Included",
-   "outcome": "fetched",
-   "url": "https://en.wikipedia.org/wiki/Oxygen_Not_Included",
-   "lead": "Oxygen Not Included is a 2019 survival simulation video game developed and published by Klei Entertainment. After being released on Steam's early access since February 2017, the game was officially released on July 30, 2019."
-  },
-  {
-   "topic": "Oxygen",
-   "query": "oxygen practice questions",
+   "query": "oxygen overall reaction",
    "rank": 5,
-   "page_id": 13292,
-   "title": "Hypoxia (medicine)",
+   "page_id": 28650,
+   "title": "Stoichiometry",
    "outcome": "fetched",
-   "url": "https://en.wikipedia.org/wiki/Hypoxia_(medicine)",
-   "lead": "Hypoxia is a condition in which the body or a region of the body is deprived of an adequate oxygen supply at the tissue level. Hypoxia may be classified as either generalized, affecting the whole body, or local, affecting a region of the body. Although hypoxia is often a pathological condition, variations in arterial oxygen concentrations can be part of the normal physiology, for example, during s"
+   "url": "https://en.wikipedia.org/wiki/Stoichiometry",
+   "lead": "Stoichiometry (/ˌstɔɪkiˈɒmɪtri/ ⓘ) is the relationships between the quantities of reactants and products before, during and after chemical reactions. Stoichiometry is based on the law of conservation of mass; the total mass of reactants must equal the total mass of products, so the relationship between reactants and products must form a ratio of positive integers. This means that if the amounts of"
   },
   {
    "topic": "Gene",
@@ -1040,16 +890,6 @@
    "topic": "Gene",
    "query": "gene messenger RNA",
    "rank": 3,
-   "page_id": 167544,
-   "title": "Transcription (biology)",
-   "outcome": "fetched",
-   "url": "https://en.wikipedia.org/wiki/Transcription_(biology)",
-   "lead": "Transcription is the process of duplicating a segment of DNA into RNA for the purpose of gene expression. Some segments of DNA are transcribed into RNA molecules that can encode proteins, called messenger RNA (mRNA). Other segments of DNA are transcribed into RNA molecules called non-coding RNAs (ncRNAs). Both DNA and RNA are nucleic acids, composed of nucleotide sequences. During transcription, a"
-  },
-  {
-   "topic": "Gene",
-   "query": "gene messenger RNA",
-   "rank": 4,
    "page_id": 159266,
    "title": "Gene expression",
    "outcome": "fetched",
@@ -1059,162 +899,72 @@
   {
    "topic": "Gene",
    "query": "gene messenger RNA",
-   "rank": 5,
-   "page_id": 20232,
-   "title": "Messenger RNA",
-   "outcome": "fetched",
-   "url": "https://en.wikipedia.org/wiki/Messenger_RNA",
-   "lead": "Messenger ribonucleic acid (mRNA) is a single-stranded molecule of RNA that corresponds to the genetic sequence of a gene, and is read by a ribosome in the process of synthesizing a protein. mRNA is created during the process of transcription, where an enzyme (RNA polymerase) converts the gene into primary transcript mRNA (also known as pre-mRNA). This pre-mRNA usually still contains introns, regi"
-  },
-  {
-   "topic": "Gene",
-   "query": "gene explained",
-   "rank": 3,
-   "page_id": 142241,
-   "title": "Gene Simmons",
-   "outcome": "duplicate",
-   "url": "",
-   "lead": ""
-  },
-  {
-   "topic": "Gene",
-   "query": "gene explained",
    "rank": 4,
-   "page_id": 4250553,
-   "title": "Gene",
-   "outcome": "duplicate",
-   "url": "",
-   "lead": ""
-  },
-  {
-   "topic": "Gene",
-   "query": "gene explained",
-   "rank": 1,
-   "page_id": 44190,
-   "title": "The Selfish Gene",
+   "page_id": 167544,
+   "title": "Transcription (biology)",
    "outcome": "fetched",
-   "url": "https://en.wikipedia.org/wiki/The_Selfish_Gene",
-   "lead": "The Selfish Gene is a 1976 popular science book by Richard Dawkins that espouses the gene-centred view of evolution. It builds upon the thesis of George Christopher Williams's Adaptation and Natural Selection (1966) and W. D. Hamilton's work on kin selection. From the gene-centred view, it follows that the more genes two individuals share, the more sense it makes for them to co-operate. The book i"
+   "url": "https://en.wikipedia.org/wiki/Transcription_(biology)",
+   "lead": "Transcription is the process of duplicating a segment of DNA into RNA for the purpose of gene expression. Some segments of DNA are transcribed into RNA molecules that can encode proteins, called messenger RNA (mRNA). Other segments of DNA are transcribed into RNA molecules called non-coding RNAs (ncRNAs). Both DNA and RNA are nucleic acids, composed of nucleotide sequences. During transcription, a"
   },
   {
    "topic": "Gene",
-   "query": "gene explained",
-   "rank": 2,
-   "page_id": 54575571,
-   "title": "Explainable artificial intelligence",
-   "outcome": "refused:not_lexically_relevant",
-   "url": "",
-   "lead": ""
-  },
-  {
-   "topic": "Gene",
-   "query": "gene explained",
+   "query": "gene messenger RNA",
    "rank": 5,
-   "page_id": 37768937,
-   "title": "Gene by Gene",
+   "page_id": 156964,
+   "title": "MicroRNA",
    "outcome": "fetched",
-   "url": "https://en.wikipedia.org/wiki/Gene_by_Gene",
-   "lead": "Gene by Gene is a commercial genetic testing company based in Houston, Texas. The company was owned by Bennett Greenspan and Max Blankfeld, and was the parent company of Family Tree DNA. In January 2021, Gene by Gene was acquired by US based parent company myDNA Inc. Gene by Gene and Australia company myDNA Life Private Ltd. are both subsidiaries of the parent company, myDNA Inc. The current Chief"
+   "url": "https://en.wikipedia.org/wiki/MicroRNA",
+   "lead": "Micro ribonucleic acid (microRNA, miRNA, μRNA) are small, single-stranded, non-coding RNA molecules containing 21–23 nucleotides. Found in plants, animals, and even some viruses, microRNAs are involved in RNA silencing and post-transcriptional regulation of gene expression. miRNAs base-pair to complementary sequences in messenger RNA (mRNA) molecules, then silence these mRNA molecules by one or mo"
   },
   {
    "topic": "Gene",
-   "query": "gene worked example",
+   "query": "gene ribosome",
    "rank": 1,
-   "page_id": 44190,
-   "title": "The Selfish Gene",
-   "outcome": "duplicate",
-   "url": "",
-   "lead": ""
+   "page_id": 262401,
+   "title": "Translation (biology)",
+   "outcome": "fetched",
+   "url": "https://en.wikipedia.org/wiki/Translation_(biology)",
+   "lead": "Translation is the process in biological cells in which proteins are produced using RNA molecules as templates. The generated protein is a sequence of amino acids determined by the sequence of nucleotides in the RNA. The nucleotides are considered three at a time. Each such triple results in the addition of one specific amino acid to the protein being generated. The matching from nucleotide triple"
   },
   {
    "topic": "Gene",
-   "query": "gene worked example",
+   "query": "gene ribosome",
+   "rank": 2,
+   "page_id": 25766,
+   "title": "Ribosome",
+   "outcome": "fetched",
+   "url": "https://en.wikipedia.org/wiki/Ribosome",
+   "lead": "A ribosome (/ˈraɪbəzoʊm, -soʊm/) is a ribonucleoprotein particle found in most cells that synthesizes proteins by translating genetic information encoded in messenger RNA (mRNA). During translation, the ribosome decodes successive codons in an mRNA molecule and, with the aid of transfer RNA (tRNA), links amino acids into a polypeptide chain. Each ribosome comprises a small and a large subunit, eac"
+  },
+  {
+   "topic": "Gene",
+   "query": "gene ribosome",
    "rank": 3,
-   "page_id": 4250553,
-   "title": "Gene",
-   "outcome": "duplicate",
-   "url": "",
-   "lead": ""
-  },
-  {
-   "topic": "Gene",
-   "query": "gene worked example",
-   "rank": 2,
-   "page_id": 13148,
-   "title": "Gene Roddenberry",
+   "page_id": 5930662,
+   "title": "Ribosome recycling factor",
    "outcome": "fetched",
-   "url": "https://en.wikipedia.org/wiki/Gene_Roddenberry",
-   "lead": "Eugene Wesley Roddenberry Sr. (August 19, 1921 – October 24, 1991) was an American television screenwriter and producer who created the science fiction series and fictional universe Star Trek. Born in El Paso, Texas, Roddenberry grew up in Los Angeles, where his father was a police officer. Roddenberry flew 89 combat missions in the Army Air Forces during World War II and worked as a commercial pi"
+   "url": "https://en.wikipedia.org/wiki/Ribosome_recycling_factor",
+   "lead": "Ribosome recycling factor or ribosome release factor (RRF) is a protein found in bacterial cells as well as eukaryotic organelles, specifically mitochondria and chloroplasts. It functions to recycle ribosomes after completion of protein synthesis (bacterial translation). In humans, the mitochrondrial version is coded by the MRRF gene."
   },
   {
    "topic": "Gene",
-   "query": "gene worked example",
+   "query": "gene ribosome",
    "rank": 4,
-   "page_id": 8406655,
-   "title": "Introduction to genetics",
+   "page_id": 12234905,
+   "title": "Ribosome-binding site",
    "outcome": "fetched",
-   "url": "https://en.wikipedia.org/wiki/Introduction_to_genetics",
-   "lead": "Genetics is the study of genes and tries to explain what they are and how they work. Genes are how living organisms inherit features or traits from their ancestors; for example, children usually look like their parents because they have inherited their parents' genes. Genetics tries to identify which traits are inherited and to explain how these traits are passed from generation to generation. Som"
+   "url": "https://en.wikipedia.org/wiki/Ribosome-binding_site",
+   "lead": "A ribosome binding site, or ribosomal binding site (RBS), is a sequence of nucleotides upstream of the start codon of an mRNA transcript that is responsible for the recruitment of a ribosome during the initiation of translation. Mostly, RBS refers to bacterial sequences, although internal ribosome entry sites (IRES) have been described in mRNAs of eukaryotic cells or viruses that infect eukaryotes"
   },
   {
    "topic": "Gene",
-   "query": "gene worked example",
+   "query": "gene ribosome",
    "rank": 5,
-   "page_id": 21893031,
-   "title": "Homeotic gene",
+   "page_id": 1717684,
+   "title": "Ribosomal RNA",
    "outcome": "fetched",
-   "url": "https://en.wikipedia.org/wiki/Homeotic_gene",
-   "lead": "Homeotic genes are genes that specify the identity of body parts or segments in a wide range of organisms, including echinoderms, insects, mammals, and plants. Many homeotic genes encode transcription factors--proteins that bind DNA and regulate gene expression. These transcription factors affect development by regulating gene networks involved in body patterning. Mutations in homeotic genes resul"
-  },
-  {
-   "topic": "Gene",
-   "query": "gene practice questions",
-   "rank": 3,
-   "page_id": 142241,
-   "title": "Gene Simmons",
-   "outcome": "duplicate",
-   "url": "",
-   "lead": ""
-  },
-  {
-   "topic": "Gene",
-   "query": "gene practice questions",
-   "rank": 1,
-   "page_id": 18957,
-   "title": "Medicine",
-   "outcome": "fetched",
-   "url": "https://en.wikipedia.org/wiki/Medicine",
-   "lead": "Medicine is the science and practice of caring for patients, managing the diagnosis, prognosis, prevention, treatment and palliation of their injury or disease, while promoting their health. Medicine encompasses a variety of health care practices which evolved to maintain and restore health through the prevention and treatment of illness and infection. Contemporary medicine applies biomedical scie"
-  },
-  {
-   "topic": "Gene",
-   "query": "gene practice questions",
-   "rank": 2,
-   "page_id": 1795200,
-   "title": "Candidate gene",
-   "outcome": "fetched",
-   "url": "https://en.wikipedia.org/wiki/Candidate_gene",
-   "lead": "The candidate gene approach to conducting genetic association studies focuses on associations between genetic variation within pre-specified genes of interest, and phenotypes or disease states. This is in contrast to genome-wide association studies (GWAS), which is a hypothesis-free approach that scans the entire genome for associations between common genetic variants (typically SNPs) and traits o"
-  },
-  {
-   "topic": "Gene",
-   "query": "gene practice questions",
-   "rank": 4,
-   "page_id": 10044864,
-   "title": "Research question",
-   "outcome": "fetched",
-   "url": "https://en.wikipedia.org/wiki/Research_question",
-   "lead": "A research question is \"a question that a research project sets out to answer\". Choosing a research question is an essential element of both quantitative and qualitative research. Investigation will require data collection and analysis, and the methodology for this will vary widely. Good research questions seek to improve knowledge on an important topic, and are usually narrow and specific. To for"
-  },
-  {
-   "topic": "Gene",
-   "query": "gene practice questions",
-   "rank": 5,
-   "page_id": 191941,
-   "title": "Bioethics",
-   "outcome": "fetched",
-   "url": "https://en.wikipedia.org/wiki/Bioethics",
-   "lead": "Bioethics is both a field of study and professional practice, interested in ethical issues related to health (primarily focused on the human, but also increasingly includes animal ethics), including those emerging from advances in biology, medicine, and technologies. It proposes the discussion about moral discernment in society (what decisions are \"good\" or \"bad\" and why) and it is often related t"
+   "url": "https://en.wikipedia.org/wiki/Ribosomal_RNA",
+   "lead": "Ribosomal ribonucleic acid (rRNA) is a type of non-coding RNA which is the primary component of ribosomes, essential to all cells. rRNA is a ribozyme which carries out protein synthesis in ribosomes. Ribosomal RNA is transcribed from ribosomal DNA (rDNA) and then bound to ribosomal proteins to form small and large ribosome subunits. rRNA is the physical and mechanical factor of the ribosome that f"
   },
   {
    "topic": "Nuclear envelope",
@@ -1268,23 +1018,53 @@
   },
   {
    "topic": "Nuclear envelope",
-   "query": "nuclear envelope eukaryot cells",
+   "query": "nuclear envelope eukaryotic cells",
    "rank": 1,
-   "page_id": 14755856,
-   "title": "Barrier to autointegration factor 1",
-   "outcome": "refused:too_short",
+   "page_id": 6235,
+   "title": "Cell nucleus",
+   "outcome": "duplicate",
    "url": "",
    "lead": ""
   },
   {
    "topic": "Nuclear envelope",
-   "query": "nuclear envelope eukaryot cells",
+   "query": "nuclear envelope eukaryotic cells",
    "rank": 2,
-   "page_id": 416754,
-   "title": "Photodynamic therapy",
-   "outcome": "refused:not_lexically_relevant",
+   "page_id": 12840258,
+   "title": "Nuclear envelope",
+   "outcome": "duplicate",
    "url": "",
    "lead": ""
+  },
+  {
+   "topic": "Nuclear envelope",
+   "query": "nuclear envelope eukaryotic cells",
+   "rank": 5,
+   "page_id": 21957,
+   "title": "Nuclear pore complex",
+   "outcome": "duplicate",
+   "url": "",
+   "lead": ""
+  },
+  {
+   "topic": "Nuclear envelope",
+   "query": "nuclear envelope eukaryotic cells",
+   "rank": 3,
+   "page_id": 4230,
+   "title": "Cell (biology)",
+   "outcome": "fetched",
+   "url": "https://en.wikipedia.org/wiki/Cell_(biology)",
+   "lead": "The cell is the basic structural and functional unit of all forms of life or organisms. The term comes from the Latin word cellula meaning 'small room'. A biological cell basically consists of a semipermeable cell membrane enclosing cytoplasm that contains genetic material. Most cells are only visible under a microscope. Except for highly-differentiated cell types (examples include red blood cells"
+  },
+  {
+   "topic": "Nuclear envelope",
+   "query": "nuclear envelope eukaryotic cells",
+   "rank": 4,
+   "page_id": 24536543,
+   "title": "Eukaryote",
+   "outcome": "fetched",
+   "url": "https://en.wikipedia.org/wiki/Eukaryote",
+   "lead": "The eukaryotes (/juːˈkærioʊts, -əts/) are cellular organisms of the domain Eukaryota or Eukarya, which have a distinct cell nucleus (formed by a nuclear membrane), membrane-bound organelles and complex intracellular architecture supported by a cytoskeleton. Extant eukaryotes are traditionally grouped into four kingdoms: animals, plants, fungi and protists. Protists are a basal paraphyletic group t"
   },
   {
    "topic": "Nuclear envelope",
@@ -1337,106 +1117,6 @@
    "lead": ""
   },
   {
-   "topic": "Nuclear envelope",
-   "query": "nuclear envelope worked example",
-   "rank": 2,
-   "page_id": 21957,
-   "title": "Nuclear pore complex",
-   "outcome": "duplicate",
-   "url": "",
-   "lead": ""
-  },
-  {
-   "topic": "Nuclear envelope",
-   "query": "nuclear envelope worked example",
-   "rank": 3,
-   "page_id": 6235,
-   "title": "Cell nucleus",
-   "outcome": "duplicate",
-   "url": "",
-   "lead": ""
-  },
-  {
-   "topic": "Nuclear envelope",
-   "query": "nuclear envelope worked example",
-   "rank": 4,
-   "page_id": 16866820,
-   "title": "Nuclear export signal",
-   "outcome": "duplicate",
-   "url": "",
-   "lead": ""
-  },
-  {
-   "topic": "Nuclear envelope",
-   "query": "nuclear envelope worked example",
-   "rank": 1,
-   "page_id": 550392,
-   "title": "Back-of-the-envelope calculation",
-   "outcome": "fetched",
-   "url": "https://en.wikipedia.org/wiki/Back-of-the-envelope_calculation",
-   "lead": "A back-of-the-envelope calculation is a rough calculation, typically jotted down on any available scrap of paper such as an envelope. It is more than a guess but less than an accurate calculation or mathematical proof. The defining characteristic of back-of-the-envelope calculations is the use of simplified assumptions. A similar phrase in the US is back of a napkin, also used in the business worl"
-  },
-  {
-   "topic": "Nuclear envelope",
-   "query": "nuclear envelope worked example",
-   "rank": 5,
-   "page_id": 2481546,
-   "title": "Guesstimate",
-   "outcome": "fetched",
-   "url": "https://en.wikipedia.org/wiki/Guesstimate",
-   "lead": "Guesstimate is an informal English portmanteau of guess and estimate, first used by American statisticians in 1934 or 1935. It is defined as an estimate made without using adequate or complete information, or, more strongly, as an estimate arrived at by guesswork or conjecture. Like the words estimate and guess, guesstimate may be used as a verb or a noun (with the same change in pronunciation as "
-  },
-  {
-   "topic": "Nuclear envelope",
-   "query": "nuclear envelope practice questions",
-   "rank": 1,
-   "page_id": 2650801,
-   "title": "Two-person rule",
-   "outcome": "refused:not_lexically_relevant",
-   "url": "",
-   "lead": ""
-  },
-  {
-   "topic": "Nuclear envelope",
-   "query": "nuclear envelope practice questions",
-   "rank": 2,
-   "page_id": 6824,
-   "title": "Carl Sagan",
-   "outcome": "refused:not_lexically_relevant",
-   "url": "",
-   "lead": ""
-  },
-  {
-   "topic": "Nuclear envelope",
-   "query": "nuclear envelope practice questions",
-   "rank": 3,
-   "page_id": 28165911,
-   "title": "Diplomacy",
-   "outcome": "refused:not_lexically_relevant",
-   "url": "",
-   "lead": ""
-  },
-  {
-   "topic": "Nuclear envelope",
-   "query": "nuclear envelope practice questions",
-   "rank": 4,
-   "page_id": 5569863,
-   "title": "GRE Biochemistry, Cell and Molecular Biology Test",
-   "outcome": "fetched",
-   "url": "https://en.wikipedia.org/wiki/GRE_Biochemistry,_Cell_and_Molecular_Biology_Test",
-   "lead": "GRE Subject Biochemistry, Cell and Molecular Biology was a standardized exam provided by ETS (Educational Testing Service) that was discontinued in December 2016. It is a paper-based exam and there are no computer-based versions of it. ETS places this exam three times per year: once in April, once in October and once in November. Some graduate programs in the United States recommend taking this ex"
-  },
-  {
-   "topic": "Nuclear envelope",
-   "query": "nuclear envelope practice questions",
-   "rank": 5,
-   "page_id": 32496,
-   "title": "Vacuum tube",
-   "outcome": "fetched",
-   "url": "https://en.wikipedia.org/wiki/Vacuum_tube",
-   "lead": "A vacuum tube, vac tube, electron tube, thermionic valve (British usage), or tube (North America) is a device that controls electric current flow in a high vacuum between electrodes to which an electric potential difference has been applied. It takes the form of an evacuated tubular envelope of glass or sometimes metal containing electrodes connected to external connection pins. The type known as "
-  },
-  {
    "topic": "Mutation",
    "query": "mutation",
    "rank": 1,
@@ -1460,21 +1140,21 @@
    "topic": "Mutation",
    "query": "mutation",
    "rank": 3,
-   "page_id": 1320535,
-   "title": "Missense mutation",
-   "outcome": "fetched",
-   "url": "https://en.wikipedia.org/wiki/Missense_mutation",
-   "lead": "In genetics, a missense mutation is a point mutation in which a single nucleotide change results in a codon that codes for a different amino acid. It is a type of nonsynonymous substitution. Missense mutations change amino acids, which in turn alter proteins and may alter a protein's function or structure. These mutations may arise spontaneously from mutagens like UV radiation, tobacco smoke, an e"
-  },
-  {
-   "topic": "Mutation",
-   "query": "mutation",
-   "rank": 4,
    "page_id": 26799151,
    "title": "BRCA mutation",
    "outcome": "fetched",
    "url": "https://en.wikipedia.org/wiki/BRCA_mutation",
    "lead": "A BRCA mutation is a mutation in either of the BRCA1 and BRCA2 genes, which are tumor suppressor genes. Hundreds of different types of mutations in these genes have been identified, some of which have been determined to be harmful, while others have no demonstrated deleterious effect. Harmful mutations in these genes may produce a hereditary breast–ovarian cancer syndrome. Women with harmful mutat"
+  },
+  {
+   "topic": "Mutation",
+   "query": "mutation",
+   "rank": 4,
+   "page_id": 1320535,
+   "title": "Missense mutation",
+   "outcome": "fetched",
+   "url": "https://en.wikipedia.org/wiki/Missense_mutation",
+   "lead": "In genetics, a missense mutation is a point mutation in which a single nucleotide change results in a codon that codes for a different amino acid. It is a type of nonsynonymous substitution. Missense mutations change amino acids, which in turn alter proteins and may alter a protein's function or structure. These mutations may arise spontaneously from mutagens like UV radiation, tobacco smoke, an e"
   },
   {
    "topic": "Mutation",
@@ -1520,21 +1200,21 @@
    "topic": "Mutation",
    "query": "mutation amino acid",
    "rank": 4,
-   "page_id": 611074,
-   "title": "Point mutation",
-   "outcome": "fetched",
-   "url": "https://en.wikipedia.org/wiki/Point_mutation",
-   "lead": "A point mutation is a genetic mutation where a single nucleotide base is changed, inserted or deleted from a DNA or RNA sequence of an organism's genome. Point mutations have a variety of effects on the downstream protein product—consequences that are moderately predictable based upon the specifics of the mutation. These consequences can range from no effect (e.g. synonymous mutations) to deleteri"
-  },
-  {
-   "topic": "Mutation",
-   "query": "mutation amino acid",
-   "rank": 5,
    "page_id": 53891403,
    "title": "Amino acid replacement",
    "outcome": "fetched",
    "url": "https://en.wikipedia.org/wiki/Amino_acid_replacement",
    "lead": "Amino acid replacement is a change from one amino acid to a different amino acid in a protein due to point mutation in the corresponding DNA sequence. It is caused by a nonsynonymous missense mutation which changes the codon sequence to code for a different amino acid than the original sequence."
+  },
+  {
+   "topic": "Mutation",
+   "query": "mutation amino acid",
+   "rank": 5,
+   "page_id": 611074,
+   "title": "Point mutation",
+   "outcome": "fetched",
+   "url": "https://en.wikipedia.org/wiki/Point_mutation",
+   "lead": "A point mutation is a genetic mutation where a single nucleotide base is changed, inserted or deleted from a DNA or RNA sequence of an organism's genome. Point mutations have a variety of effects on the downstream protein product—consequences that are moderately predictable based upon the specifics of the mutation. These consequences can range from no effect (e.g. synonymous mutations) to deleteri"
   },
   {
    "topic": "Mutation",
@@ -1549,7 +1229,7 @@
   {
    "topic": "Mutation",
    "query": "mutation explained",
-   "rank": 4,
+   "rank": 3,
    "page_id": 26799151,
    "title": "BRCA mutation",
    "outcome": "duplicate",
@@ -1569,7 +1249,7 @@
   {
    "topic": "Mutation",
    "query": "mutation explained",
-   "rank": 3,
+   "rank": 4,
    "page_id": 1674245,
    "title": "Mutation–selection balance",
    "outcome": "fetched",
@@ -1580,111 +1260,11 @@
    "topic": "Mutation",
    "query": "mutation explained",
    "rank": 5,
-   "page_id": 33928201,
-   "title": "Behavior mutation",
+   "page_id": 1530353,
+   "title": "Mutation rate",
    "outcome": "fetched",
-   "url": "https://en.wikipedia.org/wiki/Behavior_mutation",
-   "lead": "A behaviour mutation is a genetic mutation that alters genes that control the way in which an organism behaves, causing their behavioural patterns to change. A mutation is a change or error in the genomic sequence of a cell. It can occur during meiosis or replication of DNA, as well as due to ionizing or UV radiation, transposons, mutagenic chemicals, viruses and a number of other factors. Mutatio"
-  },
-  {
-   "topic": "Mutation",
-   "query": "mutation worked example",
-   "rank": 1,
-   "page_id": 2362840,
-   "title": "Mutation testing",
-   "outcome": "duplicate",
-   "url": "",
-   "lead": ""
-  },
-  {
-   "topic": "Mutation",
-   "query": "mutation worked example",
-   "rank": 2,
-   "page_id": 19702,
-   "title": "Mutation",
-   "outcome": "duplicate",
-   "url": "",
-   "lead": ""
-  },
-  {
-   "topic": "Mutation",
-   "query": "mutation worked example",
-   "rank": 4,
-   "page_id": 1740264,
-   "title": "Mutationism",
-   "outcome": "duplicate",
-   "url": "",
-   "lead": ""
-  },
-  {
-   "topic": "Mutation",
-   "query": "mutation worked example",
-   "rank": 3,
-   "page_id": 810257,
-   "title": "Consonant mutation",
-   "outcome": "fetched",
-   "url": "https://en.wikipedia.org/wiki/Consonant_mutation",
-   "lead": "Consonant mutation is change in a consonant in a word according to its morphological or syntactic environment. Mutation occurs in languages around the world. A prototypical example of consonant mutation is the initial consonant mutation of all modern Celtic languages. Initial consonant mutation is also found in Indonesian or Malay, in Nivkh, in Southern Paiute and in several West African languages"
-  },
-  {
-   "topic": "Mutation",
-   "query": "mutation worked example",
-   "rank": 5,
-   "page_id": 31973,
-   "title": "Germanic umlaut",
-   "outcome": "fetched",
-   "url": "https://en.wikipedia.org/wiki/Germanic_umlaut",
-   "lead": "The Germanic umlaut (sometimes called i-umlaut or i-mutation) is a type of linguistic umlaut in which a back vowel changes to the associated front vowel (fronting) or a front vowel becomes closer to /i/ (raising) when the following syllable contains /i/, /iː/, or /j/. It took place separately in various Germanic languages starting around 450 or 500 CE and affected all of the early languages except"
-  },
-  {
-   "topic": "Mutation",
-   "query": "mutation practice questions",
-   "rank": 1,
-   "page_id": 2362840,
-   "title": "Mutation testing",
-   "outcome": "duplicate",
-   "url": "",
-   "lead": ""
-  },
-  {
-   "topic": "Mutation",
-   "query": "mutation practice questions",
-   "rank": 2,
-   "page_id": 2742370,
-   "title": "List of cat body-type mutations",
-   "outcome": "refused:not_lexically_relevant",
-   "url": "",
-   "lead": ""
-  },
-  {
-   "topic": "Mutation",
-   "query": "mutation practice questions",
-   "rank": 3,
-   "page_id": 13457271,
-   "title": "Short Creek Community",
-   "outcome": "refused:not_lexically_relevant",
-   "url": "",
-   "lead": ""
-  },
-  {
-   "topic": "Mutation",
-   "query": "mutation practice questions",
-   "rank": 4,
-   "page_id": 66880796,
-   "title": "Tumor mutational burden",
-   "outcome": "refused:not_lexically_relevant",
-   "url": "",
-   "lead": ""
-  },
-  {
-   "topic": "Mutation",
-   "query": "mutation practice questions",
-   "rank": 5,
-   "page_id": 56579,
-   "title": "Achondroplasia",
-   "outcome": "fetched",
-   "url": "https://en.wikipedia.org/wiki/Achondroplasia",
-   "lead": "Achondroplasia is a genetic disorder whose primary feature is dwarfism. It is the most common cause of dwarfism and affects about 1 in 27,500 people. In those with the condition, the arms and legs are short, while the torso is typically of normal length. Those affected have an average adult height of 131 centimetres (4 ft 4 in) for males and 123 centimetres (4 ft) for females. Other features can i"
+   "url": "https://en.wikipedia.org/wiki/Mutation_rate",
+   "lead": "In genetics, the mutation rate is the frequency of new mutations in a single gene, nucleotide sequence, or organism over time. Mutation rates are not constant and are not limited to a single type of mutation; there are many different types of mutations. Mutation rates are given for specific classes of mutations. A point mutation is a change to a single base. Missense, nonsense, and synonymous subs"
   },
   {
    "topic": "Calvin cycle",
@@ -1770,8 +1350,8 @@
    "topic": "Calvin cycle",
    "query": "Calvin cycle ATP",
    "rank": 5,
-   "page_id": 719534,
-   "title": "Biological carbon fixation",
+   "page_id": 78087169,
+   "title": "3-Hydroxypropionate/4-hydroxybutyrate cycle",
    "outcome": "duplicate",
    "url": "",
    "lead": ""
@@ -1788,57 +1368,7 @@
   },
   {
    "topic": "Calvin cycle",
-   "query": "Calvin cycle explained",
-   "rank": 3,
-   "page_id": 24544,
-   "title": "Photosynthesis",
-   "outcome": "duplicate",
-   "url": "",
-   "lead": ""
-  },
-  {
-   "topic": "Calvin cycle",
-   "query": "Calvin cycle explained",
-   "rank": 1,
-   "page_id": 21051206,
-   "title": "Carbonate–silicate cycle",
-   "outcome": "fetched",
-   "url": "https://en.wikipedia.org/wiki/Carbonate%E2%80%93silicate_cycle",
-   "lead": "The carbonate–silicate geochemical cycle, also known as the inorganic carbon cycle, describes the long-term transformation of silicate rocks to carbonate rocks by weathering and sedimentation, and the transformation of carbonate rocks back into silicate rocks by metamorphism and volcanism. Carbon dioxide is removed from the atmosphere during burial of weathered minerals and returned to the atmosph"
-  },
-  {
-   "topic": "Calvin cycle",
-   "query": "Calvin cycle explained",
-   "rank": 2,
-   "page_id": 47503,
-   "title": "Carbon cycle",
-   "outcome": "fetched",
-   "url": "https://en.wikipedia.org/wiki/Carbon_cycle",
-   "lead": "The carbon cycle is a part of the biogeochemical cycle where carbon is exchanged among the biosphere, pedosphere, geosphere, hydrosphere, and atmosphere of Earth. Other major biogeochemical cycles include the nitrogen cycle and the water cycle. Carbon is the main component of biological compounds as well as a major component of many rocks such as limestone. The carbon cycle comprises a sequence of"
-  },
-  {
-   "topic": "Calvin cycle",
-   "query": "Calvin cycle explained",
-   "rank": 4,
-   "page_id": 35997283,
-   "title": "Atmospheric carbon cycle",
-   "outcome": "fetched",
-   "url": "https://en.wikipedia.org/wiki/Atmospheric_carbon_cycle",
-   "lead": "The atmospheric carbon cycle accounts for the exchange of gaseous carbon compounds, primarily carbon dioxide (CO2), between Earth's atmosphere, the oceans, and the terrestrial biosphere. It is one of the faster components of the planet's overall carbon cycle, supporting the exchange of more than 200 billion tons of carbon (i.e. gigatons carbon or GtC) in and out of the atmosphere throughout the co"
-  },
-  {
-   "topic": "Calvin cycle",
-   "query": "Calvin cycle explained",
-   "rank": 5,
-   "page_id": 1560204,
-   "title": "Proof of work",
-   "outcome": "refused:not_lexically_relevant",
-   "url": "",
-   "lead": ""
-  },
-  {
-   "topic": "Calvin cycle",
-   "query": "Calvin cycle worked example",
+   "query": "Calvin cycle products ATP",
    "rank": 1,
    "page_id": 1104705,
    "title": "Calvin cycle",
@@ -1848,91 +1378,51 @@
   },
   {
    "topic": "Calvin cycle",
-   "query": "Calvin cycle worked example",
-   "rank": 4,
-   "page_id": 24544,
-   "title": "Photosynthesis",
-   "outcome": "duplicate",
-   "url": "",
-   "lead": ""
-  },
-  {
-   "topic": "Calvin cycle",
-   "query": "Calvin cycle worked example",
-   "rank": 5,
-   "page_id": 21051206,
-   "title": "Carbonate–silicate cycle",
-   "outcome": "duplicate",
-   "url": "",
-   "lead": ""
-  },
-  {
-   "topic": "Calvin cycle",
-   "query": "Calvin cycle worked example",
+   "query": "Calvin cycle products ATP",
    "rank": 2,
-   "page_id": 1560204,
-   "title": "Proof of work",
-   "outcome": "refused:not_lexically_relevant",
-   "url": "",
-   "lead": ""
-  },
-  {
-   "topic": "Calvin cycle",
-   "query": "Calvin cycle worked example",
-   "rank": 3,
-   "page_id": 334961,
-   "title": "Bicycle messenger",
-   "outcome": "fetched",
-   "url": "https://en.wikipedia.org/wiki/Bicycle_messenger",
-   "lead": "Bicycle messengers (also known as bike or cycle couriers) are people who work for courier companies (also known as messenger companies) carrying and delivering items by bicycle. Bicycle messengers are most often found in the central business districts of metropolitan areas. Courier companies use bike messengers because bicycle travel is less subject to unexpected holdups in city traffic jams, and "
-  },
-  {
-   "topic": "Calvin cycle",
-   "query": "Calvin cycle practice questions",
-   "rank": 2,
-   "page_id": 24544,
-   "title": "Photosynthesis",
+   "page_id": 6818,
+   "title": "Citric acid cycle",
    "outcome": "duplicate",
    "url": "",
    "lead": ""
   },
   {
    "topic": "Calvin cycle",
-   "query": "Calvin cycle practice questions",
-   "rank": 1,
-   "page_id": 337662,
-   "title": "Sati (practice)",
-   "outcome": "fetched",
-   "url": "https://en.wikipedia.org/wiki/Sati_(practice)",
-   "lead": "Sati or suttee is a chiefly historical Hindu practice in which a widow burns alive on her deceased husband's funeral pyre, either voluntarily, by coercion, or by a perception of the lack of satisfactory options for continuing to live. Although it is debated whether it received scriptural mention in early Hinduism, it has been linked to related Hindu practices in the Indo-Aryan-speaking regions of "
-  },
-  {
-   "topic": "Calvin cycle",
-   "query": "Calvin cycle practice questions",
+   "query": "Calvin cycle products ATP",
    "rank": 3,
-   "page_id": 81198610,
-   "title": "Marshals (TV series)",
-   "outcome": "refused:not_lexically_relevant",
+   "page_id": 1800,
+   "title": "Adenosine triphosphate",
+   "outcome": "duplicate",
    "url": "",
    "lead": ""
   },
   {
    "topic": "Calvin cycle",
-   "query": "Calvin cycle practice questions",
+   "query": "Calvin cycle products ATP",
    "rank": 4,
-   "page_id": 36581929,
-   "title": "2026 FIFA World Cup",
-   "outcome": "refused:not_lexically_relevant",
+   "page_id": 719534,
+   "title": "Biological carbon fixation",
+   "outcome": "duplicate",
    "url": "",
    "lead": ""
   },
   {
    "topic": "Calvin cycle",
-   "query": "Calvin cycle practice questions",
+   "query": "Calvin cycle products ATP",
    "rank": 5,
-   "page_id": 32887686,
-   "title": "John Rensenbrink",
+   "page_id": 547220,
+   "title": "Ribulose 1,5-bisphosphate",
    "outcome": "refused:not_lexically_relevant",
+   "url": "",
+   "lead": ""
+  },
+  {
+   "topic": "Electron transport chain",
+   "query": "electron transport chain",
+   "rank": 2,
+   "page_id": 102871,
+   "title": "Cellular respiration",
+   "outcome": "duplicate",
    "url": "",
    "lead": ""
   },
@@ -1945,16 +1435,6 @@
    "outcome": "fetched",
    "url": "https://en.wikipedia.org/wiki/Electron_transport_chain",
    "lead": "An electron transport chain (ETC) is a series of protein complexes and other molecules which transfer electrons from electron donors to electron acceptors via redox reactions (both reduction and oxidation occurring simultaneously) and couples this electron transfer with the transfer of protons (H+ ions) across a membrane. Many of the enzymes in the electron transport chain are embedded within the "
-  },
-  {
-   "topic": "Electron transport chain",
-   "query": "electron transport chain",
-   "rank": 2,
-   "page_id": 102871,
-   "title": "Cellular respiration",
-   "outcome": "fetched",
-   "url": "https://en.wikipedia.org/wiki/Cellular_respiration",
-   "lead": "Cellular respiration is the process of oxidizing biological fuels using an inorganic electron acceptor, such as oxygen, to drive production of adenosine triphosphate (ATP), which stores chemical energy in a biologically accessible form. Cellular respiration may be described as a set of metabolic reactions and processes that take place in the cells to transfer chemical energy from nutrients to ATP,"
   },
   {
    "topic": "Electron transport chain",
@@ -1980,65 +1460,15 @@
    "topic": "Electron transport chain",
    "query": "electron transport chain",
    "rank": 5,
-   "page_id": 96918,
-   "title": "Coenzyme Q – cytochrome c reductase",
-   "outcome": "fetched",
-   "url": "https://en.wikipedia.org/wiki/Coenzyme_Q_%E2%80%93_cytochrome_c_reductase",
-   "lead": "The coenzyme Q : cytochrome c – oxidoreductase, sometimes called the cytochrome bc1 complex, and at other times complex III, is the third complex in the electron transport chain (EC 1.10.2.2), playing a critical role in biochemical generation of ATP (oxidative phosphorylation). Complex III is a multisubunit transmembrane protein encoded by both the mitochondrial (cytochrome b) and the nuclear geno"
-  },
-  {
-   "topic": "Electron transport chain",
-   "query": "electron transport chain explained",
-   "rank": 1,
-   "page_id": 92236,
-   "title": "Electron transport chain",
-   "outcome": "duplicate",
-   "url": "",
-   "lead": ""
-  },
-  {
-   "topic": "Electron transport chain",
-   "query": "electron transport chain explained",
-   "rank": 2,
-   "page_id": 96918,
-   "title": "Coenzyme Q – cytochrome c reductase",
-   "outcome": "duplicate",
-   "url": "",
-   "lead": ""
-  },
-  {
-   "topic": "Electron transport chain",
-   "query": "electron transport chain explained",
-   "rank": 3,
-   "page_id": 864490,
-   "title": "Chemiosmosis",
-   "outcome": "fetched",
-   "url": "https://en.wikipedia.org/wiki/Chemiosmosis",
-   "lead": "Chemiosmosis is the movement of ions across a semipermeable membrane through an integral membrane protein, down their electrochemical gradient. An important example is the formation of adenosine triphosphate (ATP) by the movement of hydrogen ions (H+) through ATP synthase during cellular respiration or photophosphorylation. Hydrogen ions, or protons, will diffuse from a region of high proton conce"
-  },
-  {
-   "topic": "Electron transport chain",
-   "query": "electron transport chain explained",
-   "rank": 4,
-   "page_id": 13537626,
-   "title": "Quantum biology",
-   "outcome": "fetched",
-   "url": "https://en.wikipedia.org/wiki/Quantum_biology",
-   "lead": "Quantum biology is the study of applications of quantum mechanics and theoretical chemistry to aspects of biology that cannot be accurately described by the classical laws of physics. An understanding of fundamental quantum interactions is important because they determine the properties of the next level of organization in biological systems. Many biological processes involve the conversion of ene"
-  },
-  {
-   "topic": "Electron transport chain",
-   "query": "electron transport chain explained",
-   "rank": 5,
-   "page_id": 48541925,
-   "title": "Hill reaction",
+   "page_id": 200195,
+   "title": "Crista",
    "outcome": "refused:not_lexically_relevant",
    "url": "",
    "lead": ""
   },
   {
    "topic": "Electron transport chain",
-   "query": "electron transport chain worked example",
+   "query": "electron transport chain oxygen",
    "rank": 1,
    "page_id": 92236,
    "title": "Electron transport chain",
@@ -2048,7 +1478,7 @@
   },
   {
    "topic": "Electron transport chain",
-   "query": "electron transport chain worked example",
+   "query": "electron transport chain oxygen",
    "rank": 3,
    "page_id": 22773,
    "title": "Oxidative phosphorylation",
@@ -2058,83 +1488,83 @@
   },
   {
    "topic": "Electron transport chain",
-   "query": "electron transport chain worked example",
-   "rank": 2,
-   "page_id": 2103914,
-   "title": "Electron transfer",
-   "outcome": "fetched",
-   "url": "https://en.wikipedia.org/wiki/Electron_transfer",
-   "lead": "Electron transfer (ET) occurs when an electron relocates from an atom, ion, or molecule, to another such chemical entity. ET describes the mechanism by which electrons are transferred in redox reactions. Electrochemical processes are ET reactions. ET reactions are relevant to photosynthesis and respiration and commonly involve transition metal complexes. In organic chemistry ET is a step in some i"
-  },
-  {
-   "topic": "Electron transport chain",
-   "query": "electron transport chain worked example",
+   "query": "electron transport chain oxygen",
    "rank": 4,
-   "page_id": 72249409,
-   "title": "Glossary of cellular and molecular biology (0–L)",
-   "outcome": "refused:not_lexically_relevant",
+   "page_id": 102871,
+   "title": "Cellular respiration",
+   "outcome": "duplicate",
    "url": "",
    "lead": ""
   },
   {
    "topic": "Electron transport chain",
-   "query": "electron transport chain worked example",
+   "query": "electron transport chain oxygen",
    "rank": 5,
-   "page_id": 197767,
-   "title": "Radioactive decay",
-   "outcome": "refused:not_lexically_relevant",
+   "page_id": 435420,
+   "title": "Anaerobic respiration",
+   "outcome": "duplicate",
    "url": "",
    "lead": ""
   },
   {
    "topic": "Electron transport chain",
-   "query": "electron transport chain practice questions",
+   "query": "electron transport chain oxygen",
+   "rank": 2,
+   "page_id": 29863201,
+   "title": "Reverse electron flow",
+   "outcome": "fetched",
+   "url": "https://en.wikipedia.org/wiki/Reverse_electron_flow",
+   "lead": "Reverse electron flow (also known as reverse electron transport) is a mechanism in microbial metabolism. Chemolithotrophs using an electron donor with a higher redox potential than NAD(P)+/NAD(P)H, such as nitrite or sulfur compounds, must use energy to reduce NAD(P)+. This energy is supplied by consuming proton motive force to drive electrons in a reverse direction through an electron transport c"
+  },
+  {
+   "topic": "Electron transport chain",
+   "query": "electron transport chain ATP",
    "rank": 1,
-   "page_id": 6796314,
-   "title": "Cholesterol side-chain cleavage enzyme",
+   "page_id": 92236,
+   "title": "Electron transport chain",
    "outcome": "duplicate",
    "url": "",
    "lead": ""
   },
   {
    "topic": "Electron transport chain",
-   "query": "electron transport chain practice questions",
-   "rank": 3,
-   "page_id": 24544,
-   "title": "Photosynthesis",
-   "outcome": "duplicate",
-   "url": "",
-   "lead": ""
-  },
-  {
-   "topic": "Electron transport chain",
-   "query": "electron transport chain practice questions",
+   "query": "electron transport chain ATP",
    "rank": 2,
-   "page_id": 129618,
-   "title": "Cyanobacteria",
-   "outcome": "refused:not_lexically_relevant",
+   "page_id": 178220,
+   "title": "ATP synthase",
+   "outcome": "duplicate",
    "url": "",
    "lead": ""
   },
   {
    "topic": "Electron transport chain",
-   "query": "electron transport chain practice questions",
+   "query": "electron transport chain ATP",
    "rank": 4,
-   "page_id": 72249409,
-   "title": "Glossary of cellular and molecular biology (0–L)",
+   "page_id": 22773,
+   "title": "Oxidative phosphorylation",
+   "outcome": "duplicate",
+   "url": "",
+   "lead": ""
+  },
+  {
+   "topic": "Electron transport chain",
+   "query": "electron transport chain ATP",
+   "rank": 3,
+   "page_id": 92441,
+   "title": "Proton pump",
    "outcome": "refused:not_lexically_relevant",
    "url": "",
    "lead": ""
   },
   {
    "topic": "Electron transport chain",
-   "query": "electron transport chain practice questions",
+   "query": "electron transport chain ATP",
    "rank": 5,
-   "page_id": 209874,
-   "title": "Density functional theory",
+   "page_id": 864490,
+   "title": "Chemiosmosis",
    "outcome": "fetched",
-   "url": "https://en.wikipedia.org/wiki/Density_functional_theory",
-   "lead": "Density functional theory (DFT) is a computational quantum mechanical modeling method used in physics, chemistry and materials science to investigate the electronic structure (or nuclear structure) (principally the ground state) of many-body systems, in particular atoms, molecules, and the condensed phases. Using this theory, the properties of a many-electron system can be determined by using func"
+   "url": "https://en.wikipedia.org/wiki/Chemiosmosis",
+   "lead": "Chemiosmosis is the movement of ions across a semipermeable membrane through an integral membrane protein, down their electrochemical gradient. An important example is the formation of adenosine triphosphate (ATP) by the movement of hydrogen ions (H+) through ATP synthase during cellular respiration or photophosphorylation. Hydrogen ions, or protons, will diffuse from a region of high proton conce"
   },
   {
    "topic": "Human muscle cells",
@@ -2199,9 +1629,19 @@
   {
    "topic": "Human muscle cells",
    "query": "human muscle cells carbon dioxide",
-   "rank": 5,
-   "page_id": 12638410,
-   "title": "Muscle",
+   "rank": 3,
+   "page_id": 67158,
+   "title": "Red blood cell",
+   "outcome": "duplicate",
+   "url": "",
+   "lead": ""
+  },
+  {
+   "topic": "Human muscle cells",
+   "query": "human muscle cells carbon dioxide",
+   "rank": 4,
+   "page_id": 45079602,
+   "title": "Carbonic anhydrase",
    "outcome": "duplicate",
    "url": "",
    "lead": ""
@@ -2219,97 +1659,17 @@
   {
    "topic": "Human muscle cells",
    "query": "human muscle cells carbon dioxide",
-   "rank": 3,
-   "page_id": 67158,
-   "title": "Red blood cell",
-   "outcome": "fetched",
-   "url": "https://en.wikipedia.org/wiki/Red_blood_cell",
-   "lead": "Red blood cells (RBCs), referred to as erythrocytes (from Ancient Greek erythros 'red' and kytos 'hollow vessel', with -cyte translated as 'cell' in modern usage) in academia and medical publishing, also known as red cells, erythroid cells, and rarely haematids, are the most common type of blood cell and the vertebrate's principal means of delivering oxygen (O2) to the body tissues—via blood flow "
-  },
-  {
-   "topic": "Human muscle cells",
-   "query": "human muscle cells carbon dioxide",
-   "rank": 4,
-   "page_id": 45079602,
-   "title": "Carbonic anhydrase",
-   "outcome": "fetched",
-   "url": "https://en.wikipedia.org/wiki/Carbonic_anhydrase",
-   "lead": "The carbonic anhydrases (or carbonate dehydratases) (EC 4.2.1.1) form a family of enzymes that catalyze the interconversion between carbon dioxide and water and the dissociated ions of carbonic acid (i.e. bicarbonate and hydrogen ions). The active site of most carbonic anhydrases contains a zinc ion. They are therefore classified as metalloenzymes. The enzyme maintains acid-base balance and helps "
-  },
-  {
-   "topic": "Human muscle cells",
-   "query": "human muscle cells explained",
-   "rank": 1,
-   "page_id": 571549,
-   "title": "Muscle cell",
-   "outcome": "duplicate",
-   "url": "",
-   "lead": ""
-  },
-  {
-   "topic": "Human muscle cells",
-   "query": "human muscle cells explained",
-   "rank": 2,
-   "page_id": 12638410,
-   "title": "Muscle",
-   "outcome": "duplicate",
-   "url": "",
-   "lead": ""
-  },
-  {
-   "topic": "Human muscle cells",
-   "query": "human muscle cells explained",
    "rank": 5,
-   "page_id": 380541,
-   "title": "Skeletal muscle",
-   "outcome": "duplicate",
-   "url": "",
-   "lead": ""
-  },
-  {
-   "topic": "Human muscle cells",
-   "query": "human muscle cells explained",
-   "rank": 3,
-   "page_id": 1110611,
-   "title": "Muscle contraction",
+   "page_id": 13248239,
+   "title": "Composition of the human body",
    "outcome": "fetched",
-   "url": "https://en.wikipedia.org/wiki/Muscle_contraction",
-   "lead": "Muscle contraction is the activation of tension-generating sites within muscle cells. In physiology, muscle contraction does not necessarily mean muscle shortening because muscle tension can be produced without changes in muscle length (isometric contraction), such as when holding something heavy in the same position. The termination of muscle contraction is followed by muscle relaxation, which is"
+   "url": "https://en.wikipedia.org/wiki/Composition_of_the_human_body",
+   "lead": "Body composition may be analyzed in various ways. This can be done in terms of the chemical elements present, or by molecular structure e.g., water, protein, fats (or lipids), hydroxyapatite (in bones), carbohydrates (such as glycogen and glucose) and DNA. In terms of tissue type, the body may be analyzed into water, fat, connective tissue, muscle, bone, etc. In terms of cell type, the body contai"
   },
   {
    "topic": "Human muscle cells",
-   "query": "human muscle cells explained",
-   "rank": 4,
-   "page_id": 300381,
-   "title": "Smooth muscle",
-   "outcome": "fetched",
-   "url": "https://en.wikipedia.org/wiki/Smooth_muscle",
-   "lead": "Smooth muscle is one of the three major types of vertebrate muscle tissue, the others being skeletal and cardiac muscle. It can also be found in invertebrates and is controlled by the autonomic nervous system. It is non-striated, so-called because it has no sarcomeres and therefore no striations (bands or stripes). It can be divided into two subgroups, single-unit and multi-unit smooth muscle. Wit"
-  },
-  {
-   "topic": "Human muscle cells",
-   "query": "human muscle cells worked example",
+   "query": "human muscle cells oxygen",
    "rank": 1,
-   "page_id": 571549,
-   "title": "Muscle cell",
-   "outcome": "duplicate",
-   "url": "",
-   "lead": ""
-  },
-  {
-   "topic": "Human muscle cells",
-   "query": "human muscle cells worked example",
-   "rank": 2,
-   "page_id": 380541,
-   "title": "Skeletal muscle",
-   "outcome": "duplicate",
-   "url": "",
-   "lead": ""
-  },
-  {
-   "topic": "Human muscle cells",
-   "query": "human muscle cells worked example",
-   "rank": 4,
    "page_id": 54176,
    "title": "Human body",
    "outcome": "duplicate",
@@ -2318,28 +1678,28 @@
   },
   {
    "topic": "Human muscle cells",
-   "query": "human muscle cells worked example",
-   "rank": 3,
-   "page_id": 41431754,
-   "title": "List of organs of the human body",
-   "outcome": "refused:too_short",
+   "query": "human muscle cells oxygen",
+   "rank": 2,
+   "page_id": 67158,
+   "title": "Red blood cell",
+   "outcome": "duplicate",
    "url": "",
    "lead": ""
   },
   {
    "topic": "Human muscle cells",
-   "query": "human muscle cells worked example",
-   "rank": 5,
-   "page_id": 8114777,
-   "title": "Muscle hypertrophy",
-   "outcome": "fetched",
-   "url": "https://en.wikipedia.org/wiki/Muscle_hypertrophy",
-   "lead": "Muscle hypertrophy, also known as muscle building involves a hypertrophy or increase in size of skeletal muscle through a growth in size of its component cells. Two factors contribute to hypertrophy: sarcoplasmic hypertrophy, which focuses more on increased muscle glycogen storage; and myofibrillar hypertrophy, which focuses more on increased myofibril size. It is the primary focus of bodybuilding"
+   "query": "human muscle cells oxygen",
+   "rank": 3,
+   "page_id": 12638410,
+   "title": "Muscle",
+   "outcome": "duplicate",
+   "url": "",
+   "lead": ""
   },
   {
    "topic": "Human muscle cells",
-   "query": "human muscle cells practice questions",
-   "rank": 3,
+   "query": "human muscle cells oxygen",
+   "rank": 4,
    "page_id": 3997,
    "title": "Blood",
    "outcome": "duplicate",
@@ -2348,43 +1708,13 @@
   },
   {
    "topic": "Human muscle cells",
-   "query": "human muscle cells practice questions",
-   "rank": 1,
-   "page_id": 14337,
-   "title": "Human sexual activity",
-   "outcome": "fetched",
-   "url": "https://en.wikipedia.org/wiki/Human_sexual_activity",
-   "lead": "Sexual activity, sexual practice, sexual behaviour or, very broadly, sex is the set of activities people engage in that typically includes any combination of physical intimacy, physical contact with the reproductive organs (genitals) or erogenous zones, and erotic stimulation. Sexual acts range from activities done alone (e.g., masturbation) to acts with another person (e.g., sexual intercourse, n"
-  },
-  {
-   "topic": "Human muscle cells",
-   "query": "human muscle cells practice questions",
-   "rank": 2,
-   "page_id": 14094,
-   "title": "Human cloning",
-   "outcome": "fetched",
-   "url": "https://en.wikipedia.org/wiki/Human_cloning",
-   "lead": "Human cloning is the creation of a genetically identical copy of a human. The term is generally used to refer to artificial human cloning, which is the reproduction of human cells and tissue. It does not refer to the natural conception and delivery of identical twins. The possibilities of human cloning have raised controversies. These ethical concerns have prompted several nations to pass laws reg"
-  },
-  {
-   "topic": "Human muscle cells",
-   "query": "human muscle cells practice questions",
-   "rank": 4,
-   "page_id": 47449480,
-   "title": "Human–animal hybrid",
-   "outcome": "fetched",
-   "url": "https://en.wikipedia.org/wiki/Human%E2%80%93animal_hybrid",
-   "lead": "A human–animal hybrid (or animal–human hybrid) is a hypothetical organism that incorporates elements from both humans and non-human animals. In a technical sense, a human–animal hybrid would be defined as an organism in which each cell contains both human and non-human genetic material. This contrasts with a non-human chimera in which some cells are human and the other are derived from a non-human"
-  },
-  {
-   "topic": "Human muscle cells",
-   "query": "human muscle cells practice questions",
+   "query": "human muscle cells oxygen",
    "rank": 5,
-   "page_id": 79857712,
-   "title": "Biohybrid system",
-   "outcome": "fetched",
-   "url": "https://en.wikipedia.org/wiki/Biohybrid_system",
-   "lead": "Biohybrid systems refer to the integration of biological materials, such as cells or tissues, with artificial components, including electronics or mechanical structure. This combination incorporates the capabilities of living organisms with the precision of man-made technology. As a result, these systems perform tasks that neither biology nor machines could achieve independently. Biohybrid systems"
+   "page_id": 13248239,
+   "title": "Composition of the human body",
+   "outcome": "duplicate",
+   "url": "",
+   "lead": ""
   }
  ]
 }

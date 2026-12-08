@@ -40,6 +40,11 @@ verifier against AI-2's real extractor and passes.
 **T2 — Pinned model.** `studygraph-topics` / `0.1.0`. A new version is a reviewed pin upgrade approved
 by CE-1, as for mastery and the ranker. CE refuses any other model and any `mock: true` reply.
 
+*Pin upgrade, 2026-12-08:* `studygraph-topics` / `0.2.0`, approved for CE-1 (whose work AI-2 has taken over
+with CE-1's permission). Only the queries changed: the web-search phrasings "… worked example" and "… practice
+questions" are gone, after the harvest-precision evaluation ([eval/harvest](../../eval/harvest/README.md)).
+Topics, names, evidence and the exchange are unchanged. CE's pin (`app/topics/protocol.py`) moves with it.
+
 **T3 — What AI-2 guarantees.**
 
 - It reads only the listed documents' indexed **class** chunks of that course, through
