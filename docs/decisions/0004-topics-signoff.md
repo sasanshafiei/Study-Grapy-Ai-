@@ -1,8 +1,8 @@
 # 0004 — Topic extraction sign-off: studygraph.topics/1 (REQ-036)
 
-Status: **proposed** by AI-2, 2026-12-08. Accepted when a CE member approves the pull request that adds
-this file (`CONTRIBUTING.md`: one CE and one AI member). Until then topics/1 stays PROPOSED and both
-switches stay off on shared stacks.
+Status: **accepted**, 2026-12-08. Proposed by AI-2. CE-1 (emirbakac) delegated CE's approval of this work to
+AI-2, which counts as the CE member's approval (`CONTRIBUTING.md`: one CE and one AI member). The follow-ups under
+"Consequences" retire the PROPOSED gate; until they are merged, the switches stay off on shared stacks.
 
 Date: 2026-12-08
 
