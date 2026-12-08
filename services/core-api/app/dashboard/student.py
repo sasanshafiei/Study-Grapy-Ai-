@@ -13,7 +13,8 @@ baseline and last_attempt_at null.
 Model predictions (`prediction`) are shown only when complete provenance matches the
 pinned protocol, model, version, state epoch and pseudonym key, the last capability probe
 confirmed that model, and the prediction is younger than MASTERY_PREDICTION_MAX_AGE_DAYS.
-A legacy mastery_scores row is never shown. pending_events counts committed attempts the
+A legacy mastery_scores row is never shown, nor any of a stream whose AI state was deleted when
+the learner left the course (D9; also after re-enrolment). pending_events counts committed attempts the
 prediction does not cover yet (stale when > 0); next_review_at (and review_schedule) only
 for a fresh prediction that covers every committed attempt of the topic. Without AI (no
 pins, or a model that was never confirmed) every prediction is null and the rest of the
@@ -158,6 +159,12 @@ def _predictions(session: Session, params: dict, settings: Settings, as_of: date
     if model is None or model.status != "compatible" or (
         model.model_name, model.model_version, model.state_epoch, model.pseudonym_key_id
     ) != expected:
+        return {}
+    gone = session.execute(  # D9: the AI state behind these predictions was deleted (app/mastery/retention.py)
+        text("SELECT 1 FROM mastery_streams WHERE user_id = :u AND course_id = :c AND state IN ('deleting', 'deleted')"),
+        params,
+    ).first()
+    if gone is not None:
         return {}
     oldest = as_of - timedelta(days=settings.mastery_prediction_max_age_days)
     rows = session.execute(

@@ -238,8 +238,9 @@ def mastery_maintain(*args, **kwargs):
             ctx = runtime.context(settings, celery_app)
             result = mastery_runner.maintain(ctx.session_factory, runtime.publisher(settings, celery_app), settings)
             log.info(
-                "mastery_maintenance requeued=%d blocked=%d resumed=%d published=%d released=%d skipped=%s",
-                result.requeued, result.blocked, result.resumed, result.published, result.released, result.skipped,
+                "mastery_maintenance requeued=%d blocked=%d resumed=%d departed=%d published=%d released=%d skipped=%s",
+                result.requeued, result.blocked, result.resumed, result.departed, result.published, result.released,
+                result.skipped,
             )  # fmt: skip
 
         _safely(MASTERY_MAINTAIN_TASK, body)

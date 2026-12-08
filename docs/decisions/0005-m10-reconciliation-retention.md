@@ -77,8 +77,9 @@ While steps 1–6 run, model predictions stay hidden, and the dashboard uses the
 AI-2's data, proposed for agreement here:
 
 - **AI learner state** is kept while the learner is enrolled. It is deleted on unenrolment, through
-  `POST /ai/v1/mastery/delete` from CE's hook (D9; the hook is still to build), and when the course is
-  deleted, through the same call for each of the course's streams.
+  `POST /ai/v1/mastery/delete` from CE's departure hook (D9, revision 0017), and when the course is
+  deleted, through the same call for each of the course's streams (the hook makes it once the course's
+  enrollments are removed).
 - **Old epochs** are purged at step 7, at most 7 days after the new epoch is `compatible`.
 - **AI state backups:** keep at most the last 7. A backup taken before a deletion or an epoch change is
   never restored. It is deleted at the next backup or at step 7.
@@ -100,7 +101,8 @@ CE's tables, suggestions only, for the team to agree or change (current defaults
   stops being blocked after state loss: it is recovered by R2 instead of by discarding the stack.
 - Until the replay exists, 0002's D10 still applies: development and demo stacks are discarded and
   seeded again.
-- The unenrolment hook (D9) and the course-deletion calls are CE work. AI-2's side is built
+- The unenrolment hook (D9) is built (revision 0017); a future course deletion removes the
+  enrollments first and the hook deletes each stream. AI-2's side is built
   (`POST /ai/v1/mastery/delete`, `admin purge-epochs`).
 - R5's CE periods take effect only when CE adds the expiry jobs. Until then nothing expires
   automatically, as `docs/backend-handoff.md` says today.
