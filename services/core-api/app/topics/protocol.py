@@ -26,7 +26,7 @@ CAPABILITIES_PATH = "/ai/v1/topics/capabilities"
 EXTRACT_PATH = "/ai/v1/topics/extract"
 # The pinned, deterministic extractor. A new version is a reviewed pin upgrade (a change here).
 MODEL_NAME = "studygraph-topics"
-MODEL_VERSION = "0.1.0"
+MODEL_VERSION = "0.2.0"
 MAX_DOCUMENTS = 200
 MAX_TOPICS = 20
 MIN_QUERIES = 3

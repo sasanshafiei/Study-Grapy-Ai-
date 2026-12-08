@@ -1,4 +1,4 @@
-"""studygraph-topics 0.1.0: the deterministic extractor (app/topics/extractor.py)."""
+"""studygraph-topics 0.2.0: the deterministic extractor (app/topics/extractor.py)."""
 
 from __future__ import annotations
 
@@ -103,6 +103,26 @@ def test_queries_are_screened_and_bounded():
         assert len({protocol.compare_key(q) for q in topic.query_candidates}) == 3
     five = run(LECTURE, max_queries=5)
     assert all(3 <= len(t.query_candidates) <= 5 for t in five)
+
+
+def by_name(topics):
+    return {t.name: t.query_candidates for t in topics}
+
+
+def test_queries_add_the_concepts_a_topic_shares_a_sentence_with():
+    # 0.2.0: web-search phrasings found mostly unrelated encyclopedia pages (eval/harvest), so they are gone.
+    queries = by_name(run(LECTURE))
+    assert queries["Active site"][:3] == ("active site", "active site substrate", "active site enzyme")
+    assert queries["Plasma membrane"][0] == "plasma membrane"
+    for topic_queries in queries.values():
+        assert not any(q.endswith(("worked example", "practice questions")) for q in topic_queries)
+
+
+def test_study_phrasings_only_fill_up_to_the_minimum():
+    queries = by_name(run(LECTURE, max_queries=5))
+    assert queries["Cell theory"] == ("cell theory", "cell theory explained", "cell theory overview")
+    assert all(not any(q.endswith(("explained", "overview")) for q in qs) for name, qs in queries.items()
+               if len(qs) > protocol.MIN_QUERIES)  # fmt: skip
 
 
 def test_identifiers_never_become_topics_or_queries():

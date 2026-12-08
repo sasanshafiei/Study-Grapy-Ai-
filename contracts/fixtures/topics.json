@@ -5,7 +5,7 @@
     "mock": false,
     "model": {
       "name": "studygraph-topics",
-      "version": "0.1.0"
+      "version": "0.2.0"
     },
     "max_documents": 200,
     "max_topics": 20,
@@ -39,7 +39,7 @@
     "course_id": "00000000-0000-0000-0000-0000000003e8",
     "model": {
       "name": "studygraph-topics",
-      "version": "0.1.0"
+      "version": "0.2.0"
     },
     "topics": [
       {
@@ -47,7 +47,7 @@
         "query_candidates": [
           "partial pressure",
           "partial pressure explained",
-          "partial pressure worked example"
+          "partial pressure overview"
         ],
         "evidence": [
           {
@@ -61,7 +61,7 @@
         "query_candidates": [
           "ideal gas law",
           "ideal gas law explained",
-          "ideal gas law worked example"
+          "ideal gas law overview"
         ],
         "evidence": [
           {
@@ -75,7 +75,7 @@
         "query_candidates": [
           "buffer solution",
           "buffer solution acid",
-          "buffer solution explained"
+          "buffer solution conjugate base"
         ],
         "evidence": [
           {
@@ -89,7 +89,7 @@
         "query_candidates": [
           "acid",
           "acid conjugate base",
-          "acid explained"
+          "acid buffer solution"
         ],
         "evidence": [
           {
@@ -165,7 +165,7 @@
         "model",
         "version"
       ],
-      "value": "0.2.0",
+      "value": "0.1.0",
       "schema_valid": true
     },
     {

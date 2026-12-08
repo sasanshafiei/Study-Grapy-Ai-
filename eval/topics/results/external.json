@@ -1,7 +1,7 @@
 {
   "model": {
     "name": "studygraph-topics",
-    "version": "0.1.0"
+    "version": "0.2.0"
   },
   "gold": "gold_external.json",
   "corpus": "eval/retrieval/data/corpus.json",
@@ -30,9 +30,7 @@
       "queries": [
         "mitochondria",
         "mitochondria cristae",
-        "mitochondria explained",
-        "mitochondria worked example",
-        "mitochondria practice questions"
+        "mitochondria endosymbiotic theory"
       ],
       "evidence": 3
     },
@@ -43,8 +41,7 @@
       "queries": [
         "DNA replication",
         "DNA replication explained",
-        "DNA replication worked example",
-        "DNA replication practice questions"
+        "DNA replication overview"
       ],
       "evidence": 1
     },
@@ -55,8 +52,7 @@
       "queries": [
         "C4 plants",
         "C4 plants explained",
-        "C4 plants worked example",
-        "C4 plants practice questions"
+        "C4 plants overview"
       ],
       "evidence": 1
     },
@@ -67,8 +63,7 @@
       "queries": [
         "CAM plants",
         "CAM plants explained",
-        "CAM plants worked example",
-        "CAM plants practice questions"
+        "CAM plants overview"
       ],
       "evidence": 1
     },
@@ -79,9 +74,7 @@
       "queries": [
         "lagging strand",
         "lagging strand Okazaki fragments",
-        "lagging strand explained",
-        "lagging strand worked example",
-        "lagging strand practice questions"
+        "lagging strand explained"
       ],
       "evidence": 1
     },
@@ -92,9 +85,7 @@
       "queries": [
         "Okazaki fragments",
         "Okazaki fragments lagging strand",
-        "Okazaki fragments explained",
-        "Okazaki fragments worked example",
-        "Okazaki fragments practice questions"
+        "Okazaki fragments explained"
       ],
       "evidence": 1
     },
@@ -105,9 +96,7 @@
       "queries": [
         "cristae",
         "cristae mitochondria",
-        "cristae explained",
-        "cristae worked example",
-        "cristae practice questions"
+        "cristae explained"
       ],
       "evidence": 1
     },
@@ -118,9 +107,7 @@
       "queries": [
         "trophic level",
         "trophic level energy",
-        "trophic level explained",
-        "trophic level worked example",
-        "trophic level practice questions"
+        "trophic level explained"
       ],
       "evidence": 1
     },
@@ -131,8 +118,7 @@
       "queries": [
         "decomposers",
         "decomposers explained",
-        "decomposers worked example",
-        "decomposers practice questions"
+        "decomposers overview"
       ],
       "evidence": 1
     },
@@ -143,9 +129,7 @@
       "queries": [
         "endosymbiotic theory",
         "endosymbiotic theory mitochondria",
-        "endosymbiotic theory explained",
-        "endosymbiotic theory worked example",
-        "endosymbiotic theory practice questions"
+        "endosymbiotic theory explained"
       ],
       "evidence": 1
     },
@@ -156,9 +140,7 @@
       "queries": [
         "enzyme helicase",
         "enzyme helicase double helix",
-        "enzyme helicase explained",
-        "enzyme helicase worked example",
-        "enzyme helicase practice questions"
+        "enzyme helicase explained"
       ],
       "evidence": 1
     },
@@ -169,9 +151,7 @@
       "queries": [
         "Meselson-Stahl experiment",
         "Meselson-Stahl experiment replication",
-        "Meselson-Stahl experiment explained",
-        "Meselson-Stahl experiment worked example",
-        "Meselson-Stahl experiment practice questions"
+        "Meselson-Stahl experiment explained"
       ],
       "evidence": 1
     },
@@ -182,9 +162,7 @@
       "queries": [
         "energy",
         "energy trophic level",
-        "energy explained",
-        "energy worked example",
-        "energy practice questions"
+        "energy explained"
       ],
       "evidence": 2
     },
@@ -195,9 +173,7 @@
       "queries": [
         "double helix",
         "double helix enzyme helicase",
-        "double helix explained",
-        "double helix worked example",
-        "double helix practice questions"
+        "double helix replication"
       ],
       "evidence": 1
     }

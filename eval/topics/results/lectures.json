@@ -1,7 +1,7 @@
 {
   "model": {
     "name": "studygraph-topics",
-    "version": "0.1.0"
+    "version": "0.2.0"
   },
   "gold": "gold_biology.json",
   "corpus": "eval/retrieval/data/corpus.json",
@@ -30,9 +30,9 @@
       "queries": [
         "enzyme",
         "enzyme active site",
-        "enzyme explained",
-        "enzyme worked example",
-        "enzyme practice questions"
+        "enzyme substrate",
+        "enzyme carbon dioxide",
+        "enzyme non-competitive inhibitor"
       ],
       "evidence": 3
     },
@@ -43,9 +43,8 @@
       "queries": [
         "ATP",
         "ATP Calvin cycle",
-        "ATP explained",
-        "ATP worked example",
-        "ATP practice questions"
+        "ATP aerobic respiration",
+        "ATP glucose molecule"
       ],
       "evidence": 3
     },
@@ -55,9 +54,8 @@
       "redundant": false,
       "queries": [
         "plasma membrane",
-        "plasma membrane explained",
-        "plasma membrane worked example",
-        "plasma membrane practice questions"
+        "plasma membrane oxygen",
+        "plasma membrane explained"
       ],
       "evidence": 1
     },
@@ -68,9 +66,8 @@
       "queries": [
         "oxygen",
         "oxygen carbon dioxide",
-        "oxygen explained",
-        "oxygen worked example",
-        "oxygen practice questions"
+        "oxygen glucose molecule",
+        "oxygen overall reaction"
       ],
       "evidence": 3
     },
@@ -81,9 +78,7 @@
       "queries": [
         "gene",
         "gene messenger RNA",
-        "gene explained",
-        "gene worked example",
-        "gene practice questions"
+        "gene ribosome"
       ],
       "evidence": 2
     },
@@ -93,10 +88,8 @@
       "redundant": false,
       "queries": [
         "nuclear envelope",
-        "nuclear envelope eukaryot cells",
-        "nuclear envelope explained",
-        "nuclear envelope worked example",
-        "nuclear envelope practice questions"
+        "nuclear envelope eukaryotic cells",
+        "nuclear envelope explained"
       ],
       "evidence": 1
     },
@@ -107,9 +100,7 @@
       "queries": [
         "mutation",
         "mutation amino acid",
-        "mutation explained",
-        "mutation worked example",
-        "mutation practice questions"
+        "mutation explained"
       ],
       "evidence": 1
     },
@@ -120,9 +111,7 @@
       "queries": [
         "Calvin cycle",
         "Calvin cycle ATP",
-        "Calvin cycle explained",
-        "Calvin cycle worked example",
-        "Calvin cycle practice questions"
+        "Calvin cycle products ATP"
       ],
       "evidence": 2
     },
@@ -132,9 +121,8 @@
       "redundant": false,
       "queries": [
         "electron transport chain",
-        "electron transport chain explained",
-        "electron transport chain worked example",
-        "electron transport chain practice questions"
+        "electron transport chain oxygen",
+        "electron transport chain ATP"
       ],
       "evidence": 1
     },
@@ -145,9 +133,7 @@
       "queries": [
         "human muscle cells",
         "human muscle cells carbon dioxide",
-        "human muscle cells explained",
-        "human muscle cells worked example",
-        "human muscle cells practice questions"
+        "human muscle cells oxygen"
       ],
       "evidence": 1
     },
@@ -158,9 +144,7 @@
       "queries": [
         "induced fit model",
         "induced fit model active site",
-        "induced fit model explained",
-        "induced fit model worked example",
-        "induced fit model practice questions"
+        "induced fit model substrate"
       ],
       "evidence": 1
     },
@@ -171,9 +155,7 @@
       "queries": [
         "rough endoplasmic reticulum",
         "rough endoplasmic reticulum ribosome",
-        "rough endoplasmic reticulum explained",
-        "rough endoplasmic reticulum worked example",
-        "rough endoplasmic reticulum practice questions"
+        "rough endoplasmic reticulum messenger RNA"
       ],
       "evidence": 1
     },
@@ -183,10 +165,10 @@
       "redundant": false,
       "queries": [
         "carbon dioxide",
+        "carbon dioxide oxygen",
         "carbon dioxide enzyme",
-        "carbon dioxide explained",
-        "carbon dioxide worked example",
-        "carbon dioxide practice questions"
+        "carbon dioxide human muscle cells",
+        "carbon dioxide glucose molecule"
       ],
       "evidence": 3
     },
@@ -197,9 +179,9 @@
       "queries": [
         "active site",
         "active site substrate",
-        "active site explained",
-        "active site worked example",
-        "active site practice questions"
+        "active site enzyme",
+        "active site induced fit model",
+        "active site non-competitive inhibitor"
       ],
       "evidence": 2
     },
@@ -209,9 +191,8 @@
       "redundant": false,
       "queries": [
         "nucleoid",
-        "nucleoid explained",
-        "nucleoid worked example",
-        "nucleoid practice questions"
+        "nucleoid prokaryotic cells",
+        "nucleoid explained"
       ],
       "evidence": 1
     },
@@ -222,9 +203,8 @@
       "queries": [
         "ribosome",
         "ribosome messenger RNA",
-        "ribosome explained",
-        "ribosome worked example",
-        "ribosome practice questions"
+        "ribosome rough endoplasmic reticulum",
+        "ribosome amino acid"
       ],
       "evidence": 2
     },
@@ -235,9 +215,9 @@
       "queries": [
         "substrate",
         "substrate active site",
-        "substrate explained",
-        "substrate worked example",
-        "substrate practice questions"
+        "substrate enzyme",
+        "substrate induced fit model",
+        "substrate competitive inhibitor"
       ],
       "evidence": 2
     },
@@ -248,9 +228,7 @@
       "queries": [
         "aerobic respiration",
         "aerobic respiration ATP",
-        "aerobic respiration explained",
-        "aerobic respiration worked example",
-        "aerobic respiration practice questions"
+        "aerobic respiration glucose molecule"
       ],
       "evidence": 1
     },
@@ -260,9 +238,8 @@
       "redundant": false,
       "queries": [
         "cell theory",
-        "cell theory explained",
-        "cell theory worked example",
-        "cell theory practice questions"
+        "cell theory robert Hooke",
+        "cell theory explained"
       ],
       "evidence": 1
     },
@@ -272,9 +249,8 @@
       "redundant": false,
       "queries": [
         "cellular respiration",
-        "cellular respiration explained",
-        "cellular respiration worked example",
-        "cellular respiration practice questions"
+        "cellular respiration ATP",
+        "cellular respiration Krebs cycle"
       ],
       "evidence": 1
     }
