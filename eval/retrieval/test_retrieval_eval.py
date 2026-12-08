@@ -110,3 +110,24 @@ def test_rating_packet_holds_what_raters_need_and_no_scores(tmp_path):
         rows = list(csv.DictReader(handle))
     assert [(r["question_id"], r["rater"]) for r in rows] == [("Q001", "R1"), ("Q001", "R2"), ("Q002", "R1"), ("Q002", "R2")]
     assert all(r[c] == "" for r in rows for c in ("correct", "grounded", "clear", "distractors", "aligned"))
+
+
+def test_turkish_gold_set_shape_and_evidence_spans():
+    gold_tr = read_jsonl(DATA / "gold_tr.jsonl")
+    assert len(gold_tr) >= 15
+    assert len({g["id"] for g in gold_tr}) == len(gold_tr)
+    docs = {d["id"]: d for d in CORPUS["documents"]}
+    for g in gold_tr:
+        for e in g["evidence"]:
+            doc = docs[e["document"]]
+            assert doc["origin"] == g["origin"]
+            assert any(e["text"] in t for t in doc.get("pages") or [t for _, t in doc["sections"]]), g["id"]
+
+
+def test_harness_runs_on_turkish_gold_set():
+    gold_tr = read_jsonl(DATA / "gold_tr.jsonl")
+    embedder = SmokeEmbedder()
+    report = evaluate(build_index(CORPUS, embedder), embedder, SmokeReranker(), gold_tr, UNANSWERABLE)
+    assert set(report["modes"]) == {"dense", "sparse", "hybrid", "hybrid_rerank"}
+    for groups in report["modes"].values():
+        assert all(0.0 <= groups["all"][m] <= 1.0 for m in ("p@3", "hit@3", "r@5", "mrr"))

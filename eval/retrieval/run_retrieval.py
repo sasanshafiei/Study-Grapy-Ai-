@@ -20,12 +20,13 @@ from harness import DATA, build_index, evaluate, load_models, markdown, read_jso
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--models", choices=("smoke", "real"), default="smoke")
+    parser.add_argument("--gold", type=Path, default=DATA / "gold.jsonl", help="path to gold queries JSONL")
     parser.add_argument("--out", type=Path, default=None, help="directory for report.json and report.md")
     args = parser.parse_args()
     embedder, reranker = load_models(args.models)
     corpus = json.loads((DATA / "corpus.json").read_text(encoding="utf-8"))
     index = build_index(corpus, embedder)
-    report = evaluate(index, embedder, reranker, read_jsonl(DATA / "gold.jsonl"), read_jsonl(DATA / "unanswerable.jsonl"))
+    report = evaluate(index, embedder, reranker, read_jsonl(args.gold), read_jsonl(DATA / "unanswerable.jsonl"))
     report["setup"] = {"models": args.models, "embedder": f"{embedder.name}@{embedder.version}",
                        "reranker": reranker.name, "chunks": len(index.chunks)}
     title = f"AI-1 retrieval evaluation ({args.models} models: {embedder.name}, {reranker.name})"

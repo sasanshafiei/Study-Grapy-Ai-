@@ -1,0 +1,16 @@
+{"id": "tr01", "origin": "class", "question": "Hücre teorisine göre yeni hücreler nereden gelir?", "evidence": [{"document": "c1", "text": "every cell arises from a pre-existing cell"}]}
+{"id": "tr02", "origin": "class", "question": "Hücreleri ilk kez kim tanımladı ve neyi inceliyordu?", "evidence": [{"document": "c1", "text": "Robert Hooke first described cells in 1665 while examining cork"}]}
+{"id": "tr03", "origin": "class", "question": "Prokaryot bir hücrenin DNA'sı nerede bulunur?", "evidence": [{"document": "c1", "text": "Their DNA is located in a region called the nucleoid"}]}
+{"id": "tr04", "origin": "class", "question": "Hangi canlı grupları prokaryottur?", "evidence": [{"document": "c1", "text": "Bacteria and archaea are prokaryotes"}]}
+{"id": "tr05", "origin": "class", "question": "Çekirdeği çevreleyen çift katlı zara ne ad verilir?", "evidence": [{"document": "c1", "text": "surrounded by a double membrane called the nuclear envelope"}]}
+{"id": "tr06", "origin": "class", "question": "RNA çekirdekten dışarı nasıl çıkar?", "evidence": [{"document": "c1", "text": "Nuclear pores allow RNA molecules to leave the nucleus"}]}
+{"id": "tr07", "origin": "class", "question": "Plazma zarı hangi yapılardan oluşur?", "evidence": [{"document": "c1", "text": "The plasma membrane is a phospholipid bilayer with embedded proteins"}]}
+{"id": "tr08", "origin": "class", "question": "Oksijen hücre zarından kolayca geçerken iyonlar neden geçemez?", "evidence": [{"document": "c1", "text": "small nonpolar molecules such as oxygen cross it easily while ions need transport proteins"}]}
+{"id": "tr09", "origin": "class", "question": "Ribozomların amino asitleri hangi sırayla birleştireceğini ne belirler?", "evidence": [{"document": "c1", "text": "joining amino acids in the order specified by messenger RNA"}]}
+{"id": "tr10", "origin": "class", "question": "Granüllü endoplazmik retikulumun görevi nedir?", "evidence": [{"document": "c1", "text": "The rough endoplasmic reticulum is studded with ribosomes and folds proteins destined for secretion"}]}
+{"id": "tr11", "origin": "class", "question": "Golgi aygıtı proteinlere ne yapar?", "evidence": [{"document": "c1", "text": "The Golgi apparatus modifies, sorts and packages proteins into vesicles"}]}
+{"id": "tr12", "origin": "class", "question": "Lizozom enzimleri en iyi hangi pH değerinde çalışır?", "evidence": [{"document": "c1", "text": "work best at an acidic pH of about 4.5"}]}
+{"id": "tr13", "origin": "class", "question": "Bitki hücre duvarı hangi maddeden yapılmıştır?", "evidence": [{"document": "c1", "text": "a cell wall made of cellulose"}]}
+{"id": "tr14", "origin": "class", "question": "Bitki hücrelerindeki merkezi kofulun görevi nedir?", "evidence": [{"document": "c1", "text": "a large central vacuole that stores water and maintains turgor pressure"}]}
+{"id": "tr15", "origin": "class", "question": "ATP neden hücrenin enerji para birimi olarak adlandırılır ve enerjiyi nasıl açığa çıkarır?", "evidence": [{"document": "c2", "text": "Energy is released when the bond to the terminal phosphate group of ATP is hydrolysed"}]}
+{"id": "tr16", "origin": "class", "question": "Fotosentez ışık enerjisini neye dönüştürür?", "evidence": [{"document": "c2", "text": "Photosynthesis converts light energy into chemical energy stored in glucose"}]}
