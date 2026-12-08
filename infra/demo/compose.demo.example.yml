@@ -8,7 +8,8 @@
 # history, index topic tags) that are NOT approved for a shared deployment: keep this overlay to a laptop or a
 # disposable staging stack until CE + AI sign-off. The tracked docker-compose.yml defaults stay off.
 #
-# Five switches stay off until their activation step is done, and are set in .env, not here:
+# Five switches stay off until their activation step is done, and are set in .env, not here. For AI-2 (mastery,
+# recommendations, topics), `bash infra/demo/ai2-on.sh` does the steps and sets its switches after the probe passes:
 #   DEMO_MASTERY_DELIVERY=true    only after `python -m app.mastery.admin probe` reports `compatible`
 #   DEMO_AI_RECOMMENDATIONS=true  only with RECOMMENDATIONS_PROVIDER=real on ai-service
 #   DEMO_HARVEST=true             only with a real HARVEST_USER_AGENT contact and an opted-in course

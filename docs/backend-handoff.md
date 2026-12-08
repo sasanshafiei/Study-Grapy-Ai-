@@ -115,6 +115,12 @@ from the indexed lectures (§4 step 7, PROPOSED).
 
 ## 4. Activation order
 
+**AI-2 in one command** (steps 2, 3 and 7 on a disposable stack): `bash infra/demo/ai2-on.sh`. It fills in the
+missing AI-2 values in `.env` (it generates the epoch, namespace and pseudonym key once and never replaces them),
+recreates the services in this order, checks `/health`, the AI `admin status` and the `probe`, and turns the late
+switches on only after `compatible`. `--check` runs the checks alone and changes nothing. Topic extraction is
+included only when `.env` has `AI1_REAL=1` and the retriever login.
+
 1. **Indexing, chat, quiz, exams**: real AI-1 provider and logins (§2, §3), `AI_SERVICE_TOKEN` on both sides; the
    overlay's `INDEXING_ENABLED`, `CHAT_ENABLED`, `QUIZ_*`, `EXAMS_*`. Check `GET /api/v1/admin/overview` (switches)
    and upload one document: it must reach `indexed` in `GET /api/v1/admin/jobs`.
