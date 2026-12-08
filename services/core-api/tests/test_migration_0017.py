@@ -41,7 +41,7 @@ def _column(world) -> int:
 
 
 def _stream(world, state: str = "ready") -> tuple:
-    student = world.user("student")
+    student = world.user("student").id
     course = world.course(world.user("professor"))
     world.execute("INSERT INTO mastery_streams (user_id, course_id, state) VALUES (:u, :c, :s)",
                   u=student, c=course, s=state)  # fmt: skip
