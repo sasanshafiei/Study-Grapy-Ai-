@@ -36,6 +36,7 @@ from .pins import CANONICAL_UUID, MODEL_FIELD, PROTOCOL, Pins
 SERVICE = "ai-service"
 CAPABILITIES_PATH = "/ai/v1/mastery/capabilities"
 UPDATE_PATH = "/ai/v1/mastery/update"
+DELETE_PATH = "/ai/v1/mastery/delete"  # D9, decision 0003 (app/mastery/retention.py)
 ORDERING = "per_topic"
 MAX_EVENTS_LIMIT = 1000
 MAX_TIMESTAMP_CHARS = 40

@@ -30,13 +30,17 @@ def _migration(path: Path = MIGRATION):
 def test_the_migration_and_the_models_share_their_checks_verbatim():
     module = _migration()
     assert (module.revision, module.down_revision) == ("0015", "0014")
-    for name in ("SOURCE_WEBSITE_CHECK", "LLM_USAGE_SHAPE_CHECK", "ADMIN_AUDIT_ACTIONS", "ADMIN_AUDIT_SHAPE_CHECK"):
+    for name in ("SOURCE_WEBSITE_CHECK", "ADMIN_AUDIT_ACTIONS", "ADMIN_AUDIT_SHAPE_CHECK"):
         assert getattr(module, name) == getattr(schema_checks, name), name
+    # Revision 0017 let 'error' rows carry usage/1 values; its downgrade restores exactly this shape check.
+    shape = _migration(MIGRATION.parent / "0017_mastery_ai_state_deletion.py")
+    assert module.LLM_USAGE_SHAPE_CHECK == shape.PREVIOUS_LLM_USAGE_SHAPE_CHECK
+    assert shape.LLM_USAGE_SHAPE_CHECK == schema_checks.LLM_USAGE_SHAPE_CHECK
     # Revision 0016 widened the feature check ('topics'); its downgrade restores exactly this one.
     later = _migration(MIGRATION.parent / "0016_topic_extraction.py")
     assert module.LLM_USAGE_FEATURE_CHECK == later.PREVIOUS_LLM_USAGE_FEATURE_CHECK
     assert later.LLM_USAGE_FEATURE_CHECK == schema_checks.LLM_USAGE_FEATURE_CHECK
-    assert REQUIRED_SCHEMA_REVISION == head_revision() == "0016"
+    assert REQUIRED_SCHEMA_REVISION == head_revision() == "0017"
 
 
 def _state(world) -> tuple:
@@ -108,9 +112,10 @@ def test_the_schema_refuses_malformed_sites_and_usage_rows(world):
     ok = {"f": "quiz", "c": course, "o": "ok", "h": 200, "ms": 950, "m": "llama3.2:3b", "p": "quiz/1",
           "i": 1200, "out": 300, "r": 900}  # fmt: skip
     world.execute(usage, **ok)
-    for bad in ({"f": "embedding"}, {"o": "maybe"}, {"ms": -1}, {"o": "ok", "h": 503}, {"o": "error", "h": 503},
-                {"m": None}, {"i": -5}, {"o": "timeout", "h": None}):  # fmt: skip
+    for bad in ({"f": "embedding"}, {"o": "maybe"}, {"ms": -1}, {"o": "ok", "h": 503}, {"m": None}, {"i": -5},
+                {"o": "timeout", "h": None}):  # fmt: skip
         _fails(world, usage, **{**ok, **bad})
+    world.execute(usage, **{**ok, "o": "error", "h": 503})  # revision 0017: a failed call keeps its usage values
     world.execute(usage, **{**ok, "o": "timeout", "h": None, "m": None, "p": None, "i": None, "out": None, "r": None})
     world.execute("DELETE FROM courses WHERE id = :c", c=course)  # usage rows go with their course
     assert world.scalar("SELECT count(*) FROM llm_usage WHERE course_id = :c", c=course) == 0

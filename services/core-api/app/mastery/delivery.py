@@ -10,6 +10,7 @@
     delivering, lease expired --recovery--> ready | blocked   (counts as a failure)
     paused --maintenance, access restored--> ready
     blocked --operator retry (M10 seam)--> ready (same batch)
+    ready | paused | blocked --learner left the course--> deleting --> deleted   (D9, app/mastery/retention.py)
 
 Batches. A stream has at most one active batch. Its identity (batch_id, also the request
 id) and its exact membership (mastery_outbox.batch_id, immutable by trigger) are committed
@@ -653,11 +654,12 @@ def recover(session_factory: sessionmaker[Session], settings: Settings, limit: i
     return requeued, blocked
 
 
+# A 'deleting' stream (revision 0017, app/mastery/retention.py) travels the same way: the task sends its deletion.
 _DUE = """
     SELECT s.user_id, s.course_id FROM mastery_streams s
-    WHERE s.state = 'ready' AND s.next_attempt_at <= now()
+    WHERE s.state IN ('ready', 'deleting') AND s.next_attempt_at <= now()
       AND (s.last_dispatched_at IS NULL OR s.last_dispatched_at <= now() - :redispatch * interval '1 second')
-      AND (s.batch_id IS NOT NULL OR EXISTS (
+      AND (s.state = 'deleting' OR s.batch_id IS NOT NULL OR EXISTS (
             SELECT 1 FROM mastery_outbox o WHERE o.user_id = s.user_id AND o.course_id = s.course_id
             AND o.status = 'pending'))
     ORDER BY s.next_attempt_at, s.user_id, s.course_id LIMIT :limit

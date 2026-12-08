@@ -6,7 +6,8 @@ attempt with the returned counters), in one transaction, optionally with an expl
 submitted_at so that days and weeks can be tested. Every M7 and M8 database rule applies.
 
 FakeMastery is an httpx.MockTransport handler implementing studygraph.mastery/1 with
-per-(epoch, learner, topic) state and deduplication by event id; it never opens a socket.
+per-(epoch, learner, topic) state and deduplication by event id, and the D9 deletion of a
+learner's state (POST /ai/v1/mastery/delete); it never opens a socket.
 """
 
 from __future__ import annotations
@@ -154,6 +155,9 @@ class FakeMastery:
     applied: dict = field(default_factory=dict)  # (epoch, learner, topic) -> set of event ids
     tamper: object = None  # optional callable(body) -> body
     on_request: object = None  # optional callable(), run when an update request arrives (while it is in flight)
+    deletions: list = field(default_factory=list)  # bodies of POST /ai/v1/mastery/delete
+    delete_mode: str = "ok"  # "ok" | "timeout" | "http_409" | "http_500"
+    delete_tamper: object = None  # optional callable(body) -> body for the deletion answer
 
     def capabilities(self) -> dict:
         return {"protocol": "studygraph.mastery/1", "service": "ai-service", "mock": self.mock, "model": self.model,
@@ -183,6 +187,8 @@ class FakeMastery:
         if request.url.path == "/ai/v1/mastery/capabilities":
             self.probes += 1
             return _json(200, self.capabilities())
+        if request.url.path == "/ai/v1/mastery/delete":
+            return self._delete(request)
         assert request.url.path == "/ai/v1/mastery/update"
         body = json.loads(request.content)
         self.requests.append(body)
@@ -201,6 +207,22 @@ class FakeMastery:
             raise httpx.ReadTimeout("lost", request=request)
         if self.tamper is not None:
             response = self.tamper(response)
+        return _json(200, response)
+
+    def _delete(self, request: httpx.Request) -> httpx.Response:
+        body = json.loads(request.content)
+        self.deletions.append(body)
+        if self.delete_mode == "timeout":
+            raise httpx.ReadTimeout("slow", request=request)
+        if self.delete_mode.startswith("http_"):
+            status = int(self.delete_mode[5:])
+            return _json(status, {"error": {"code": "reference_conflict" if status == 409 else "internal",
+                                            "message": "no", "retryable": status != 409}})  # fmt: skip
+        gone = [k for k in self.applied if k[0] == body["state_epoch"] and k[1] == body["learner_ref"]]
+        events = sum(len(self.applied.pop(k)) for k in gone)
+        response = {**body, "mock": self.mock, "deleted_topics": len(gone), "deleted_events": events}
+        if self.delete_tamper is not None:
+            response = self.delete_tamper(response)
         return _json(200, response)
 
     def transport(self) -> httpx.MockTransport:

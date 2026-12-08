@@ -32,7 +32,7 @@ SPEC = yaml.safe_load((CONTRACT / "ai-service.openapi.yaml").read_text())
 POSTS = {"index": "documents", "chat": "answer", "quiz": "generate", "mastery": "update"}
 # AI profiles with no CE adapter yet; their conformance is in test_ai_recommendations_contract.py.
 AI_ONLY = {"recommendations": "rank"}
-# Further operations of a CE profile with no CE consumer yet (test_ai_mastery_delete_contract.py).
+# Further operations of a CE profile, checked in their own file (test_ai_mastery_delete_contract.py).
 EXTRA_OPERATIONS = {"/ai/v1/mastery/delete"}
 TOKEN = "fixture-only-test-credential-of-32-characters"
 
