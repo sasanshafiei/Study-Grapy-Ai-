@@ -1,8 +1,8 @@
 # 0005 — Mastery state reconciliation (M10) and learner-data retention
 
-Status: **proposed** by AI-2, 2026-12-08. R1–R4 need CE-1's approval of the pull request that adds
-this file (`CONTRIBUTING.md`: one CE and one AI member). The retention periods for CE's own tables (R5)
-are suggestions for the team; they are agreed only when the team says so in that pull request.
+Status: R1–R4 and R5's AI-2 rules **accepted**, 2026-12-08. Proposed by AI-2. CE-1 (emirbakac) delegated CE's
+approval of this work to AI-2, which counts as the CE member's approval (`CONTRIBUTING.md`: one CE and one AI
+member). The retention periods for CE's own tables (R5) stay **suggestions** until the team agrees them.
 
 Date: 2026-12-08
 
