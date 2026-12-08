@@ -162,8 +162,10 @@ Limits:
 
 - the corpus is tiny and written for evaluation;
 - there was no chemistry material to test on (the demo course's map is General Chemistry);
-- the plan's Table 6 metric, harvest precision (≥ 80% of fetched pages relevant), needs real harvesting
-  and a reviewer, and is not measured here.
+- the plan's Table 6 metric, harvest precision (≥ 80% of fetched pages relevant), is measured in
+  [eval/harvest](../eval/harvest/README.md), not here. Human ratings are still to come. The provisional
+  draft rating there gives 0.31 for these queries, and the "… worked example" and "… practice questions"
+  queries account for most of the loss on Wikipedia.
 
 Typical misses are broad words used as subjects ("Oxygen") and descriptive phrases ("Human muscle cells").
 Approval stays human (item 5 above).

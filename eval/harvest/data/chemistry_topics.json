@@ -1,0 +1,30 @@
+{
+  "description": "A General Chemistry topic map for the harvest-precision evaluation: the four topics of the demo course (services/core-api/app/seed/demo_topics.json) followed by 21 topics covering the rest of a first-year course (the chapter themes of OpenStax Chemistry 2e). Written as an operator would name course topics; each topic's harvest query is the text derived from its name (app/harvest/queries.py derive_query), the default an operator approves.",
+  "topics": [
+    "Stoichiometry",
+    "Chemical equilibrium",
+    "Acids and bases",
+    "Thermochemistry",
+    "Atomic structure",
+    "Electron configuration",
+    "Periodic table",
+    "Chemical bonding",
+    "Molecular geometry",
+    "Ideal gas law",
+    "Intermolecular forces",
+    "Colligative properties",
+    "Chemical kinetics",
+    "Le Chatelier's principle",
+    "Buffer solutions",
+    "Solubility equilibrium",
+    "Entropy",
+    "Gibbs free energy",
+    "Electrochemistry",
+    "Redox reactions",
+    "Nuclear chemistry",
+    "Organic chemistry",
+    "Transition metals",
+    "Phase diagrams",
+    "Molar concentration"
+  ]
+}
