@@ -4,8 +4,8 @@
 with two changes to the exchange below, and CE's adapter exists behind `TOPIC_EXTRACTION_ENABLED` plus the
 `TOPIC_EXTRACTION_ACCEPT_PROPOSED_PROTOCOL` acknowledgement ([CE adapter](#ce-adapter-revision-0016-proposed-off-by-default)).
 The `studygraph.topics/1` protocol is still PROPOSED and not in the shared contract: both switches stay off on
-shared stacks until CE and AI-2 sign off. Until then a course's topics come from an operator's import
-(`python -m app.topics.admin import`, [course-topics.md](course-topics.md)) or the demo seed. This page is the
+shared stacks until CE and AI-2 sign off ([decision 0004](decisions/0004-topics-signoff.md), proposed). Until
+then a course's topics come from an operator's import (`python -m app.topics.admin import`, [course-topics.md](course-topics.md)) or the demo seed. This page is the
 exchange both sides build against.
 
 ## Proposed exchange (studygraph.topics/1)
@@ -64,7 +64,8 @@ Errors use the shared envelope `{"error": {"code", "message", "retryable"}}`.
 
 ## Open decisions
 
-The CE adapter takes the answers below. They are implementation defaults, not agreed until the sign-off:
+The CE adapter takes the answers below. They are implementation defaults, not agreed until the sign-off
+([decision 0004](decisions/0004-topics-signoff.md), T4, proposed):
 
 - **Identity and merge:** a topic is matched by `topic_key` (NFC, collapsed whitespace, casefold). A name that
   already exists keeps its id, name, mastery, questions, attempts and approved queries. Re-extraction only adds
@@ -79,7 +80,7 @@ The CE adapter takes the answers below. They are implementation defaults, not ag
 
 `TOPICS_PROVIDER=real` serves `GET /ai/v1/topics/capabilities` and `POST /ai/v1/topics/extract`
 (`services/ai-service/app/topics/`). The default, `fixture`, leaves both paths 404: like AI-1's exam/1,
-the profile is not in the shared contract and has no fixture, and no CE adapter exists. It needs an
+the profile is not in the shared contract and has no fixture. It needs an
 `AI1_REAL=1` image (psycopg, snowballstemmer) and `AI1_RETRIEVER_DATABASE_URL`; without the URL both paths
 answer 503 `unconfigured`. It reads `public.retrieve_index_chunks(course, ['class'])` with AI-1's
 retriever role and nothing else: no new role, grant, table access or migration. There is no LLM call, so
