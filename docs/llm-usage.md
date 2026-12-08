@@ -12,7 +12,7 @@ shared client `app/chat/client.py` (`_exchange`), `app/admin/observability.py` (
 | `course_id` | the course of the request (rows are deleted with the course) |
 | `outcome`, `http_status` | `ok` (2xx), `error` (any other status, or a transport/framing failure without one), `timeout` (deadline or socket timeout) |
 | `latency_ms` | measured by core-api around the whole call |
-| `model`, `prompt_version`, `input_tokens`, `output_tokens`, `reported_latency_ms` | only from the PROPOSED usage/1 response headers, only on a successful call, only while `LLM_USAGE_ACCEPT_PROPOSED_HEADERS=true` |
+| `model`, `prompt_version`, `input_tokens`, `output_tokens`, `reported_latency_ms` | only from the PROPOSED usage/1 response headers, only while `LLM_USAGE_ACCEPT_PROPOSED_HEADERS=true`; on successful **and** failed calls (a provider that fails after its LLM calls still reports the tokens it used) |
 
 Not recorded: capability probes, embedding/index calls, mastery delivery, the user, the question, the answer,
 the prompt, or any credential. A cancelled call (the client went away) is not recorded. A failed insert is
@@ -30,8 +30,10 @@ not agreed: keep `LLM_USAGE_ACCEPT_PROPOSED_HEADERS` off on shared stacks until 
 CE takes the six headers `X-StudyGraph-Usage-Profile`, `-Model`, `-Prompt-Version`, `-Latency-Ms`,
 `-Input-Tokens`, `-Output-Tokens` only when each appears exactly once, the profile is `studygraph.usage/1`,
 model and prompt match `[A-Za-z0-9][A-Za-z0-9._:/+-]{0,99}` and the numbers are plain unsigned integers below
-10^9; otherwise none of them is stored (`unknown` counts as missing). `X-StudyGraph-Execution-Id` is not
-stored.
+10^9; otherwise none of them is stored. `unknown` in any of them means "not reported": none of the six is
+stored for that call. `X-StudyGraph-Execution-Id` is not stored, so CE does not deduplicate by it (CE never retries
+a generative call). Headers CE did not ask for are ignored. AI-2's ranker and topic extractor make no LLM call; once
+they answer usage/1 they report their model, the model version as prompt version, and `0` tokens.
 
 ## Admin summary
 

@@ -200,11 +200,12 @@ class AiChatClient:
             raw = await self._send(method, path, body, deadline=deadline, max_bytes=max_bytes, reported=reported)
         except ChatUpstreamError as exc:
             outcome = "timeout" if exc.code in ("deadline", "timeout") else "error"
-            await self._record(usage.Call(feature, course, outcome, None, _elapsed_ms(started)))
+            await self._record(usage.Call(feature, course, outcome, None, _elapsed_ms(started),
+                                          reported[0] if reported else None))  # headers came before the failure
             raise
         ok = 200 <= raw.status < 300
         await self._record(usage.Call(feature, course, "ok" if ok else "error", raw.status, _elapsed_ms(started),
-                                      reported[0] if ok and reported else None))  # fmt: skip
+                                      reported[0] if reported else None))  # fmt: skip
         return raw
 
     async def _record(self, call: usage.Call) -> None:

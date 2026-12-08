@@ -5,8 +5,10 @@ AI service (the shared client in app/chat/client.py): feature, course, outcome, 
 prompt version, token counts and the service's own latency are added only from the PROPOSED usage/1 response
 headers (docs/ai-provider-handoff.md "Proposed usage metadata"), and only while
 LLM_USAGE_ACCEPT_PROPOSED_HEADERS is on: the client then asks for them with the request header
-X-StudyGraph-Usage-Profile: studygraph.usage/1. A header set that is incomplete, repeated, malformed or
-`unknown` is ignored as a whole (the call is still recorded, without those values).
+X-StudyGraph-Usage-Profile: studygraph.usage/1. A header set that is incomplete, repeated or malformed, or that
+has `unknown` in any field, is ignored as a whole (the call is still recorded, without those values). The values
+are stored for failed calls too (an error status with the headers), because a provider that failed after its LLM
+calls has still used tokens.
 
 Recording never changes the call's result: a failed insert is logged (class + SQLSTATE) and dropped. No user,
 question, answer, prompt or credential is stored. Capability probes are not recorded.
@@ -39,6 +41,7 @@ HEADERS = ("x-studygraph-usage-profile", "x-studygraph-model", "x-studygraph-pro
            "x-studygraph-latency-ms", "x-studygraph-input-tokens", "x-studygraph-output-tokens")  # fmt: skip
 _LABEL = re.compile(r"[A-Za-z0-9][A-Za-z0-9._:/+-]{0,99}")  # the proposal's model/prompt alphabet
 _COUNT = re.compile(r"0|[1-9][0-9]{0,8}")  # 0 .. 999,999,999
+UNKNOWN = "unknown"  # usage/1: a field the provider could not measure; the whole set then counts as not reported
 _INSERT = text(
     "INSERT INTO llm_usage (feature, course_id, outcome, http_status, latency_ms, model, prompt_version, "
     "input_tokens, output_tokens, reported_latency_ms) "
@@ -63,6 +66,8 @@ def reported_usage(headers) -> Reported | None:
         if len(found) != 1:
             return None
         values.append(found[0])
+    if UNKNOWN in values:
+        return None
     profile, model, prompt, latency, tokens_in, tokens_out = values
     if profile != PROFILE or not _LABEL.fullmatch(model) or not _LABEL.fullmatch(prompt):
         return None
@@ -78,7 +83,7 @@ class Call:
     outcome: str  # ok | error | timeout
     http_status: int | None
     latency_ms: int
-    reported: Reported | None = None
+    reported: Reported | None = None  # usage/1 values, on success or failure, when the response carried them
 
 
 def course_id_of(value: object) -> uuid.UUID | None:
@@ -97,7 +102,7 @@ class UsageRecorder:
         self._factory = factory
 
     def __call__(self, call: Call) -> None:
-        reported = call.reported if call.outcome == "ok" else None
+        reported = call.reported
         try:
             with self._factory() as session:
                 session.execute(text("SET LOCAL statement_timeout = '2s'"))
