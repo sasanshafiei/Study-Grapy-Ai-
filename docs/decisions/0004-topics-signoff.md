@@ -43,7 +43,8 @@ by CE-1, as for mastery and the ranker. CE refuses any other model and any `mock
 *Pin upgrade, 2026-12-08:* `studygraph-topics` / `0.2.0`, approved for CE-1 (whose work AI-2 has taken over
 with CE-1's permission). Only the queries changed: the web-search phrasings "… worked example" and "… practice
 questions" are gone, after the harvest-precision evaluation ([eval/harvest](../../eval/harvest/README.md)).
-Topics, names, evidence and the exchange are unchanged. CE's pin (`app/topics/protocol.py`) moves with it.
+Topics, names, evidence and the exchange are unchanged. CE's pin (`app/topics/protocol.py`) moves with it, and
+`contracts/fixtures/topics.json` is regenerated from 0.2.0 (its model-mismatch vector is now 0.1.0).
 
 **T3 — What AI-2 guarantees.**
 
