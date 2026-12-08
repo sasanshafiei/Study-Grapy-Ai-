@@ -312,17 +312,14 @@ class Settings(BaseSettings):
     ai_recommendations_enabled: bool = False
     # Absolute bound on the AI part of one dashboard request (capability probe + ranking).
     ai_recommendations_deadline_seconds: float = Field(default=3.0, gt=0, le=10)
-    # Topic extraction (REQ-036) over the PROPOSED studygraph.topics/1 (docs/topic-extraction-handoff.md, "CE
-    # adapter"). Off by default and fails closed. While on, the dispatch tick (worker-maintenance, database only)
+    # Topic extraction (REQ-036) over studygraph.topics/1, agreed in decision 0004 (docs/topic-extraction-handoff.md,
+    # "CE adapter"). Off by default and fails closed. While on, the dispatch tick (worker-maintenance, database only)
     # finds courses whose indexed class material changed since their last extraction and queues one extraction per
     # course on the index queue; worker-index calls the AI service, verifies the reply and adds the new topics and
     # their 3..5 query candidates (never renames or deletes). Candidates are proposals: an operator still approves
-    # each exact text (app/harvest/queries.py). Set the flag on worker-maintenance AND worker-index. Because topics/1
-    # is not an approved shared protocol, TOPIC_EXTRACTION_ENABLED is refused unless
-    # TOPIC_EXTRACTION_ACCEPT_PROPOSED_PROTOCOL=true says so explicitly (disposable or rehearsal stacks only, until
-    # the CE + AI sign-off is recorded).
+    # each exact text (app/harvest/queries.py). Set the flag on worker-maintenance AND worker-index. The former
+    # TOPIC_EXTRACTION_ACCEPT_PROPOSED_PROTOCOL acknowledgement is retired (0004); a leftover value is ignored.
     topic_extraction_enabled: bool = False
-    topic_extraction_accept_proposed_protocol: bool = False
     # Absolute bound on each of the two calls (capability probe, extraction).
     topic_extraction_deadline_seconds: float = Field(default=30.0, gt=0, le=120)
     topic_extraction_max_topics: int = Field(default=20, ge=1, le=20)
@@ -498,11 +495,6 @@ class Settings(BaseSettings):
             raise ValueError(
                 "EXAM_GENERATION_ENABLED cannot be true while studygraph.exam/1 is PROPOSED and unapproved: set "
                 "EXAM_GENERATION_ACCEPT_PROPOSED_PROTOCOL=true only on a disposable stack until CE + AI sign-off"
-            )
-        if self.topic_extraction_enabled and not self.topic_extraction_accept_proposed_protocol:
-            raise ValueError(
-                "TOPIC_EXTRACTION_ENABLED cannot be true while studygraph.topics/1 is PROPOSED and unapproved: set "
-                "TOPIC_EXTRACTION_ACCEPT_PROPOSED_PROTOCOL=true only on a disposable stack until CE + AI sign-off"
             )
         if 2 * self.topic_extraction_deadline_seconds >= self.index_task_soft_time_limit_seconds:
             raise ValueError("2 * TOPIC_EXTRACTION_DEADLINE_SECONDS must be below INDEX_TASK_SOFT_TIME_LIMIT_SECONDS")

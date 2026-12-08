@@ -1,0 +1,227 @@
+{
+  "capabilities": {
+    "protocol": "studygraph.topics/1",
+    "service": "ai-service",
+    "mock": false,
+    "model": {
+      "name": "studygraph-topics",
+      "version": "0.1.0"
+    },
+    "max_documents": 200,
+    "max_topics": 20,
+    "min_queries_per_topic": 3,
+    "max_queries_per_topic": 5,
+    "origins": [
+      "class"
+    ]
+  },
+  "request": {
+    "protocol": "studygraph.topics/1",
+    "request_id": "00000000-0000-0000-0000-0000000003eb",
+    "course_id": "00000000-0000-0000-0000-0000000003e8",
+    "documents": [
+      {
+        "document_id": "00000000-0000-0000-0000-0000000003e9",
+        "content_digest": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1"
+      },
+      {
+        "document_id": "00000000-0000-0000-0000-0000000003ea",
+        "content_digest": "b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2"
+      }
+    ],
+    "max_topics": 4,
+    "max_queries_per_topic": 3
+  },
+  "response": {
+    "protocol": "studygraph.topics/1",
+    "request_id": "00000000-0000-0000-0000-0000000003eb",
+    "mock": false,
+    "course_id": "00000000-0000-0000-0000-0000000003e8",
+    "model": {
+      "name": "studygraph-topics",
+      "version": "0.1.0"
+    },
+    "topics": [
+      {
+        "name": "Partial pressure",
+        "query_candidates": [
+          "partial pressure",
+          "partial pressure explained",
+          "partial pressure worked example"
+        ],
+        "evidence": [
+          {
+            "document_id": "00000000-0000-0000-0000-0000000003ea",
+            "chunk_id": "f1b9a486-891d-5c67-9e66-b00b0b9f0a56"
+          }
+        ]
+      },
+      {
+        "name": "Ideal gas law",
+        "query_candidates": [
+          "ideal gas law",
+          "ideal gas law explained",
+          "ideal gas law worked example"
+        ],
+        "evidence": [
+          {
+            "document_id": "00000000-0000-0000-0000-0000000003ea",
+            "chunk_id": "08409e95-5168-5687-847c-0f3f5e9579cc"
+          }
+        ]
+      },
+      {
+        "name": "Buffer solution",
+        "query_candidates": [
+          "buffer solution",
+          "buffer solution acid",
+          "buffer solution explained"
+        ],
+        "evidence": [
+          {
+            "document_id": "00000000-0000-0000-0000-0000000003e9",
+            "chunk_id": "4311d33b-d11a-5dde-bb7d-0934d13f1e21"
+          }
+        ]
+      },
+      {
+        "name": "Acid",
+        "query_candidates": [
+          "acid",
+          "acid conjugate base",
+          "acid explained"
+        ],
+        "evidence": [
+          {
+            "document_id": "00000000-0000-0000-0000-0000000003e9",
+            "chunk_id": "f42565bf-71d0-5f8a-b700-957717f3ee42"
+          },
+          {
+            "document_id": "00000000-0000-0000-0000-0000000003e9",
+            "chunk_id": "4311d33b-d11a-5dde-bb7d-0934d13f1e21"
+          }
+        ]
+      }
+    ]
+  },
+  "material": [
+    {
+      "document_id": "00000000-0000-0000-0000-0000000003e9",
+      "chunk_id": "f42565bf-71d0-5f8a-b700-957717f3ee42",
+      "locator": {
+        "page": 1
+      },
+      "text": "An acid donates a proton and a base accepts a proton. Every acid has a conjugate base."
+    },
+    {
+      "document_id": "00000000-0000-0000-0000-0000000003e9",
+      "chunk_id": "4311d33b-d11a-5dde-bb7d-0934d13f1e21",
+      "locator": {
+        "page": 2
+      },
+      "text": "A buffer solution resists changes in pH. A buffer solution contains a weak acid and its conjugate base."
+    },
+    {
+      "document_id": "00000000-0000-0000-0000-0000000003ea",
+      "chunk_id": "08409e95-5168-5687-847c-0f3f5e9579cc",
+      "locator": {
+        "page": 1
+      },
+      "text": "The ideal gas law relates pressure, volume and temperature. The ideal gas law assumes no attraction."
+    },
+    {
+      "document_id": "00000000-0000-0000-0000-0000000003ea",
+      "chunk_id": "f1b9a486-891d-5c67-9e66-b00b0b9f0a56",
+      "locator": {
+        "page": 2
+      },
+      "text": "Partial pressure is the pressure one gas would exert alone. Partial pressure adds up to the total."
+    }
+  ],
+  "invalid_responses": [
+    {
+      "path": [
+        "mock"
+      ],
+      "value": true,
+      "schema_valid": true
+    },
+    {
+      "path": [
+        "request_id"
+      ],
+      "value": "00000000-0000-0000-0000-000000000412",
+      "schema_valid": true
+    },
+    {
+      "path": [
+        "course_id"
+      ],
+      "value": "00000000-0000-0000-0000-000000000413",
+      "schema_valid": true
+    },
+    {
+      "path": [
+        "model",
+        "version"
+      ],
+      "value": "0.2.0",
+      "schema_valid": true
+    },
+    {
+      "path": [
+        "topics",
+        0,
+        "evidence",
+        0,
+        "chunk_id"
+      ],
+      "value": "00000000-0000-0000-0000-000000000414",
+      "schema_valid": true
+    },
+    {
+      "path": [
+        "topics",
+        1,
+        "name"
+      ],
+      "value": "Partial pressure",
+      "schema_valid": true
+    },
+    {
+      "path": [
+        "topics"
+      ],
+      "value": [],
+      "schema_valid": false
+    },
+    {
+      "path": [
+        "topics",
+        0,
+        "query_candidates"
+      ],
+      "value": [
+        "partial pressure",
+        "partial pressure explained"
+      ],
+      "schema_valid": false
+    },
+    {
+      "path": [
+        "topics",
+        0,
+        "evidence"
+      ],
+      "value": [],
+      "schema_valid": false
+    },
+    {
+      "path": [
+        "protocol"
+      ],
+      "value": "studygraph.topics/2",
+      "schema_valid": false
+    }
+  ]
+}

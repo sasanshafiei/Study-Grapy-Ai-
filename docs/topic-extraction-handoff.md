@@ -1,14 +1,15 @@
 # Topic extraction: handoff contract (AI-2 → CE-1)
 
-**Status:** AI-2's provider exists behind `TOPICS_PROVIDER=real` ([AI-2 provider](#ai-2-provider-proposed-implemented-behind-a-switch)),
-with two changes to the exchange below, and CE's adapter exists behind `TOPIC_EXTRACTION_ENABLED` plus the
-`TOPIC_EXTRACTION_ACCEPT_PROPOSED_PROTOCOL` acknowledgement ([CE adapter](#ce-adapter-revision-0016-proposed-off-by-default)).
-The `studygraph.topics/1` protocol is still PROPOSED and not in the shared contract: both switches stay off on
-shared stacks until CE and AI-2 sign off ([decision 0004](decisions/0004-topics-signoff.md), proposed). Until
-then a course's topics come from an operator's import (`python -m app.topics.admin import`, [course-topics.md](course-topics.md)) or the demo seed. This page is the
+**Status:** AI-2's provider exists behind `TOPICS_PROVIDER=real` ([AI-2 provider](#ai-2-provider-behind-a-switch)),
+with two changes to the exchange below, and CE's adapter exists behind `TOPIC_EXTRACTION_ENABLED`
+([CE adapter](#ce-adapter-revision-0016-off-by-default)). CE and AI-2 signed off `studygraph.topics/1` in
+[decision 0004](decisions/0004-topics-signoff.md) (accepted 2026-12-08). The two paths, with both changes, are in
+the shared contract (`contracts/ai-service.openapi.yaml`, `topicsCapabilities` and `topicsExtract`); the
+published example is `contracts/fixtures/topics.json`. Both switches are off in the tracked compose and may
+be turned on together on a stack. While they are off, a course's topics come from an operator's import (`python -m app.topics.admin import`, [course-topics.md](course-topics.md)) or the demo seed. This page is the
 exchange both sides build against.
 
-## Proposed exchange (studygraph.topics/1)
+## Exchange (studygraph.topics/1)
 
 `POST /ai/v1/topics/extract`, bearer service token, `X-StudyGraph-Protocol: studygraph.topics/1`, bounded
 synchronous call (no job polling), plus `GET /ai/v1/topics/capabilities` like the other profiles.
@@ -44,10 +45,10 @@ Errors use the shared envelope `{"error": {"code", "message", "retryable"}}`.
   addresses, course codes, join codes or identifiers (CE screens them again; the guarantee is AI-2's).
 - Deterministic for the same input and model version; usage/1 headers if that proposal is agreed.
 
-## What CE-1 must build when the endpoint exists (built: [CE adapter](#ce-adapter-revision-0016-proposed-off-by-default))
+## What CE-1 must build when the endpoint exists (built: [CE adapter](#ce-adapter-revision-0016-off-by-default))
 
-1. Client and gate: reuse the shared AI client (`app/chat/client.py`), behind `TOPIC_EXTRACTION_ENABLED` and an
-   `..._ACCEPT_PROPOSED_PROTOCOL` acknowledgement, like exam/1. Add `topics` to `llm_usage_feature_check`
+1. Client and gate: reuse the shared AI client (`app/chat/client.py`), behind `TOPIC_EXTRACTION_ENABLED` (the
+   proposal-era acknowledgement was retired by decision 0004). Add `topics` to `llm_usage_feature_check`
    (migration).
 2. Verification: course scope, every evidence section exists in an indexed document of the course with the sent
    digest, limits above; anything else rejects the whole response.
@@ -64,8 +65,8 @@ Errors use the shared envelope `{"error": {"code", "message", "retryable"}}`.
 
 ## Open decisions
 
-The CE adapter takes the answers below. They are implementation defaults, not agreed until the sign-off
-([decision 0004](decisions/0004-topics-signoff.md), T4, proposed):
+The CE adapter takes the answers below. They were agreed in the sign-off
+([decision 0004](decisions/0004-topics-signoff.md), T4, accepted):
 
 - **Identity and merge:** a topic is matched by `topic_key` (NFC, collapsed whitespace, casefold). A name that
   already exists keeps its id, name, mastery, questions, attempts and approved queries. Re-extraction only adds
@@ -76,11 +77,11 @@ The CE adapter takes the answers below. They are implementation defaults, not ag
 - **Who approves:** an operator with database access (`python -m app.harvest.admin approve-query`). An API for
   professors is not built.
 
-## AI-2 provider (PROPOSED, implemented behind a switch)
+## AI-2 provider (behind a switch)
 
 `TOPICS_PROVIDER=real` serves `GET /ai/v1/topics/capabilities` and `POST /ai/v1/topics/extract`
-(`services/ai-service/app/topics/`). The default, `fixture`, leaves both paths 404: like AI-1's exam/1,
-the profile is not in the shared contract and has no fixture. It needs an
+(`services/ai-service/app/topics/`). The default, `fixture`, serves only the published example
+(`contracts/fixtures/topics.json`, generated from this extractor) marked `mock: true`, which CE refuses. It needs an
 `AI1_REAL=1` image (psycopg, snowballstemmer) and `AI1_RETRIEVER_DATABASE_URL`; without the URL both paths
 answer 503 `unconfigured`. It reads `public.retrieve_index_chunks(course, ['class'])` with AI-1's
 retriever role and nothing else: no new role, grant, table access or migration. There is no LLM call, so
@@ -102,7 +103,8 @@ Further details: `max_queries_per_topic` is 3..5, at most 200 documents, `max_to
 chunks per topic, and 422 `insufficient_material` when the material yields no topic. Capabilities:
 `{"protocol", "service", "mock": false, "model", "max_documents": 200, "max_topics": 20,
 "min_queries_per_topic": 3, "max_queries_per_topic": 5, "origins": ["class"]}`. Schemas and the
-response rules are in `app/topics/protocol.py`. `check_response` runs on every response before it is sent.
+response rules are in `app/topics/protocol.py` (a stricter subset of the shared schemas). `check_response` runs
+on every response before it is sent.
 
 ### Method: `studygraph-topics` 0.1.0, deterministic
 
@@ -168,7 +170,7 @@ Limits:
 Typical misses are broad words used as subjects ("Oxygen") and descriptive phrases ("Human muscle cells").
 Approval stays human (item 5 above).
 
-## CE adapter (revision 0016, PROPOSED, off by default)
+## CE adapter (revision 0016, off by default)
 
 Code: `services/core-api/app/topics/protocol.py` (request, capabilities and reply verification),
 `client.py` (subclass of the shared `AiChatClient`: same transport, framing and usage recording) and
@@ -181,13 +183,14 @@ migration is `0016_topic_extraction.py`. CE supports both of AI-2's changes: evi
 | Variable | Default | Where | Effect |
 | --- | --- | --- | --- |
 | `TOPIC_EXTRACTION_ENABLED` | `false` | worker-maintenance, worker-index | sweep and run extractions |
-| `TOPIC_EXTRACTION_ACCEPT_PROPOSED_PROTOCOL` | `false` | same | required while the flag is on (settings refuse otherwise); disposable stacks only until the sign-off |
 | `TOPIC_EXTRACTION_DEADLINE_SECONDS` | `30` | worker-index | one bounded call; twice this must stay below the index soft time limit |
 | `TOPIC_EXTRACTION_MAX_TOPICS` / `_QUERIES_PER_TOPIC` | `20` / `5` | worker-index | clamped to the capabilities; queries 3..5 |
 | `TOPIC_EXTRACTION_RETRY_SECONDS` / `_MAX_FAILURES` | `600` / `5` | worker-maintenance | backoff after a failure of the same material |
 
 worker-index also needs `AI_SERVICE_TOKEN` while the flag is on; its preflight refuses to start without it.
-`infra/demo/compose.demo.example.yml` sets both switches from `DEMO_TOPIC_EXTRACTION`.
+The former `TOPIC_EXTRACTION_ACCEPT_PROPOSED_PROTOCOL` acknowledgement is retired (decision 0004); a leftover
+value is ignored.
+`infra/demo/compose.demo.example.yml` sets the switch from `DEMO_TOPIC_EXTRACTION`.
 
 ### Flow
 
@@ -238,4 +241,6 @@ derived name. Nothing is approved or searched automatically.
 - `tests/test_topics_extraction_db.py`: sweep, persistence, unchanged and new material, mock, foreign and stale
   rejection, backoff, course isolation, screens, multi-query approval.
 - `tests/test_migration_0016.py`: upgrade keeps data; downgrade refuses new state.
-- `contracts/tests/test_ce_topics_adapter.py`: CE's client and verifier against AI-2's real extractor.
+- `contracts/tests/test_ce_topics_adapter.py`: CE's client and verifier against AI-2's real extractor and the
+  shared fixture's negative vectors.
+- `contracts/tests/test_ai_topics_contract.py`: the shared schemas, the fixture and the fixture service.

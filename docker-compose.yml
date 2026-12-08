@@ -194,9 +194,10 @@ services:
       AI1_LLM_TIMEOUT_SECONDS: ${AI1_LLM_TIMEOUT_SECONDS:-}
       AI1_QUIZ_REGENERATE_WITHIN_SECONDS: ${AI1_QUIZ_REGENERATE_WITHIN_SECONDS:-}
       AI1_CHAT_SCOPES: ${AI1_CHAT_SCOPES:-class_only}
-      # AI-2 topic extraction, PROPOSED studygraph.topics/1 (docs/topic-extraction-handoff.md). "fixture" (default)
-      # serves nothing: the profile has no fixture. "real" needs an AI1_REAL=1 image and reads the course's
-      # indexed class chunks through AI1_RETRIEVER_DATABASE_URL only. No LLM, so no LLM cost.
+      # AI-2 topic extraction, studygraph.topics/1 (decision 0004, docs/topic-extraction-handoff.md). "fixture"
+      # (default) serves only the published example, marked mock, which core-api refuses. "real" needs an
+      # AI1_REAL=1 image and reads the course's indexed class chunks through AI1_RETRIEVER_DATABASE_URL only.
+      # No LLM, so no LLM cost.
       TOPICS_PROVIDER: ${TOPICS_PROVIDER:-fixture}
       # Downloaded embedding/reranker weights persist here (HF_HUB_OFFLINE=1 once they are present).
       HF_HOME: /data/models
@@ -239,8 +240,8 @@ services:
       ENVIRONMENT: development
       MASTERY_DELIVERY_ENABLED: "false"
       ANALYTICS_ENABLED: "false"
-      # Topic extraction (REQ-036, PROPOSED studygraph.topics/1): the dispatch tick finds courses whose indexed
-      # class material changed and queues one extraction each (database only). Off until CE + AI-2 sign-off.
+      # Topic extraction (REQ-036, studygraph.topics/1, decision 0004): the dispatch tick finds courses whose
+      # indexed class material changed and queues one extraction each (database only). Off by default.
       TOPIC_EXTRACTION_ENABLED: "false"
       # Dispatch needs the complete pins (x-mastery-pins above), never AI_SERVICE_TOKEN: it calls no upstream.
       <<: *mastery-pins
