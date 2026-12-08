@@ -565,6 +565,16 @@ export const mockApi: Api = {
     return [COURSE];
   },
 
+  async joinCourse() {
+    await wait(200);
+    return COURSE;
+  },
+
+  async createCourse() {
+    await wait(200);
+    return COURSE;
+  },
+
   async listTopics() {
     await wait(80);
     return TOPICS;

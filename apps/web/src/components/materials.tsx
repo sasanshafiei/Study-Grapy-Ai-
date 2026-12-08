@@ -155,7 +155,7 @@ export function Materials({ canManage }: { canManage: boolean }) {
             ref={fileInput}
             type="file"
             multiple
-            accept=".pdf,.pptx,.docx,.txt,.md"
+            accept=".pdf,.pptx"
             className="sr-only"
             aria-label="Upload files"
             tabIndex={-1}

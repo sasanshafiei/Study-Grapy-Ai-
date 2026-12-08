@@ -264,6 +264,8 @@ export function AppShell({ role, children }: { role: Role; children: ReactNode }
           {needsCourse && !course ? (
             courses.error ? (
               <ErrorNote error={courses.error} onRetry={courses.reload} />
+            ) : courses.data ? (
+              <NoCourse role={role} onDone={courses.reload} />
             ) : (
               <LoadingLines label="Loading your course" />
             )
@@ -273,5 +275,66 @@ export function AppShell({ role, children }: { role: Role; children: ReactNode }
         </CourseContext.Provider>
       </main>
     </div>
+  );
+}
+
+/**
+ * First visit with no course yet: students join with the professor's code,
+ * professors create one. Shown only when the course list loaded and is empty.
+ */
+function NoCourse({ role, onDone }: { role: Role; onDone: () => void }) {
+  const professor = role === "professor";
+  const [first, setFirst] = useState("");
+  const [second, setSecond] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<unknown>(null);
+
+  async function submit(event: React.FormEvent) {
+    event.preventDefault();
+    setBusy(true);
+    setError(null);
+    try {
+      if (professor) await api.createCourse(first.trim(), second.trim());
+      else await api.joinCourse(first.trim());
+      onDone();
+    } catch (reason) {
+      setError(reason);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const field =
+    "mt-1 w-full rounded-xl border border-rule bg-surface px-3 py-2 text-ink outline-none focus-visible:outline-2 focus-visible:outline-focus";
+
+  return (
+    <section className="mx-auto max-w-md rounded-3xl border border-rule bg-surface p-6 shadow-[var(--shadow-card)]">
+      <h1 className="text-2xl font-semibold text-ink">{professor ? "Create your course" : "Join your course"}</h1>
+      <p className="mt-2 text-ink-3">
+        {professor
+          ? "Give the course a name and a short code. Students join with the join code shown afterwards."
+          : "Enter the join code your professor shared."}
+      </p>
+      <form onSubmit={submit} className="mt-5 space-y-4">
+        <label className="block text-sm font-semibold text-ink">
+          {professor ? "Course name" : "Join code"}
+          <input className={field} value={first} onChange={(e) => setFirst(e.target.value)} required />
+        </label>
+        {professor ? (
+          <label className="block text-sm font-semibold text-ink">
+            Course code
+            <input className={field} value={second} onChange={(e) => setSecond(e.target.value)} required />
+          </label>
+        ) : null}
+        {error ? <ErrorNote error={error} /> : null}
+        <button
+          type="submit"
+          disabled={busy}
+          className="rounded-xl bg-action px-4 py-2 font-semibold text-action-ink disabled:opacity-60"
+        >
+          {busy ? "Working" : professor ? "Create course" : "Join course"}
+        </button>
+      </form>
+    </section>
   );
 }

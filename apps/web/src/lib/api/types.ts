@@ -355,6 +355,10 @@ export interface Api {
 
   login(email: string, password: string): Promise<Session>;
   listCourses(): Promise<Course[]>;
+  /** Students: join a course with the code the professor shares. */
+  joinCourse(joinCode: string): Promise<Course>;
+  /** Professors: create a course. */
+  createCourse(name: string, code: string): Promise<Course>;
   listTopics(courseId: string): Promise<Topic[]>;
 
   // Student

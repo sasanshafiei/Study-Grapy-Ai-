@@ -94,7 +94,8 @@ function Tooltip({
 }
 
 function axisLabelIndexes(count: number): number[] {
-  if (count <= 1) return [0];
+  if (count === 0) return [];
+  if (count === 1) return [0];
   if (count <= 4) return Array.from({ length: count }, (_, i) => i);
   return [0, Math.floor((count - 1) / 2), count - 1];
 }
