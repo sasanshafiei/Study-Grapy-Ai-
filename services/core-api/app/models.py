@@ -39,7 +39,7 @@ from sqlalchemy.dialects.postgresql import ARRAY, JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
 from .db import Base
-from .schema_checks import (  # shared verbatim with migrations 0007, 0008, 0012, 0013, 0014, 0015 and 0016
+from .schema_checks import (  # shared verbatim with migrations 0007, 0008, 0012, 0013, 0014, 0015, 0016 and 0017
     ADMIN_AUDIT_SHAPE_CHECK,
     AUDIT_SHAPE_CHECK,
     BLUEPRINT_VALUES_CHECK,
@@ -59,6 +59,7 @@ from .schema_checks import (  # shared verbatim with migrations 0007, 0008, 0012
     IDEMPOTENCY_CHECK,
     LLM_USAGE_FEATURE_CHECK,
     LLM_USAGE_SHAPE_CHECK,
+    MASTERY_STREAM_STATE_CHECK,
     MODEL_STATE_CHECK,
     OUTBOX_LIFECYCLE_CHECK,
     OUTBOX_STATUS_CHECK,
@@ -76,9 +77,9 @@ from .schema_checks import (  # shared verbatim with migrations 0007, 0008, 0012
     SOURCE_WEBSITE_CHECK,
     STREAM_BATCH_CHECK,
     STREAM_COUNTERS_CHECK,
+    STREAM_DELETION_CHECK,
     STREAM_ERROR_CHECK,
     STREAM_LEASE_CHECK,
-    STREAM_STATE_CHECK,
     STUDY_EVENT_SHAPE_CHECK,
     STUDY_EVENT_TIME_CHECK,
     STUDY_EVENT_TYPE_CHECK,
@@ -1226,11 +1227,12 @@ class MasteryStream(Base):
 
     __tablename__ = "mastery_streams"
     __table_args__ = (
-        CheckConstraint(STREAM_STATE_CHECK, name="state"),
+        CheckConstraint(MASTERY_STREAM_STATE_CHECK, name="state"),  # revision 0017
         CheckConstraint(STREAM_BATCH_CHECK, name="batch"),
         CheckConstraint(STREAM_LEASE_CHECK, name="lease"),
         CheckConstraint(STREAM_ERROR_CHECK, name="error"),
         CheckConstraint(STREAM_COUNTERS_CHECK, name="counters"),
+        CheckConstraint(STREAM_DELETION_CHECK, name="deletion"),  # revision 0017
         Index(None, "state", "next_attempt_at"),
         Index(None, "course_id"),
     )
@@ -1259,6 +1261,8 @@ class MasteryStream(Base):
     last_operator_actor_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now())
+    # --- added by revision 0017 (D9): when the AI service confirmed it deleted this stream's learner state ---
+    ai_state_deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
 
 class MasteryOutbox(Base):

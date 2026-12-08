@@ -238,30 +238,45 @@ batch retried, backoff, `blocked` after `MASTERY_MAX_FAILURES`), never a global 
 marks the model `incompatible` (`ai_state_mismatch`): every stream stops, predictions are hidden,
 all events are retained.
 
-### `POST /ai/v1/mastery/delete` (decision 0003, D9; no CE caller yet)
+### `POST /ai/v1/mastery/delete` (decision 0003, D9; CE departure hook, revision 0017)
 
 Body `{"protocol", "request_id", "state_epoch", "course_ref", "learner_ref"}`; reply echoes them with
 `mock`, `deleted_topics` and `deleted_events`. The AI service deletes everything it stores for that
 `learner_ref` in that epoch. It is idempotent (zeros when already gone), refuses another epoch (409
-`epoch_mismatch`) and a stream stored under another `course_ref` (409 `reference_conflict`). The CE
-side still has to call it when a learner leaves a course and treat a 409 like any other delivery
-failure. Until that hook exists, no AI learner state is deleted, and the operation is not called on
-real learner data.
+`epoch_mismatch`) and a stream stored under another `course_ref` (409 `reference_conflict`).
 
-Open CE prerequisites for that hook (not designed yet; it must not modify existing outbox history,
-reset sequence numbers or weaken the outbox constraints):
+CE's caller is the departure hook (`app/mastery/retention.py`, revision 0017). A learner has left a
+course when (user, course) has no enrollment with role `student`, however it was removed. A
+deactivated account that is still enrolled has not left: its stream stays `paused`.
 
-- **Pending and in-flight events.** The AI side keeps no record of a deletion. After it, a batch of
-  the same stream whose topics start at `topic_seq` 1 is applied and silently recreates state, and
-  one that continues a higher `topic_seq` is a state mismatch, which marks the model `incompatible`
-  for every stream. The hook must make sure that no batch of the stream is in flight, or can be
-  dispatched, once the deletion is sent.
-- **Retries.** The deletion is idempotent; the hook retries it until it succeeds and records that.
-- **Re-enrolment.** `topic_seq` comes from the immutable attempts (unique per user and topic) and
-  delivered outbox rows cannot be rewritten, so a re-enrolled learner's numbering continues and the
-  AI side would report a state mismatch. Restarting the stream at `topic_seq` 1 is not an option.
-  Re-enrolment after a deletion needs its own CE + AI design (and contract change) before the hook
-  ships.
+```
+ready | paused | blocked --no student enrollment (worker-maintenance)--> deleting
+deleting --POST /ai/v1/mastery/delete confirmed--> deleted (terminal, ai_state_deleted_at set)
+deleting --timeout, 4xx/5xx, invalid or mock answer--> deleting (failure_count + 1, backoff, retried)
+```
+
+- **Marking.** Each maintenance run marks up to `MASTERY_RECOVERY_BATCH_SIZE` departed streams that
+  are not `delivering`. A `delivering` stream is marked after its claim ends (it pauses first, since
+  access is gone).
+- **Sending.** Maintenance publishes a due `deleting` stream like a batch; the mastery task runs the
+  usual capabilities probe and, when the model is `compatible` and delivery is enabled, sends the
+  deletion. A valid, non-mock answer echoing every identity field makes the stream `deleted` and
+  records the time. Anything else, a 409 included, is retried with the delivery backoff and never
+  given up; an operator sees it as `failure_count` and `last_error_code` on the stream.
+- **Pending and in-flight events.** Delivery claims only `ready` streams, resumes only `paused` ones
+  and the operator command retries only `blocked` or `paused` ones, so no batch of a `deleting` or
+  `deleted` stream is in flight or can be dispatched. Its open batch and pending events stay as they
+  are: no outbox row is rewritten or renumbered.
+- **Re-enrolment.** A `deleted` stream is never delivered again, also after the learner enrols
+  again: their `topic_seq` numbering continues, and the AI side would report lost state. Their new
+  attempts are kept as pending events and the dashboard shows the baseline, not model predictions,
+  until the M10 replay of a new epoch rebuilds the stream from `topic_seq` 1. No contract change is
+  needed.
+- **Course deletion.** Core-api has no course-deletion operation; `mastery_streams` references the
+  course, so one cannot be deleted while it has streams. A future course deletion must remove the
+  enrollments first and wait until every stream is `deleted`.
+- Logs carry a random request id and counts only (`mastery_stream_departed`,
+  `mastery_ai_state_deleted`, `mastery_deletion_failed`), never a user, course, pseudonym or body.
 
 ## Pins, epochs and state loss
 
@@ -283,7 +298,8 @@ predictions made under the old pin until new ones arrive; a batch built for anot
    `delivering` (or let the leases expire and recovery run), so no in-flight work survives.
 2. Agree the new epoch with AI-2; the AI service starts an empty state for it.
 3. Replay from the immutable attempts with an audited, bounded job that rebuilds outbox membership
-   for the new epoch in per-topic order from `topic_seq = 1`. The M8 outbox guard forbids rewriting
+   for the new epoch in per-topic order from `topic_seq = 1`. It skips `deleted` streams whose learner is
+   not enrolled (D9), and gives a re-enrolled learner's `deleted` stream a fresh start in the new epoch. The M8 outbox guard forbids rewriting
    delivered rows, so this needs its own reviewed procedure (likely an epoch column on the outbox).
 4. Update `MASTERY_STATE_EPOCH`, call `clear_model_block`, re-enable dispatch. A probe started
    before the switch cannot overwrite the new state (database-time fence); responses carry the

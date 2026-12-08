@@ -60,7 +60,7 @@ before a deletion is not restored after it.
 - The ranker's protocol module (`services/ai-service/app/recommendations/protocol.py`) already
   enforces the D5 bounds; it gains `next_review_at` on prediction evidence in WP-G.
 - The recommendation evaluation's metric is no longer labelled "proposed".
-- D9 needs a deletion operation in the mastery profile and an unenrolment hook on the CE side;
-  until then no AI learner state is deleted, and the retention rule is a commitment, not a
-  running feature. The AI side (`POST /ai/v1/mastery/delete` and `admin purge-epochs`) follows
-  in its own contract-change pull request; the CE hook is still to build.
+- D9 needs a deletion operation in the mastery profile and an unenrolment hook on the CE side.
+  Both are built: the AI side (`POST /ai/v1/mastery/delete` and `admin purge-epochs`) and CE's
+  departure hook (revision 0017, `app/mastery/retention.py`), which calls the operation when a
+  learner has no student enrollment in the course any more.

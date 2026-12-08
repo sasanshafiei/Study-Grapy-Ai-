@@ -33,7 +33,7 @@ POSTS = {"index": "documents", "chat": "answer", "quiz": "generate", "mastery": 
 # Profiles outside the four CE adapter fixtures checked here; their conformance is in
 # test_ai_recommendations_contract.py (decision 0003) and test_ai_topics_contract.py (decision 0004).
 AI_ONLY = {"recommendations": "rank", "topics": "extract"}
-# Further operations of a CE profile with no CE consumer yet (test_ai_mastery_delete_contract.py).
+# Further operations of a CE profile, checked in their own file (test_ai_mastery_delete_contract.py).
 EXTRA_OPERATIONS = {"/ai/v1/mastery/delete"}
 TOKEN = "fixture-only-test-credential-of-32-characters"
 

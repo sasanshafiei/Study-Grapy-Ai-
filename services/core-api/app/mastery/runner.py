@@ -5,7 +5,8 @@ deliver_stream():
   2. capability probe (cached per process, outside any transaction), recorded in
      mastery_model_state with a database-time fence; a mismatch blocks the model, an
      unavailable service is left alone (nothing is claimed);
-  3. claim (app/mastery/delivery.py): the stream's immutable batch, created first if needed;
+  3. a stream whose learner left the course ('deleting', app/mastery/retention.py) gets its AI state deleted
+     instead (D9); otherwise claim (app/mastery/delivery.py): the stream's immutable batch, created first if needed;
   4. access re-check in a fresh transaction right before sending: revoked -> paused, nothing sent;
   5. one POST, no retry here; then strict validation and one persistence transaction. A response
      that names another protocol, model, version or state epoch than the probe confirmed (or a
@@ -28,7 +29,7 @@ from sqlalchemy.orm import Session, sessionmaker
 from ..config import Settings
 from ..ingestion.dispatch import PublishError
 from ..quiz.diagnostics import describe
-from . import delivery
+from . import delivery, retention
 from .client import AiMasteryClient, MasteryUpstreamError, encode_request
 from .pins import pins_of
 from .protocol import ProtocolViolation, StateMismatch, build_request, validate_update
@@ -67,6 +68,8 @@ def deliver_stream(user_id: uuid.UUID, course_id: uuid.UUID, ctx: MasteryContext
     delivery.record_probe(ctx.session_factory, started, caps.status, caps.reason, pins, caps.service)
     if caps.status != "compatible":
         return f"probe_{caps.status}"
+    if retention.is_deleting(ctx.session_factory, user_id, course_id):
+        return retention.forget(user_id, course_id, ctx, pins)
 
     max_events = min(settings.mastery_max_batch_events, caps.max_events)
     claim = delivery.claim(ctx.session_factory, user_id, course_id, settings, pins, max_events)
@@ -125,6 +128,7 @@ class MaintenanceResult:
     published: int
     released: int
     skipped: str | None
+    departed: int = 0  # streams whose learner left the course, now 'deleting' (D9)
 
 
 def dispatch(session_factory: sessionmaker[Session], publisher: MasteryPublisher, settings: Settings) -> tuple[int, int, str | None]:
@@ -160,5 +164,6 @@ def dispatch(session_factory: sessionmaker[Session], publisher: MasteryPublisher
 def maintain(session_factory: sessionmaker[Session], publisher: MasteryPublisher, settings: Settings) -> MaintenanceResult:
     requeued, blocked = delivery.recover(session_factory, settings, settings.recovery_batch_size)
     resumed = delivery.resume_paused(session_factory, settings.recovery_batch_size)
+    departed = retention.mark_departed(session_factory, settings.recovery_batch_size)
     published, released, skipped = dispatch(session_factory, publisher, settings)
-    return MaintenanceResult(requeued, blocked, resumed, published, released, skipped)
+    return MaintenanceResult(requeued, blocked, resumed, published, released, skipped, departed)

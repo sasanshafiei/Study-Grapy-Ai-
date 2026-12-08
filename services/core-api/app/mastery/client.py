@@ -25,7 +25,7 @@ import httpx
 from ..chat.client import AiChatClient, CapabilityCache, ChatUpstreamError, _parse_json
 from ..config import Settings
 from .pins import PROTOCOL, Pins
-from .protocol import CAPABILITIES_PATH, UPDATE_PATH, Capabilities, validate_capabilities
+from .protocol import CAPABILITIES_PATH, DELETE_PATH, UPDATE_PATH, Capabilities, validate_capabilities
 
 log = logging.getLogger(__name__)
 
@@ -100,6 +100,16 @@ class AiMasteryClient(AiChatClient):
             raise ChatUpstreamError(f"http_{response.status}")
         return _parse_json(response)
 
+    async def delete(self, body: bytes) -> object:
+        """POST one deletion of a learner's AI state (D9) once. The parsed JSON of a 200, else MasteryUpstreamError."""
+        response = await self._exchange(
+            "POST", DELETE_PATH, body, deadline=self._settings.mastery_update_deadline_seconds,
+            max_bytes=PROBE_MAX_RESPONSE_BYTES,
+        )  # fmt: skip
+        if response.status != 200:
+            raise ChatUpstreamError(f"http_{response.status}")
+        return _parse_json(response)
+
     async def answer(self, payload: dict) -> object:  # pragma: no cover - not offered here
         raise NotImplementedError("use update()")
 
@@ -109,6 +119,9 @@ class AiMasteryClient(AiChatClient):
 
     def update_sync(self, body: bytes) -> object:
         return anyio.run(self.update, body)
+
+    def delete_sync(self, body: bytes) -> object:
+        return anyio.run(self.delete, body)
 
 
 def encode_request(payload: dict) -> bytes:
