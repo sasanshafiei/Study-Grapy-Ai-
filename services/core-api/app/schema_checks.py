@@ -261,13 +261,15 @@ SOURCE_WEBSITE_CHECK = (
 )
 # Revision 0016 adds 'topics' (studygraph.topics/1 extraction calls); its downgrade restores the 0015 check.
 LLM_USAGE_FEATURE_CHECK = "feature IN ('chat', 'quiz', 'exam', 'recommendations', 'topics')"
+# Revision 0017: usage/1 values may also be on 'error' rows (a provider that failed after its LLM calls).
 LLM_USAGE_SHAPE_CHECK = (
     "(outcome IN ('ok', 'error', 'timeout') AND latency_ms BETWEEN 0 AND 86400000"
     " AND (http_status IS NULL OR http_status BETWEEN 100 AND 599)"
     " AND (outcome <> 'ok' OR http_status BETWEEN 200 AND 299)"
     " AND ((model IS NULL AND prompt_version IS NULL AND input_tokens IS NULL AND output_tokens IS NULL"
     " AND reported_latency_ms IS NULL)"
-    " OR (outcome = 'ok' AND char_length(model) BETWEEN 1 AND 100 AND char_length(prompt_version) BETWEEN 1 AND 100"
+    " OR (outcome IN ('ok', 'error') AND char_length(model) BETWEEN 1 AND 100"
+    " AND char_length(prompt_version) BETWEEN 1 AND 100"
     " AND input_tokens >= 0 AND output_tokens >= 0 AND reported_latency_ms >= 0))) IS TRUE"
 )
 

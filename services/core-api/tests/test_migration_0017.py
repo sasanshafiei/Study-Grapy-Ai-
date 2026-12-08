@@ -29,7 +29,7 @@ def _migration():
 def test_the_migration_and_the_models_share_their_checks_verbatim():
     module = _migration()
     assert (module.revision, module.down_revision) == ("0017", "0016")
-    for name in ("MASTERY_STREAM_STATE_CHECK", "STREAM_DELETION_CHECK"):
+    for name in ("MASTERY_STREAM_STATE_CHECK", "STREAM_DELETION_CHECK", "LLM_USAGE_SHAPE_CHECK"):
         assert getattr(module, name) == getattr(schema_checks, name), name
     assert module.PREVIOUS_STREAM_STATE_CHECK == schema_checks.STREAM_STATE_CHECK
     assert REQUIRED_SCHEMA_REVISION == head_revision() == "0017"
@@ -65,6 +65,13 @@ def test_upgrade_keeps_streams_and_downgrade_refuses_deletion_state(world, alemb
         assert world.scalar("SELECT version_num FROM alembic_version") == head_revision()
     world.execute("UPDATE mastery_streams SET state = 'paused', ai_state_deleted_at = NULL "
                   "WHERE user_id = :u AND course_id = :c", u=paused[0], c=paused[1])  # fmt: skip
+
+    world.execute("INSERT INTO llm_usage (feature, course_id, outcome, http_status, latency_ms, model, prompt_version, "
+                  "input_tokens, output_tokens, reported_latency_ms) "
+                  "VALUES ('chat', :c, 'error', 503, 40, 'llama3.2:3b', 'chat/2', 1200, 0, 30)", c=paused[1])  # fmt: skip
+    with pytest.raises(pytest.fail.Exception, match="downgrade to 0016 refused: llm_usage has usage values"):
+        alembic("downgrade", "0016")
+    world.execute("DELETE FROM llm_usage WHERE course_id = :c", c=paused[1])
     alembic("downgrade", "0016")
     assert world.scalar("SELECT state FROM mastery_streams WHERE user_id = :u", u=paused[0]) == "paused"
     alembic("upgrade", "head")
@@ -78,6 +85,16 @@ def _fails(world, sql: str, **params) -> None:
                 connection.execute(text(sql), params)
         finally:
             connection.rollback()
+
+
+def test_failed_calls_keep_usage_values_and_timeouts_have_none(world):
+    course = world.course(world.user("professor"))
+    usage = ("INSERT INTO llm_usage (feature, course_id, outcome, http_status, latency_ms, model, prompt_version, "
+             "input_tokens, output_tokens, reported_latency_ms) VALUES ('chat', :c, :o, :h, 40, :m, 'chat/2', 7, 0, 30)")
+    world.execute(usage, c=course, o="error", h=503, m="llama3.2:3b")
+    world.execute(usage, c=course, o="ok", h=200, m="llama3.2:3b")
+    _fails(world, usage, c=course, o="timeout", h=None, m="llama3.2:3b")
+    _fails(world, usage, c=course, o="error", h=503, m="")
 
 
 def test_the_schema_ties_deleted_to_its_timestamp(world):
