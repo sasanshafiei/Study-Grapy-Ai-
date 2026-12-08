@@ -1,12 +1,32 @@
 # StudyGraph AI
 
-A source-grounded adaptive study coach for university courses. Students ask
-questions and get answers cited to their own class materials **and** to
-automatically fetched external sources (hybrid RAG); the system tracks per-topic
-mastery and recommends what to study next. Professors generate exam questions
-from course materials; admins manage users and sources. Web + mobile.
+A source-grounded adaptive study coach for university courses, built as a joint Computer Engineering and
+Artificial Intelligence capstone project (2026).
 
-MVP domain: General Chemistry.
+Students ask questions and get answers built **only** from their professor's course material and approved
+open sources (OpenStax, Wikipedia), with a citation for every sentence. When nothing supports an answer, the
+system says so instead of guessing. It tracks mastery per topic from practice answers and recommends what to
+study next. Professors see class-level analytics and build exams; administrators manage users and sources.
+Web and mobile. Pilot domain: General Chemistry.
+
+## What it does
+
+| Role | Features |
+| --- | --- |
+| Student | Cited answers (each sentence linked to its source passage), practice quizzes, per-topic mastery, daily study plan |
+| Professor | Class analytics (aggregates only, groups under five hidden), AI exam drafts, exam builder with PDF/DOCX export |
+| Admin | Users, external sources and harvest jobs, audit log, LLM usage |
+
+## Status (December 2026)
+
+| Part | State |
+| --- | --- |
+| Backend API, database, workers, harvesting, auth | Done; 2,745 tests pass |
+| AI-1: retrieval, cited chat, quizzes, exam drafts | Merged behind `AI1_PROVIDER`; evaluated: Hit@3 1.00, citation accuracy 97–100% ([docs/ai1-provider.md](docs/ai1-provider.md)) |
+| AI-2: mastery (BKT), recommendations, topic extraction | Merged behind provider flags |
+| Web app (Next.js) | All three roles on sample data; redesign on `ce2/redesign-foundation` |
+| Mobile app (Expo) | All three roles on sample data |
+| Live clients | Need the API fixes listed in [docs/backend-handoff.md](docs/backend-handoff.md) |
 
 ## Architecture in one picture
 
@@ -23,16 +43,38 @@ MVP domain: General Chemistry.
 The clients only ever talk to **core-api**. core-api talks to **ai-service**
 over the internal contract in `contracts/ai-service.openapi.yaml`.
 
+
 ## Prerequisites
 
-- [Docker](https://docs.docker.com/get-docker/) + Docker Compose
-- That's it to run the skeleton. (Node and Python only needed once you build the apps.)
+- [Docker](https://docs.docker.com/get-docker/) with Docker Compose, for the backend
+- [Node.js](https://nodejs.org/) 20 or newer, for the web and mobile apps
+- Python 3.11, only to run the test suites outside Docker
 
-## Quickstart
+## Try the apps (no backend needed)
+
+Both apps run on built-in sample data by default. Sign in with the Student, Professor or Admin demo account.
 
 ```bash
-git clone <this repo>
-cd studygraph
+# web: http://localhost:3000
+cd apps/web
+npm install
+npm run dev
+
+# mobile: scan the QR code with Expo Go, or press w for the browser
+cd apps/mobile
+npm install
+npx expo start
+```
+
+To use the live backend instead, set `NEXT_PUBLIC_API_MODE=live` and `NEXT_PUBLIC_API_URL=http://localhost:8000`
+(web) or `EXPO_PUBLIC_API_MODE=live` and `EXPO_PUBLIC_API_URL=http://<computer-ip>:8000` (mobile).
+
+## Run the backend (Docker)
+
+```bash
+git clone https://github.com/sasanshafiei/Study-Grapy-Ai-.git
+cd Study-Grapy-Ai-
+cp .env.example .env    # then add JWT_SECRET and AI_SERVICE_TOKEN (32+ random characters each)
 docker compose up --build
 ```
 
@@ -49,7 +91,7 @@ docker compose exec core-api python -m app.ingestion.admin init-storage --databa
 curl localhost:8000/health        # core-api process liveness
 curl localhost:8000/health/db     # database connectivity and pgvector diagnostic
 curl --fail localhost:8000/health/ready  # core-api readiness for traffic
-curl localhost:8001/health        # mock ai-service up
+curl localhost:8001/health        # ai-service up
 bash infra/dev/smoke.sh           # all of the above and more, read-only: identity, grants, workers, ports
 ```
 
@@ -102,62 +144,67 @@ your database was created with it, adopt it instead of re-running anything; see
 covers writing migrations and running the migration tests
 (`services/core-api/scripts/test_migrations.sh`).
 
+## Run the tests
+
+```bash
+# AI service, contracts and evaluation harnesses
+pip install -r services/ai-service/requirements-dev.txt
+(cd services/ai-service && python -m pytest -q)
+pip install -r services/core-api/requirements-dev.txt -r contracts/requirements-test.txt
+PYTHONPATH=services/core-api python -m pytest -q contracts/tests
+
+# core-api: needs a disposable PostgreSQL with pgvector (never a real database);
+# see docs/database-migrations.md for TEST_DATABASE_URL and TEST_DATABASE_TOKEN
+(cd services/core-api && python -m pytest -q)
+
+# web and mobile
+(cd apps/web && npx tsc --noEmit && npm run lint && npm run build)
+(cd apps/mobile && npx tsc --noEmit)
+```
+
+GitHub Actions runs the backend, AI-service and contract suites on every pull request.
+
 ## Repo layout
 
 ```
 apps/
-  web/            Next.js app .......................... CE-2
-  mobile/         Expo app ............................. CE-3
+  web/            Next.js web app, three roles ................ CE-2
+  mobile/         Expo mobile app, three roles ................ CE-3
 services/
-  core-api/       FastAPI: auth, courses, docs, chat
-                  proxy, quizzes, exams, admin ......... CE-1 (auth: CE-3)
-  worker/         notes only; Celery workers run from
-                  the core-api code and image .......... CE-1
-  ai-service/     retrieval, generation, mastery,
-                  recommendations (MOCK for now) ....... AI-1, AI-2
+  core-api/       FastAPI: auth, courses, documents, chat,
+                  quizzes, exams, dashboards, admin ........... CE-1 (auth: CE-3)
+  worker/         notes only; Celery workers run from the
+                  core-api code and image ..................... CE-1
+  ai-service/     AI-1 retrieval and generation; AI-2 mastery,
+                  recommendations, topic extraction ........... AI-1, AI-2
 packages/
-  api-client/     generated from the core API spec ..... CE-2/CE-3
-  ui/             shared components + tokens ........... CE-2
-contracts/        ai-service.openapi.yaml (the boundary)
-eval/             gold sets, ablation scripts, results . AI-1, AI-2
-infra/            docker-compose bits, deploy, CI ...... CE-3
-docs/decisions/   one short file per locked decision
+  api-client/     generated from the core API spec ............ CE-2, CE-3
+  ui/             shared components and tokens ................ CE-2
+contracts/        service contracts and contract tests
+eval/             retrieval, mastery and recommendation evaluations with results
+infra/            Docker Compose helpers, smoke test, CI
+docs/             handoffs, API guides; docs/decisions/ for decision records
 ```
 
-## Who does what next
+## Team
 
-| Person | Role | First task |
+| Member | Department | Role |
 | --- | --- | --- |
-| You | CE-1 backend + ingestion | this scaffold, then course document upload + parse job |
-| Friend A | CE-2 web | `create-next-app` in `apps/web`, login + chat page |
-| Friend B | CE-3 mobile + auth + devops | auth endpoints, CI, staging deploy, `create-expo-app` |
-| AI friend 1 | AI-1 retrieval + generation | replace mock `/index` + `/chat/answer` with the real thing |
-| AI friend 2 | AI-2 learner models | topic extraction, mastery on ASSISTments, recommendations |
+| Muhammed Emir Bakaç | Computer Engineering | CE-1: backend, database, workers, AI-1 provider |
+| Sasan Shafieimatanagh | Computer Engineering | CE-2: web application, project set-up |
+| Kutay Baydemir | Computer Engineering | CE-3: authentication, CI, mobile application |
+| Hasan Alothman | Artificial Intelligence | AI-1: retrieval prototype |
+| Mohammed Elfateh Habhouba | Artificial Intelligence | AI-2: mastery model, recommendations, topic extraction |
 
-## Next steps for the backend (CE-1)
+Advisors: Prof. Gunet Eroglu (Computer Engineering), Prof. Ahmet Sayar (Artificial Intelligence).
 
-**Final CE-1 handoff:** [docs/backend-handoff.md](docs/backend-handoff.md) (fresh-clone setup, activation order,
-endpoint reference, client fixes, open decisions and what each team still has to do).
+## Documentation
 
-1. ~~Swap `init_db.py` for **Alembic** migrations~~ Done: see [docs/database-migrations.md](docs/database-migrations.md).
-2. Add routers under `app/routers/`: ~~`documents` (upload, list)~~ done, see
-   [docs/document-ingestion.md](docs/document-ingestion.md); ~~`courses`, `chat`~~ done (M5), see
-   [docs/courses-api.md](docs/courses-api.md) and [docs/ai-chat-integration.md](docs/ai-chat-integration.md)
-   (chat is off by default and needs the AI service's studygraph.chat/1); ~~`quizzes`, `attempts`~~ done (M7),
-   see [docs/quiz-api.md](docs/quiz-api.md) (off by default; generation needs the proposed
-   studygraph.quiz/1, [docs/ai-quiz-integration.md](docs/ai-quiz-integration.md)); ~~`dashboard`,
-   `analytics`, `study-events`~~ done (M8), see [docs/dashboard-api.md](docs/dashboard-api.md),
-   [docs/analytics-privacy.md](docs/analytics-privacy.md) (off by default),
-   [docs/study-events.md](docs/study-events.md) (off by default) and
-   [docs/ai-mastery-integration.md](docs/ai-mastery-integration.md) (delivery off by default); ~~`exam-questions`,
-   `exams` (manual professor exam builder, PDF/DOCX export)~~ done (M9-A1), see [docs/exam-api.md](docs/exam-api.md),
-   [docs/exam-export.md](docs/exam-export.md) and [docs/frontend-exam-adaptation.md](docs/frontend-exam-adaptation.md)
-   (off by default; AI-generated exam candidates are M9-A2 and wait for AI-1's protocol approval).
-3. ~~Stand up the Celery worker and a first parse job~~ Done (M3), see
-   [docs/document-processing.md](docs/document-processing.md). The index worker (M4) is off by default.
-4. ~~Build the external-source connectors (OpenStax, Wikipedia) and the harvester~~ Done (M6, WP-6), see
-   [docs/external-harvesting.md](docs/external-harvesting.md) (off by default; activation prerequisites,
-   licence terms and egress restrictions are listed there). Admin observability and audited mutations
-   (WP-4, WP-9): [docs/admin-api.md](docs/admin-api.md).
+- [docs/backend-handoff.md](docs/backend-handoff.md): fresh-clone setup, activation order, endpoints, open client fixes
+- [docs/ai1-provider.md](docs/ai1-provider.md): retrieval and generation settings and evaluation
+- [docs/ai2-mastery-provider.md](docs/ai2-mastery-provider.md): mastery model and its activation
+- [docs/database-security.md](docs/database-security.md) and [docs/database-migrations.md](docs/database-migrations.md)
+- [docs/demo-seed.md](docs/demo-seed.md): demo data
+- API guides for courses, documents, chat, quizzes, exams, dashboards and admin are in [docs/](docs/)
 
-See `CONTRIBUTING.md` for the branch/PR rules.
+See `CONTRIBUTING.md` for the branch and pull-request rules.
