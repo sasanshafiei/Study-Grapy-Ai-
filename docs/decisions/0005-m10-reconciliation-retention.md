@@ -1,0 +1,106 @@
+# 0005 — Mastery state reconciliation (M10) and learner-data retention
+
+Status: **proposed** by AI-2, 2026-12-08. R1–R4 need CE-1's approval of the pull request that adds
+this file (`CONTRIBUTING.md`: one CE and one AI member). The retention periods for CE's own tables (R5)
+are suggestions for the team; they are agreed only when the team says so in that pull request.
+
+Date: 2026-12-08
+
+## Context
+
+Decision 0002 (D10) keeps a persistent environment blocked after AI state loss "until CE's M10
+reconciliation exists". Decision 0003 (D9) commits to deleting a learner's AI state when they leave a
+course, but CE's unenrolment hook is not built. `docs/backend-handoff.md` lists both as one open team
+item: "retention periods and the mastery reconciliation procedure". CE's M10 outline is in
+[ai-mastery-integration.md](../ai-mastery-integration.md) ("Reconciliation and epoch transitions"). This
+record proposes the procedure, who does each step, what the AI side guarantees, and the retention rules.
+
+## Decision
+
+**R1 — When reconciliation is used.** Only when the AI service's state can no longer continue CE's
+sequence:
+
+- the `ai_mastery_state` volume is lost or corrupt and there is no current backup;
+- a backup older than the last delivered batch was restored;
+- the epoch, the pseudonym key or the namespace was rotated.
+
+CE sees these as `ai_state_mismatch` or one of the epoch codes. Reconciliation is **not** used for:
+
+- **A model version upgrade.** Each topic state records the model it was computed with. On the first
+  batch after an upgrade the AI side rebuilds that topic from its own stored events with the new
+  parameters (`store.load_topic`). The pin upgrade itself stays a reviewed CE-1 decision (0002, D4).
+- **A configuration block** (`model_mismatch`, `mock_service`, ...): `clear-model-block`.
+- **One blocked stream** (`upstream_*`, `claim_limit_exhausted`): `retry-stream`.
+
+**R2 — Always a new epoch and a full replay.** The old epoch is never patched, and partial state is
+never kept. The steps, in order:
+
+| Step | Owner | Action and check |
+| --- | --- | --- |
+| 1 | CE | Stop dispatch (`MASTERY_DELIVERY_ENABLED=false` on worker-maintenance and worker-mastery); wait until no stream is `delivering`. |
+| 2 | CE | Generate the new epoch (lower-case UUID), plus a new key or namespace if those were the cause. |
+| 3 | AI-2 | Set `MASTERY_STATE_EPOCH` on ai-service and recreate it. `admin status` must show the new configured epoch, with every stored epoch marked "NOT the configured epoch" (the new one has no events yet). Old epochs stay on the volume until step 7. |
+| 4 | CE | Replay job (needs CE's migration, R3): rebuild the outbox for the new epoch from the immutable attempts, per learner and topic from `topic_seq = 1`, in the original order. |
+| 5 | CE | Pin the new epoch, recreate the CE services, `probe` → `compatible`, `clear-model-block`, enable dispatch. |
+| 6 | CE + AI-2 | Verify: the AI `status` event count for the new epoch equals the number of replayed events CE delivered. Predictions reappear. |
+| 7 | AI-2 | `admin purge-epochs --keep <new epoch> --yes` removes the old epochs. Then delete AI state backups taken before step 3. |
+
+While steps 1–6 run, model predictions stay hidden, and the dashboard uses the baseline and
+`rule_based/1`, as with any block today.
+
+**R3 — What the replay must contain (CE).**
+
+- The replay must skip learners who left the course and deleted users, so it never recreates state
+  that D9 deleted.
+- Delivered outbox rows of the old epoch are kept and not rewritten (the M8 guard). The new epoch gets
+  its own rows, for example through an epoch column on the outbox. The migration and the job are CE's;
+  this record does not design them.
+- The replay is bounded and audited like the other operator commands: it runs only with an admin
+  actor, logs counts and never logs ids.
+
+**R4 — What the AI side guarantees during a replay.** All of this exists today:
+
+- It applies events exactly once per `(epoch, learner_ref, event_id)`, so a retried replay batch is a
+  duplicate, not a double count.
+- It processes each topic in `topic_seq` order and limits a batch to `max_events`. A replay that skips
+  a sequence is reported as lost state (0002, D3), never silently applied.
+- **Same answers, same scores:** the model is deterministic, so a replay of the same attempts gives the
+  same per-topic state. Only the review dates move, because they are computed from the time of the
+  call.
+- **Throughput:** 20,000 events (200 learners × 5 topics × 20 answers, batches of 100) took 60 s on an
+  ordinary laptop, through the full HTTP path, so about 330 events/s. A semester course fits in
+  minutes, and CE's normal backoff and lease rules apply.
+- It never reads a core table: the replay reaches it only as ordinary `/mastery/update` batches.
+
+**R5 — Retention.**
+
+AI-2's data, proposed for agreement here:
+
+- **AI learner state** is kept while the learner is enrolled. It is deleted on unenrolment, through
+  `POST /ai/v1/mastery/delete` from CE's hook (D9; the hook is still to build), and when the course is
+  deleted, through the same call for each of the course's streams.
+- **Old epochs** are purged at step 7, at most 7 days after the new epoch is `compatible`.
+- **AI state backups:** keep at most the last 7. A backup taken before a deletion or an epoch change is
+  never restored. It is deleted at the next backup or at step 7.
+
+CE's tables, suggestions only, for the team to agree or change (current defaults in brackets):
+
+| Data | Suggestion |
+| --- | --- |
+| `study_events` | keep [180 days] |
+| `mastery_scores` predictions | keep the latest per learner and topic; older rows 180 days, like study events |
+| stored recommendations | 30 days |
+| chat history | 180 days, or until the user deletes the course |
+| `llm_usage` | until the end of the semester's cost split, then 90 days |
+| harvest history / quiz quota | keep [30 / 14 days] |
+
+## Consequences
+
+- With R1–R4 accepted, CE can build M10 (the replay migration and job). A persistent environment then
+  stops being blocked after state loss: it is recovered by R2 instead of by discarding the stack.
+- Until the replay exists, 0002's D10 still applies: development and demo stacks are discarded and
+  seeded again.
+- The unenrolment hook (D9) and the course-deletion calls are CE work. AI-2's side is built
+  (`POST /ai/v1/mastery/delete`, `admin purge-epochs`).
+- R5's CE periods take effect only when CE adds the expiry jobs. Until then nothing expires
+  automatically, as `docs/backend-handoff.md` says today.
