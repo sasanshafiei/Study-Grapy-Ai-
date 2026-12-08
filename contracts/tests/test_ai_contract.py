@@ -30,8 +30,9 @@ ROOT = Path(__file__).resolve().parents[2]
 CONTRACT = ROOT / "contracts"
 SPEC = yaml.safe_load((CONTRACT / "ai-service.openapi.yaml").read_text())
 POSTS = {"index": "documents", "chat": "answer", "quiz": "generate", "mastery": "update"}
-# AI profiles with no CE adapter yet; their conformance is in test_ai_recommendations_contract.py.
-AI_ONLY = {"recommendations": "rank"}
+# Profiles outside the four CE adapter fixtures checked here; their conformance is in
+# test_ai_recommendations_contract.py (decision 0003) and test_ai_topics_contract.py (decision 0004).
+AI_ONLY = {"recommendations": "rank", "topics": "extract"}
 # Further operations of a CE profile with no CE consumer yet (test_ai_mastery_delete_contract.py).
 EXTRA_OPERATIONS = {"/ai/v1/mastery/delete"}
 TOKEN = "fixture-only-test-credential-of-32-characters"
@@ -306,7 +307,7 @@ def test_only_contract_operations_registered(mock):
     registered = {(r.path, method) for r in mock.app.routes if r.path.startswith("/ai/")
                   for method in r.methods}
     assert registered == {(p, m.upper()) for p, ops in SPEC["paths"].items() for m in ops}
-    for route in ("/ai/v1/topics/extract", "/ai/v1/exam/generate", "/ai/v1/recommendations",
+    for route in ("/ai/v1/topics", "/ai/v1/exam/generate", "/ai/v1/recommendations",
                   "/ai/v1/analytics/refresh", "/internal/web/search"):
         assert mock.post(route, headers=headers("chat")).status_code == 404
     assert mock.get("/ai/v1/jobs/" + str(UUID(int=1))).status_code == 404

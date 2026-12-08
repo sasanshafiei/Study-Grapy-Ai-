@@ -113,7 +113,7 @@ NFC-normalized, control characters removed, whitespace collapsed (`derive_query`
 
 - An operator approves **the exact text** for a course topic (`approve-query`). The listed texts are the
   derived name and, since revision 0016, the topic's 3–5 extracted query candidates (`source` `extracted`,
-  [topic-extraction-handoff.md](topic-extraction-handoff.md#ce-adapter-revision-0016-proposed-off-by-default)).
+  [topic-extraction-handoff.md](topic-extraction-handoff.md#ce-adapter-revision-0016-off-by-default)).
   A text that is not listed is refused. The harvester only sends approved texts, and only while the topic
   still has that name: a renamed topic stops being searched until a text for its new name is approved, and
   that approval revokes the stale rows. At most 5 approved texts per topic (`harvest_queries.slot` 1..5,
@@ -127,10 +127,10 @@ NFC-normalized, control characters removed, whitespace collapsed (`derive_query`
   guarantee**. Pattern matching cannot recognize all personal information; the guarantee
   is that inputs are curated topic labels plus an explicit human approval of each text.
 
-### `studygraph.topics/1` (PROPOSED, off by default)
+### `studygraph.topics/1` (decision 0004, off by default)
 
-AI-2's provider and CE's adapter exist ([topic-extraction-handoff.md](topic-extraction-handoff.md)).
-The adapter is behind `TOPIC_EXTRACTION_ENABLED` and the proposed-protocol acknowledgement. The rules:
+AI-2's provider and CE's adapter exist ([topic-extraction-handoff.md](topic-extraction-handoff.md)), and the
+profile is in the shared contract. The adapter is behind `TOPIC_EXTRACTION_ENABLED`. The rules:
 
 - `mock` must be `false`; mock output is refused and never stored.
 - The AI side reads indexed **class** material itself: CE sends identifiers and digests, no text.
@@ -363,7 +363,7 @@ disable-source  --source SOURCE_ID                       # cancels runs; hides i
 ## 11. Known limitations
 
 - Relevance is lexical only; no embedding similarity until the AI service offers it.
-- Topic extraction runs automatically only behind the PROPOSED `studygraph.topics/1` switches; query
+- Topic extraction runs automatically only behind the `studygraph.topics/1` switches (off by default); query
   approval is always manual.
 - Course opt-out stops harvesting and indexing of new versions; already indexed versions
   stay visible and citable (source disable hides them). Per-course withdrawal of indexed

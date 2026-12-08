@@ -74,11 +74,11 @@ by CE-1, as for mastery and the ranker. CE refuses any other model and any `mock
 - topics/1 is no longer PROPOSED once this is accepted. Both switches may be turned on together on a
   stack (`TOPICS_PROVIDER=real` on ai-service, `TOPIC_EXTRACTION_ENABLED` on worker-maintenance and
   worker-index). The provider needs the `AI1_REAL=1` image and `AI1_RETRIEVER_DATABASE_URL`.
-- Follow-up CE pull request: retire the `TOPIC_EXTRACTION_ACCEPT_PROPOSED_PROTOCOL` acknowledgement
-  (or default it to true). Settings refuse the flag without it today.
-- Follow-up contract pull request (one CE and one AI member): add the two paths to
-  `contracts/ai-service.openapi.yaml`. If a fixture is added, `TOPICS_PROVIDER=fixture` would serve
-  it marked `mock: true`, which CE already refuses. Until then `fixture` keeps both paths 404.
+- Follow-up CE pull request (done): the `TOPIC_EXTRACTION_ACCEPT_PROPOSED_PROTOCOL` acknowledgement is
+  retired; a leftover value is ignored.
+- Follow-up contract pull request (done): the two paths are in `contracts/ai-service.openapi.yaml`
+  with the fixture `contracts/fixtures/topics.json`, generated from AI-2's extractor. `TOPICS_PROVIDER=fixture`
+  serves it marked `mock: true`, which CE refuses.
 - Extracted topics that later material no longer supports are kept: extraction never deletes. Removing
   a topic stays a manual operation.
 - Quality limits stay as published in the handoff's evaluation: the reference corpus is small, there was

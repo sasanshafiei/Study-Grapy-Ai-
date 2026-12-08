@@ -2,8 +2,8 @@
 
 A course's topics are the labels that harvest queries, quiz generation, exam blueprints,
 chunk topic tags and the dashboard refer to. An operator loads them from a JSON file with
-`python -m app.topics.admin`. The second writer is the topic extractor (revision 0016, PROPOSED
-`studygraph.topics/1`, off by default; [topic-extraction-handoff.md](topic-extraction-handoff.md#ce-adapter-revision-0016-proposed-off-by-default)).
+`python -m app.topics.admin`. The second writer is the topic extractor (revision 0016,
+`studygraph.topics/1` per decision 0004, off by default; [topic-extraction-handoff.md](topic-extraction-handoff.md#ce-adapter-revision-0016-off-by-default)).
 It writes through the same `catalogue.import_topics`, so the lock and identity rules below hold for both.
 Extracted topics are marked `topics.origin = 'extracted'`, and imported ones `manual`.
 

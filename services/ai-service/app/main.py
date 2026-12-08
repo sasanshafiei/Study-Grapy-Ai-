@@ -13,7 +13,8 @@ from jsonschema import Draft202012Validator, FormatChecker
 
 CONTRACT = (Path(__file__).resolve().parent / "../../../contracts").resolve()
 SPEC = yaml.safe_load((CONTRACT / "ai-service.openapi.yaml").read_text())
-ACTIONS = {"index": "documents", "chat": "answer", "quiz": "generate", "mastery": "update", "recommendations": "rank"}
+ACTIONS = {"index": "documents", "chat": "answer", "quiz": "generate", "mastery": "update", "recommendations": "rank",
+           "topics": "extract"}
 FIXTURES = {name: json.loads((CONTRACT / "fixtures" / f"{name}.json").read_text()) for name in ACTIONS}
 BYTE_LIMIT = FIXTURES["index"]["capabilities"]["max_request_bytes"]
 MASTERY_DELETE = json.loads((CONTRACT / "fixtures" / "mastery_delete.json").read_text())
@@ -210,8 +211,8 @@ if os.environ.get("AI1_PROVIDER", "fixture").strip().lower() == "real":
                                              byte_limit=BYTE_LIMIT))
 
 if os.environ.get("TOPICS_PROVIDER", "fixture").strip().lower() == "real":
-    # AI-2's PROPOSED studygraph.topics/1 (docs/topic-extraction-handoff.md). Not in the shared contract and
-    # without a fixture: "fixture" (the default) leaves both paths 404. Reads through AI-1's retriever role.
+    # AI-2's studygraph.topics/1 (decision 0004, docs/topic-extraction-handoff.md). Replaces the fixture, which
+    # serves only the published example marked mock. Reads through AI-1's retriever role.
     from .topics import routes as topic_routes
 
     topic_routes.register(app, SPEC, validator, authorize, read_payload, WireError)

@@ -1,11 +1,12 @@
-"""PROPOSED studygraph.topics/1 routes (AI-2, plan REQ-036). Enabled with TOPICS_PROVIDER=real.
+"""studygraph.topics/1 routes (AI-2, plan REQ-036, decision 0004). Enabled with TOPICS_PROVIDER=real.
 
 Configuration (environment):
 - AI1_RETRIEVER_DATABASE_URL  the restricted retriever role AI-1 already uses; topics need no new role,
                               table grant or migration. Unset: both routes answer 503 `unconfigured`.
 
-There is no fixture for this profile (the shared contract does not list it), so with the default
-TOPICS_PROVIDER=fixture both paths are 404, exactly as before. The real image (AI1_REAL=1) carries
+The shared contract lists both paths (contracts/ai-service.openapi.yaml). With the default
+TOPICS_PROVIDER=fixture the fixture service serves only the published example (contracts/fixtures/topics.json,
+built from this extractor), marked mock, which core-api refuses. The real image (AI1_REAL=1) carries
 psycopg and snowballstemmer, which this provider needs.
 
 Request flow: shared transport rules (bearer token, protocol header, strict JSON, byte limit, error
@@ -66,8 +67,9 @@ def build_response(payload: dict, chunks: list[extractor.Chunk]) -> dict:
 
 
 def register(app, spec, make_validator, authorize, read_payload, wire_error, *, reader=None) -> None:
-    """`spec` and `make_validator` are unused (the profile is not in the shared contract); the signature
-    matches the other providers so app/main.py wires them all alike. Tests pass a fake `reader`."""
+    """`spec` and `make_validator` are unused: the stricter schemas in `protocol` (mock is always false) are a
+    subset of the shared contract's, which tests check. The signature matches the other providers so app/main.py
+    wires them all alike. Tests pass a fake `reader`."""
     if reader is None and os.environ.get("AI1_RETRIEVER_DATABASE_URL"):
         from .reader import ClassChunkReader
 

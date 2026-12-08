@@ -1,4 +1,4 @@
-"""PROPOSED studygraph.topics/1 routes (TOPICS_PROVIDER=real) with a fake chunk reader, and the reader's
+"""studygraph.topics/1 routes (decision 0004; TOPICS_PROVIDER=real) with a fake chunk reader, and the reader's
 filtering against a fake database connection. No PostgreSQL is needed."""
 
 from __future__ import annotations
@@ -14,6 +14,7 @@ import pytest
 import yaml
 from conftest import ROOT, TOKEN, headers
 from fastapi.testclient import TestClient
+from jsonschema import Draft202012Validator, FormatChecker
 
 PROTOCOL = "studygraph.topics/1"
 CAPABILITIES, EXTRACT = "/ai/v1/topics/capabilities", "/ai/v1/topics/extract"
@@ -94,13 +95,40 @@ def request(**changes):
     return body
 
 
-def test_default_serves_nothing_and_the_shared_contract_is_unchanged(monkeypatch):
+SPEC = yaml.safe_load((ROOT / "contracts" / "ai-service.openapi.yaml").read_text(encoding="utf-8"))
+FIXTURE = json.loads((ROOT / "contracts" / "fixtures" / "topics.json").read_text(encoding="utf-8"))
+
+
+def shared_schema(path, method, status=200, request=False):
+    op = SPEC["paths"][path][method]
+    body = op["requestBody"] if request else op["responses"][str(status)]
+    schema = body["content"]["application/json"]["schema"]
+    return Draft202012Validator({"components": SPEC["components"], **schema}, format_checker=FormatChecker())
+
+
+def test_default_serves_only_the_published_example_marked_mock(monkeypatch):
     with TestClient(build_app(monkeypatch, provider=None)) as c:
-        assert c.get(CAPABILITIES, headers=HEADERS).status_code == 404
-        assert c.post(EXTRACT, headers=HEADERS, json=request()).status_code == 404
-        assert "topics" not in c.get("/health").json()["real_profiles"]
-    spec = yaml.safe_load((ROOT / "contracts" / "ai-service.openapi.yaml").read_text())
-    assert not any(path.startswith("/ai/v1/topics") for path in spec["paths"])
+        assert c.get(CAPABILITIES, headers=HEADERS).json() == {**FIXTURE["capabilities"], "mock": True}
+        reply = c.post(EXTRACT, headers=HEADERS, json=FIXTURE["request"])
+        assert reply.status_code == 200 and reply.json() == {**FIXTURE["response"], "mock": True}
+        other = c.post(EXTRACT, headers=HEADERS, json=request())
+        assert other.status_code == 422 and other.json()["error"]["code"] == "fixture_unavailable"
+        health = c.get("/health").json()
+        assert "topics" not in health["real_profiles"] and "topics" in health["mock_profiles"]
+    assert FakeReader.calls == []  # the fixture never reads the database
+
+
+def test_the_fixture_is_this_extractor_output_and_follows_the_shared_contract():
+    from app.topics import extractor, protocol, routes
+
+    chunks = [extractor.Chunk(m["chunk_id"], m["document_id"], m["text"], m["locator"]) for m in FIXTURE["material"]]
+    assert routes.build_response(FIXTURE["request"], chunks) == FIXTURE["response"]
+    assert routes.capabilities() == FIXTURE["capabilities"]
+    shared_schema(CAPABILITIES, "get").validate(FIXTURE["capabilities"])
+    shared_schema(EXTRACT, "post", request=True).validate(FIXTURE["request"])
+    shared_schema(EXTRACT, "post").validate(FIXTURE["response"])
+    Draft202012Validator(protocol.REQUEST_SCHEMA).validate(FIXTURE["request"])
+    Draft202012Validator(protocol.RESPONSE_SCHEMA).validate(FIXTURE["response"])
 
 
 def test_unconfigured_answers_503_and_never_a_fixture(monkeypatch):
@@ -125,6 +153,8 @@ def test_extract_returns_grounded_topics(real):
     reply = real.post(EXTRACT, headers=HEADERS, json=request())
     assert reply.status_code == 200, reply.text
     body = reply.json()
+    shared_schema(EXTRACT, "post").validate(body)
+    shared_schema(CAPABILITIES, "get").validate(real.get(CAPABILITIES, headers=HEADERS).json())
     assert body["mock"] is False and body["course_id"] == COURSE and body["request_id"] == request()["request_id"]
     names = [t["name"] for t in body["topics"]]
     assert {"Plasma membrane", "Nuclear envelope", "Active site", "Competitive inhibitor"} <= set(names)
