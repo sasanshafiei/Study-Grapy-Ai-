@@ -26,7 +26,7 @@ function discriminationNote(value: number) {
 
 function ItemTable({ items }: { items: ItemStat[] }) {
   return (
-    <div className="overflow-x-auto">
+    <div className="relative overflow-x-auto">
       <table className="table-grid w-full">
         <caption className="sr-only">Questions the class found hardest</caption>
         <thead>

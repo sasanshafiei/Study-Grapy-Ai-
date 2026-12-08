@@ -290,7 +290,7 @@ export default function SourcesPage() {
             <EmptyState title="No jobs yet">Jobs appear when a source runs or a file is uploaded.</EmptyState>
           </div>
         ) : (
-          <div className="overflow-x-auto">
+          <div className="relative overflow-x-auto">
             <table className="table-grid w-full">
               <caption className="sr-only">Recent jobs</caption>
               <thead>

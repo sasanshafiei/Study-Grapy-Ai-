@@ -157,6 +157,8 @@ export function Materials({ canManage }: { canManage: boolean }) {
             multiple
             accept=".pdf,.pptx,.docx,.txt,.md"
             className="sr-only"
+            aria-label="Upload files"
+            tabIndex={-1}
             onChange={(e) => {
               void upload(e.target.files);
               e.target.value = "";
