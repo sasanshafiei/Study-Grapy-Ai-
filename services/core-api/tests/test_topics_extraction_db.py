@@ -41,7 +41,7 @@ LECTURES = {
 
 def settings(**overrides) -> Settings:
     return Settings(**{"ai_service_token": TOKEN, "ai_service_url": "http://ai.test", "topic_extraction_enabled": True,
-                       "topic_extraction_accept_proposed_protocol": True, **overrides})  # fmt: skip
+                       **overrides})  # fmt: skip
 
 
 def indexed(world, course, owner, title: str, texts=None) -> uuid.UUID:

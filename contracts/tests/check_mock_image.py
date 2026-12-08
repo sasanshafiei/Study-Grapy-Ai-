@@ -42,7 +42,7 @@ def main():
                     raise
                 time.sleep(0.05)
         profiles = (("index", "documents"), ("chat", "answer"), ("quiz", "generate"), ("mastery", "update"),
-                    ("recommendations", "rank"))
+                    ("recommendations", "rank"), ("topics", "extract"))
         for name, action in profiles:
             f = json.loads(Path("/contracts/fixtures", name + ".json").read_text())
             root = "/ai/v1/" + name + "/"
@@ -57,7 +57,7 @@ def main():
                 d = json.loads(Path("/contracts/fixtures/mastery_delete.json").read_text())
                 body = json.dumps(d["request"], sort_keys=True, ensure_ascii=False, separators=(",", ":")).encode()
                 assert exchange("POST", root + "delete", headers, body) == {**d["response"], "mock": True}
-        print("All eleven packaged mock operations returned the expected framed JSON.")
+        print("All thirteen packaged mock operations returned the expected framed JSON.")
     finally:
         process.terminate()
         process.wait(timeout=5)

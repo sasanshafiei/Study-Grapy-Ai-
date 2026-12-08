@@ -1,10 +1,9 @@
-"""studygraph.topics/1 (PROPOSED): wire schemas and the rules a schema cannot express.
+"""studygraph.topics/1 (decision 0004): wire schemas and the rules a schema cannot express.
 
-Not part of the shared OpenAPI contract and with no CE adapter yet, so, like AI-1's exam/1, it is served
-only by the real provider (TOPICS_PROVIDER=real) and documented as a proposal (docs/topic-extraction-handoff.md,
-"AI-2 provider"). Two deliberate changes from the handoff draft, both forced by the read path (the
-retriever routine of revision 0009 returns chunk ids and locators, not section ordinals or content
-digests, and the AI side may not read tables):
+The shared contract (contracts/ai-service.openapi.yaml) lists both paths; these schemas are the real
+provider's stricter subset of it (mock is always false). Two deliberate changes from the handoff draft,
+both forced by the read path (the retriever routine of revision 0009 returns chunk ids and locators, not
+section ordinals or content digests, and the AI side may not read tables):
 
 - evidence names a chunk, `{document_id, chunk_id}`; CE maps the chunk to its section through its own
   chunks table and checks that the chunk belongs to the generation with the digest it sent;

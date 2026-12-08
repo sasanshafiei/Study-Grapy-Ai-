@@ -3,7 +3,7 @@ info:
   title: StudyGraph internal AI provider API
   version: 1.0.0-rc.1
   description: PROPOSED CE-1 first release, pending CE and AI sign-off. Four CE adapter profiles, plus the AI
-    recommendation ranking profile agreed in decision 0003 (no CE adapter yet). Fixtures are for development;
+    recommendation ranking profile agreed in decision 0003 and the topic extraction profile agreed in decision 0004. Fixtures are for development;
     mock:true never satisfies production readiness. Index activation additionally requires F03 database proof. See docs/ai-provider-handoff.md
     for transaction, scope and verification rules. Send UTF-8 JSON with unique member names and finite numbers. Encode integer
     fields as JSON integer tokens. Replies require application/json, identity encoding and exactly one Content-Length equal
@@ -390,6 +390,74 @@ paths:
         content:
           application/json:
             schema: {$ref: '#/components/schemas/RecommendationRequest'}
+  /ai/v1/topics/capabilities:
+    get:
+      operationId: topicsCapabilities
+      tags: [Topics]
+      summary: Probe topic extractor readiness
+      description: Authenticated readiness probe for studygraph.topics/1 (decision 0004, REQ-036). CE pins the model
+        identity, clamps its limits to these values and refuses mock providers.
+      parameters:
+      - in: header
+        name: X-StudyGraph-Protocol
+        required: true
+        schema: {const: studygraph.topics/1}
+      responses:
+        '200':
+          description: Provider capabilities.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/TopicExtractionCapabilities'}
+          headers:
+            Content-Length: {$ref: '#/components/headers/ContentLength'}
+        '400': {$ref: '#/components/responses/Error400'}
+        '401': {$ref: '#/components/responses/Error401'}
+        '403': {$ref: '#/components/responses/Error403'}
+        '422': {$ref: '#/components/responses/Error422'}
+        '429': {$ref: '#/components/responses/Error429'}
+        '500': {$ref: '#/components/responses/Error500'}
+        '503': {$ref: '#/components/responses/Error503'}
+  /ai/v1/topics/extract:
+    post:
+      operationId: topicsExtract
+      tags: [Topics]
+      summary: Extract a course's topics and harvest query candidates
+      description: Read the indexed class chunks of the listed documents of one course and return at most max_topics
+        topics, each with 3..max_queries_per_topic query candidates and 1..5 evidence chunks of those documents. Class
+        material only; no LLM; deterministic for the same input and model. 409 content_changed when a listed document
+        has no indexed class content; 422 insufficient_material when the material yields no topic. Rules this schema
+        cannot express (unique names, evidence chunks of the listed documents in the generation with the sent digest,
+        query screening) are in docs/topic-extraction-handoff.md; core-api rejects the whole response on any violation.
+      parameters:
+      - in: header
+        name: X-StudyGraph-Protocol
+        required: true
+        schema: {const: studygraph.topics/1}
+      responses:
+        '200':
+          description: Completed JSON response.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/TopicExtractionResult'}
+          headers:
+            Content-Length: {$ref: '#/components/headers/ContentLength'}
+        '400': {$ref: '#/components/responses/Error400'}
+        '401': {$ref: '#/components/responses/Error401'}
+        '403': {$ref: '#/components/responses/Error403'}
+        '408': {$ref: '#/components/responses/Error408'}
+        '409': {$ref: '#/components/responses/Error409'}
+        '413': {$ref: '#/components/responses/Error413'}
+        '415': {$ref: '#/components/responses/Error415'}
+        '422': {$ref: '#/components/responses/Error422'}
+        '429': {$ref: '#/components/responses/Error429'}
+        '500': {$ref: '#/components/responses/Error500'}
+        '503': {$ref: '#/components/responses/Error503'}
+        '504': {$ref: '#/components/responses/Error504'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/TopicExtractionRequest'}
 components:
   securitySchemes:
     ServiceBearer: {type: http, scheme: bearer, description: 'Internal AI_SERVICE_TOKEN, at least 32 characters. End-user
@@ -1229,6 +1297,85 @@ components:
           type: array
           items: {$ref: '#/components/schemas/RecommendationItem'}
           maxItems: 6
+    TopicExtractionCapabilities:
+      type: object
+      additionalProperties: false
+      required: [protocol, service, mock, model, max_documents, max_topics, min_queries_per_topic, max_queries_per_topic,
+        origins]
+      properties:
+        protocol: {const: studygraph.topics/1}
+        service: {type: string, pattern: '^[a-z][a-z0-9-]{0,39}$', description: Stable service label. CE pins the model.}
+        mock:
+          type: boolean
+          description: 'Real provider: false. The shipped fixture service always returns true. CE refuses mock providers.'
+        model: {$ref: '#/components/schemas/MasteryModel'}
+        max_documents: {const: 200}
+        max_topics: {const: 20}
+        min_queries_per_topic: {const: 3}
+        max_queries_per_topic: {const: 5}
+        origins: {const: [class]}
+    TopicExtractionRequest:
+      type: object
+      additionalProperties: false
+      required: [protocol, request_id, course_id, documents, max_topics, max_queries_per_topic]
+      properties:
+        protocol: {const: studygraph.topics/1}
+        request_id: {$ref: '#/components/schemas/Uuid'}
+        course_id: {$ref: '#/components/schemas/Uuid'}
+        documents:
+          type: array
+          minItems: 1
+          maxItems: 200
+          description: The course's indexed class documents with the content digest of their current generation.
+          items:
+            type: object
+            additionalProperties: false
+            required: [document_id, content_digest]
+            properties:
+              document_id: {$ref: '#/components/schemas/Uuid'}
+              content_digest: {$ref: '#/components/schemas/Sha256'}
+        max_topics: {type: integer, minimum: 1, maximum: 20}
+        max_queries_per_topic: {type: integer, minimum: 3, maximum: 5}
+    TopicEvidence:
+      type: object
+      additionalProperties: false
+      required: [document_id, chunk_id]
+      properties:
+        document_id: {$ref: '#/components/schemas/Uuid'}
+        chunk_id: {$ref: '#/components/schemas/Uuid'}
+    ExtractedTopic:
+      type: object
+      additionalProperties: false
+      required: [name, query_candidates, evidence]
+      properties:
+        name: {type: string, minLength: 2, maxLength: 120}
+        query_candidates:
+          type: array
+          minItems: 3
+          maxItems: 5
+          items: {type: string, minLength: 2, maxLength: 120}
+        evidence:
+          type: array
+          minItems: 1
+          maxItems: 5
+          items: {$ref: '#/components/schemas/TopicEvidence'}
+    TopicExtractionResult:
+      type: object
+      additionalProperties: false
+      required: [protocol, request_id, mock, course_id, model, topics]
+      properties:
+        protocol: {const: studygraph.topics/1}
+        request_id: {$ref: '#/components/schemas/Uuid'}
+        mock:
+          type: boolean
+          description: 'Real provider: false. The shipped fixture service always returns true. CE refuses mock providers.'
+        course_id: {$ref: '#/components/schemas/Uuid'}
+        model: {$ref: '#/components/schemas/MasteryModel'}
+        topics:
+          type: array
+          minItems: 1
+          maxItems: 20
+          items: {$ref: '#/components/schemas/ExtractedTopic'}
   headers:
     ContentLength:
       description: Exact byte length of the UTF-8 response body. Exactly one numeric header.

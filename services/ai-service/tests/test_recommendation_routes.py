@@ -52,14 +52,14 @@ def test_real_capabilities_and_health(real):
     assert reply.json()["mock"] is False and reply.json()["model"] == {"name": "studygraph-rank", "version": "0.1.0"}
     health = real.get("/health").json()
     assert health["real_profiles"] == ["recommendations"]
-    assert health["mock_profiles"] == ["index", "chat", "quiz", "mastery"]
+    assert health["mock_profiles"] == ["index", "chat", "quiz", "mastery", "topics"]
 
 
 def test_both_real_providers_together(monkeypatch, tmp_path):
     with TestClient(build_app(monkeypatch, mastery="real", state_path=tmp_path / "m.sqlite3")) as c:
         health = c.get("/health").json()
         assert health["real_profiles"] == ["mastery", "recommendations"]
-        assert health["mock_profiles"] == ["index", "chat", "quiz"] and health["mock"] is True
+        assert health["mock_profiles"] == ["index", "chat", "quiz", "topics"] and health["mock"] is True
 
 
 def test_the_shared_fixture_is_the_real_rankers_output(real):

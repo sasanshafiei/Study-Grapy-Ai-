@@ -1,4 +1,4 @@
-"""CE topic extraction adapter against AI-2's real provider (PROPOSED studygraph.topics/1, REQ-036).
+"""CE topic extraction adapter against AI-2's real provider (studygraph.topics/1, decision 0004, REQ-036).
 
 - End to end over HTTP (no socket: httpx.ASGITransport): CE's client probes and calls the ai-service app with
   TOPICS_PROVIDER=real and a fake chunk reader (the retriever routine's rows for chemistry lectures). The request CE
@@ -12,14 +12,17 @@ The ai-service package is loaded under its own name (`ai_service_app`) because c
 
 from __future__ import annotations
 
+import copy
 import importlib
 import importlib.util
+import json
 import sys
 import uuid
 from pathlib import Path
 
 import anyio
 import httpx
+import pytest
 from jsonschema import Draft202012Validator
 from pydantic import SecretStr
 
@@ -80,7 +83,7 @@ def load_ai_service(monkeypatch, provider: str):
 
 def client_for(app) -> AiTopicsClient:
     settings = Settings(ai_service_url="http://ai-service:8000", ai_service_token=SecretStr(TOKEN),
-                        topic_extraction_enabled=True, topic_extraction_accept_proposed_protocol=True)  # fmt: skip
+                        topic_extraction_enabled=True)  # fmt: skip
     return AiTopicsClient(settings, transport=httpx.ASGITransport(app=app))
 
 
@@ -120,9 +123,25 @@ def test_unknown_documents_and_insufficient_material_answer_the_error_envelope(m
     assert (reply.status, ce_protocol.error_code(reply.body)) == (409, "content_changed")
 
 
-def test_the_default_fixture_profile_is_absent_and_ce_is_not_ready(monkeypatch):
+def test_the_default_fixture_profile_is_a_mock_and_ce_is_not_ready(monkeypatch):
     client = client_for(load_ai_service(monkeypatch, "fixture"))
-    assert anyio.run(client.capabilities).reason == "probe_http_404"
+    assert anyio.run(client.capabilities).reason == "mock_service"
+
+
+def test_ce_accepts_the_shared_fixture_and_rejects_its_negative_vectors():
+    fixture = json.loads((ROOT / "contracts" / "fixtures" / "topics.json").read_text(encoding="utf-8"))
+    assert ce_protocol.validate_capabilities(200, fixture["capabilities"]).ready
+    assert len(ce_protocol.verify_response(fixture["request"], fixture["response"])) == len(fixture["response"]["topics"])
+    for case in fixture["invalid_responses"]:
+        body = copy.deepcopy(fixture["response"])
+        parent = body
+        for key in case["path"][:-1]:
+            parent = parent[key]
+        parent[case["path"][-1]] = case["value"]
+        if case["path"][-1] == "chunk_id":
+            continue  # a chunk outside the sent generation is refused against the database (stale_evidence)
+        with pytest.raises(ce_protocol.Rejected):
+            ce_protocol.verify_response(fixture["request"], body)
 
 
 def test_ai2_screens_queries_with_ces_own_patterns(monkeypatch):

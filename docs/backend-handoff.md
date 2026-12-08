@@ -23,7 +23,7 @@ and `.env`, never by editing the tracked defaults.
 | Scheduled harvesting (Wikipedia, OpenStax), licence checks, missing-page detection, stale exclusion from retrieval | done | [external-harvesting.md](external-harvesting.md) |
 | robots.txt | done as policy: both connectors use APIs, not page crawling; rules fixed for any future fetcher | [external-harvesting.md §13](external-harvesting.md) |
 | Admin: jobs + retry, sources, enable/disable, manual harvest run, **add an allowed domain**, **LLM usage** | done (0015) | [admin-api.md](admin-api.md), [llm-usage.md](llm-usage.md) |
-| Topic extraction (REQ-036): topic map + 3–5 query candidates per topic, auto-run after indexing, human approval | adapter done (0016) against AI-2's provider; PROPOSED topics/1, off until CE + AI-2 sign-off | [topic-extraction-handoff.md](topic-extraction-handoff.md#ce-adapter-revision-0016-proposed-off-by-default) |
+| Topic extraction (REQ-036): topic map + 3–5 query candidates per topic, auto-run after indexing, human approval | adapter done (0016) against AI-2's provider; topics/1 signed off (decision 0004) and in the shared contract, off in tracked compose | [topic-extraction-handoff.md](topic-extraction-handoff.md#ce-adapter-revision-0016-off-by-default) |
 | Manual web search, Lane B (`class_plus_web`) | **needs a team decision**: no approved free provider or contract | §7 |
 | Learner-state retention / epoch reconciliation (D9, M10) | D9 done: AI learner state is deleted when a learner leaves a course (revision 0017); M10 replay and expiry periods **need a team decision** | §7 |
 | Account provisioning (professor/admin), push reminders, staging host | **CE-3** | §6 |
@@ -142,8 +142,8 @@ included only when `.env` has `AI1_REAL=1` and the retriever login.
    UTC weeks with at least 5 students who answered practice quizzes are shown; the current week never is.
 6. **LLM usage**: on by default (`LLM_USAGE_ENABLED`); `LLM_USAGE_ACCEPT_PROPOSED_HEADERS` stays off until the
    usage/1 sign-off ([llm-usage.md](llm-usage.md)).
-7. **Topic extraction** (REQ-036, PROPOSED topics/1, disposable stacks only until CE + AI-2 sign-off;
-   [topic-extraction-handoff.md, "CE adapter"](topic-extraction-handoff.md#ce-adapter-revision-0016-proposed-off-by-default)):
+7. **Topic extraction** (REQ-036, topics/1 signed off in decision 0004;
+   [topic-extraction-handoff.md, "CE adapter"](topic-extraction-handoff.md#ce-adapter-revision-0016-off-by-default)):
    1. ai-service `TOPICS_PROVIDER=real` on the `AI1_REAL=1` image with `AI1_RETRIEVER_DATABASE_URL`; recreate it.
       Its `GET /ai/v1/topics/capabilities` (bearer token) must answer 200 with `"mock": false`.
    2. `DEMO_TOPIC_EXTRACTION=true`, then recreate worker-maintenance **and** worker-index, which both need it.
@@ -200,7 +200,7 @@ a staging host with HTTPS that a phone can reach (mobile `EXPO_PUBLIC_API_URL` d
 | chat/1 `history` (`CHAT_HISTORY_EXCHANGES`), index topic tags (`INDEX_SEND_TOPICS`), exam/1 (`EXAM_GENERATION_ACCEPT_PROPOSED_PROTOCOL`) | PROPOSED, off in tracked compose | CE + AI sign-off (proposals 1, 2, 4, 5) |
 | usage/1 headers (`LLM_USAGE_ACCEPT_PROPOSED_HEADERS`, AI-1 `AI1_USAGE_HEADERS`) | PROPOSED, off | CE-1 + AI-1 + AI-2 sign-off |
 | Lane B manual web search | not built; `used_web` is always `false` | build it (a `POST /internal/web/search` style contract, an approved free provider, cache, per-user caps, logging) or apply cut item 1 |
-| topics/1 extraction (`TOPIC_EXTRACTION_ENABLED` + `TOPIC_EXTRACTION_ACCEPT_PROPOSED_PROTOCOL`, AI-2 `TOPICS_PROVIDER`) | PROPOSED; AI-2 provider and CE adapter built, off in tracked compose | CE + AI-2 sign-off of the exchange and the defaults in [topic-extraction-handoff.md, "Open decisions"](topic-extraction-handoff.md#open-decisions) |
+| topics/1 extraction (`TOPIC_EXTRACTION_ENABLED`, AI-2 `TOPICS_PROVIDER`) | accepted (decision 0004); in the shared contract with a fixture; AI-2 provider and CE adapter built, off in tracked compose | switching both on together on a stack with real class material |
 | LLM | Ollama in the demo | stay local (documented deviation) or budget a hosted model |
 | Retention (D9/M10) | AI learner state is deleted when the learner leaves the course (D9, revision 0017); nothing else expires: chat history, stored recommendations, LLM usage are deleted only with their user/course | retention periods and the mastery reconciliation procedure |
 | Class analytics | off | privacy review |
@@ -259,9 +259,8 @@ students who answered practice quizzes in the **previous** week (analytics shows
   review reminders.
 - **AI-1**: sign-off of chat/1 history, index topic tags, exam/1 and usage/1 (emit with `AI1_USAGE_HEADERS=true`
   once agreed); the manual citation-accuracy check by origin; Lane B if the team builds it.
-- **AI-2**: sign-off of topics/1 with CE (the exchange and the CE defaults in
-  [topic-extraction-handoff.md](topic-extraction-handoff.md#open-decisions)); the M10 reconciliation and retention procedure with CE; the two human
-  ratings of harvest precision for Table 6 (harvest run and sheets ready in
-  [eval/harvest](../eval/harvest/README.md); the recommendation evaluation is in eval/recommendations).
-- **CE-1**: topics/1 sign-off with AI-2; nothing else open in this phase. When the team decides retention or
+- **AI-2**: the M10 reconciliation and retention procedure with CE; the two human ratings of harvest precision
+  for Table 6 (harvest run and sheets ready in [eval/harvest](../eval/harvest/README.md); the recommendation
+  evaluation is in eval/recommendations).
+- **CE-1**: nothing open in this phase (topics/1 was signed off in decision 0004). When the team decides retention or
   Lane B, CE implements the agreed contract.

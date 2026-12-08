@@ -32,7 +32,7 @@ CHUNK_A, CHUNK_B = str(uuid.UUID(int=711)), str(uuid.UUID(int=712))
 
 def settings(**overrides) -> Settings:
     return Settings(**{"ai_service_token": TOKEN, "ai_service_url": "http://ai.test", "topic_extraction_enabled": True,
-                       "topic_extraction_accept_proposed_protocol": True, **overrides})  # fmt: skip
+                       **overrides})  # fmt: skip
 
 
 def a_request(**changes) -> dict:
@@ -181,10 +181,11 @@ def test_mock_service_is_not_ready():
 # --- activation guard and wiring ----------------------------------------------------------------------------------
 
 
-def test_extraction_is_off_by_default_and_refused_without_the_proposed_protocol_acknowledgement():
+def test_extraction_is_off_by_default_and_needs_no_proposed_protocol_acknowledgement():
     assert Settings().topic_extraction_enabled is False
-    with pytest.raises(ValidationError, match="TOPIC_EXTRACTION_ACCEPT_PROPOSED_PROTOCOL"):
-        Settings(topic_extraction_enabled=True)
+    assert Settings(topic_extraction_enabled=True).topic_extraction_enabled is True  # topics/1 agreed (0004)
+    retired = Settings(topic_extraction_enabled=True, topic_extraction_accept_proposed_protocol=False)  # ignored
+    assert not hasattr(retired, "topic_extraction_accept_proposed_protocol")
     assert settings().topic_extraction_enabled is True
     with pytest.raises(ValidationError, match="TOPIC_EXTRACTION_DEADLINE_SECONDS"):
         settings(topic_extraction_deadline_seconds=120)  # 2 x 120 s is not below the 240 s soft limit
