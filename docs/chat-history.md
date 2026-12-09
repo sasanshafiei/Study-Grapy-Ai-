@@ -39,5 +39,6 @@ exchanges of the conversation are sent to the AI service with the next question 
   admins get an empty list or 404; there is no professor or admin view of conversations.
 - Access is re-checked from the database on every call: a student who left the course (enrolment removed) cannot
   read or continue its conversations.
-- Conversations and messages are deleted with their user or course (`ON DELETE CASCADE`). There is no automatic
-  expiry; deleting conversations on request is a database operation for now.
+- Conversations and messages are deleted with their user or course (`ON DELETE CASCADE`), and a conversation
+  idle for `CHAT_HISTORY_RETENTION_DAYS` (180; decision 0005, R5) is deleted with its messages by the analytics
+  maintenance tick (`app/retention_expiry.py`). Deleting conversations on request is a database operation for now.

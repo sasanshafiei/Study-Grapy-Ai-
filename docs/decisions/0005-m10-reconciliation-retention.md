@@ -2,7 +2,8 @@
 
 Status: R1–R4 and R5's AI-2 rules **accepted**, 2026-12-08. Proposed by AI-2. CE-1 (emirbakac) delegated CE's
 approval of this work to AI-2, which counts as the CE member's approval (`CONTRIBUTING.md`: one CE and one AI
-member). The retention periods for CE's own tables (R5) stay **suggestions** until the team agrees them.
+member). R5's periods for CE's own tables **accepted** 2026-12-09 under the same delegation and built
+(`app/retention_expiry.py`); the LLM usage period is set once the semester's cost split is done.
 
 Date: 2026-12-08
 
@@ -84,16 +85,16 @@ AI-2's data, proposed for agreement here:
 - **AI state backups:** keep at most the last 7. A backup taken before a deletion or an epoch change is
   never restored. It is deleted at the next backup or at step 7.
 
-CE's tables, suggestions only, for the team to agree or change (current defaults in brackets):
+CE's tables (accepted 2026-12-09; the setting that holds each period in brackets):
 
-| Data | Suggestion |
+| Data | Period |
 | --- | --- |
-| `study_events` | keep [180 days] |
-| `mastery_scores` predictions | keep the latest per learner and topic; older rows 180 days, like study events |
-| stored recommendations | 30 days |
-| chat history | 180 days, or until the user deletes the course |
-| `llm_usage` | until the end of the semester's cost split, then 90 days |
-| harvest history / quiz quota | keep [30 / 14 days] |
+| `study_events` | 180 days [`STUDY_EVENTS_RETENTION_DAYS`] |
+| `mastery_scores` predictions | the latest per learner and topic only: the table holds one row each, replaced in place, so no job is needed |
+| stored recommendations | 30 days after issue [`RECOMMENDATION_RETENTION_DAYS`] |
+| chat history | 180 days after a conversation's last activity, or with its course [`CHAT_HISTORY_RETENTION_DAYS`] |
+| `llm_usage` | until the end of the semester's cost split, then 90 days [`LLM_USAGE_RETENTION_DAYS`: 0 keeps rows until it is set] |
+| harvest history / quiz quota | 30 / 14 days [`HARVEST_HISTORY_RETENTION_DAYS` / `QUIZ_QUOTA_RETENTION_DAYS`] |
 
 ## Consequences
 
@@ -106,5 +107,6 @@ CE's tables, suggestions only, for the team to agree or change (current defaults
 - The unenrolment hook (D9) is built (revision 0017); a future course deletion removes the
   enrollments first and the hook deletes each stream. AI-2's side is built
   (`POST /ai/v1/mastery/delete`, `admin purge-epochs`).
-- R5's CE periods take effect only when CE adds the expiry jobs. Until then nothing expires
-  automatically, as `docs/backend-handoff.md` says today.
+- R5's CE periods are enforced by the analytics maintenance tick (`app/retention_expiry.py`, one bounded
+  batch per table per tick, next to study-event retention). LLM usage expires once
+  `LLM_USAGE_RETENTION_DAYS` is set.

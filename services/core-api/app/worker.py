@@ -44,6 +44,7 @@ from .harvest import maintenance as harvest_maintenance
 from .mastery import runner as mastery_runner
 from .quiz import generation as quiz_generation
 from .quiz.diagnostics import describe
+from . import retention_expiry
 from .indexing import pipeline as index_pipeline
 from .topics import extraction as topic_extraction
 from .ingestion import dispatch, jobs, pipeline, reconcile, runtime
@@ -254,7 +255,12 @@ def analytics_maintain(*args, **kwargs):
             ctx = runtime.context(settings, celery_app)
             published = analytics_releases.publish_due_releases(ctx.session_factory, settings)
             removed = study_events.cleanup(ctx.session_factory, settings)
-            log.info("analytics_maintenance releases=%d study_events_removed=%d", published, removed)
+            expired = retention_expiry.expire(ctx.session_factory, settings)
+            log.info(
+                "analytics_maintenance releases=%d study_events_removed=%d chat_sessions_expired=%d "
+                "recommendations_expired=%d llm_usage_expired=%d",
+                published, removed, expired.chat_sessions, expired.recommendations, expired.llm_usage,
+            )  # fmt: skip
 
         _safely(ANALYTICS_MAINTAIN_TASK, body)
 
