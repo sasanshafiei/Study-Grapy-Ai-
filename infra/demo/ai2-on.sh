@@ -200,7 +200,8 @@ if [ "$TOPICS" -eq 1 ]; then
 fi
 "${DC[@]}" up -d "${RECREATE[@]}" || fail "could not recreate ${RECREATE[*]}"
 
-STATUS="$("${DC[@]}" exec -T core-api python -m app.mastery.admin status --database "$DB_NAME" 2>&1)"
+# Status from worker-maintenance, which runs delivery: in core-api it would always say "delivery ... disabled".
+STATUS="$("${DC[@]}" exec -T worker-maintenance python -m app.mastery.admin status --database "$DB_NAME" 2>&1)"
 printf '%s\n' "$STATUS" | sed 's/^/  /'
 if printf '%s' "$STATUS" | grep -q "incompatible"; then
   say "NOTE  an earlier probe blocked the model. Clear it once, as an admin (reason as status shows it):"
