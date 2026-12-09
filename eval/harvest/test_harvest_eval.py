@@ -103,7 +103,8 @@ def test_the_topic_name_gate_applies_to_co_term_queries_only():
         return topic.casefold() in revision.title.casefold()
 
     wiki = FakeWikipedia({"Stoichiometry": [1], "stoichiometry chemical equilibrium": [4]})
-    queries = [h.Query("Stoichiometry", "Stoichiometry"), h.Query("Stoichiometry", "stoichiometry chemical equilibrium")]
+    queries = [h.Query("Stoichiometry", "Stoichiometry"),
+               h.Query("Stoichiometry", "stoichiometry chemical equilibrium")]
     out = h.harvest(wiki, queries, per_query=5, relevant=lexical, url=lambda t: "https://w/" + t, refused=Refused,
                     provider_error=ProviderFailure, pause=0.0, sleep=lambda s: None, names=names)  # fmt: skip
     assert [(c.page_id, c.outcome) for c in out] == [(1, "fetched"), (4, "refused:topic_name_missing")]

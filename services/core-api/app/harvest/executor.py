@@ -462,7 +462,8 @@ def _candidate(work: _Slice, query, page) -> None:
         revision = work.connector.fetch_revision(page)
         if not lexically_relevant(query.text, revision):
             raise CandidateRefused("not_lexically_relevant")
-        if work.ctx.settings.harvest_require_topic_name and query.co_term and not names_topic(query.topic_name, revision):
+        gated = work.ctx.settings.harvest_require_topic_name and query.co_term
+        if gated and not names_topic(query.topic_name, revision):
             raise CandidateRefused("topic_name_missing")
     except CandidateRefused as exc:
         work.count("refused")

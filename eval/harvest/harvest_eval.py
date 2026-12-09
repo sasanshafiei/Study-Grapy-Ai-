@@ -105,7 +105,8 @@ def harvest(connector, queries: Iterable[Query], *, per_query: int, relevant: Ca
                 if not relevant(query.text, revision):
                     raise refused("not_lexically_relevant")
                 # core-api's topic-name gate (HARVEST_REQUIRE_TOPIC_NAME): only for a query that is not the topic name
-                if names is not None and query.text.casefold() != query.topic.casefold() and not names(query.topic, revision):
+                co_term = query.text.casefold() != query.topic.casefold()
+                if names is not None and co_term and not names(query.topic, revision):
                     raise refused("topic_name_missing")
             except refused as exc:
                 candidate.outcome = f"refused:{getattr(exc, 'code', 'refused')}"
