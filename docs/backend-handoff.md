@@ -260,7 +260,8 @@ students who answered practice quizzes in the **previous** week (analytics shows
 - **AI-1**: sign-off of chat/1 history, index topic tags, exam/1 and usage/1 (emit with `AI1_USAGE_HEADERS=true`
   once agreed); the manual citation-accuracy check by origin; Lane B if the team builds it.
 - **AI-2**: the M10 reconciliation and retention procedure with CE; the two human ratings of harvest precision
-  for Table 6 (harvest run and sheets ready in [eval/harvest](../eval/harvest/README.md); the recommendation
+  for Table 6 (harvest run with core-api's one candidate per query, sheets and a rating page ready in
+  [eval/harvest](../eval/harvest/README.md); the recommendation
   evaluation is in eval/recommendations).
 - **CE-1**: nothing open in this phase (topics/1 was signed off in decision 0004). When the team decides retention or
   Lane B, CE implements the agreed contract.

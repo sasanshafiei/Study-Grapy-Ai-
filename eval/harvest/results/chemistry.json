@@ -1,18 +1,14 @@
 {
  "source": "en.wikipedia.org",
- "run_at": "2026-12-08T19:34:39+00:00",
- "candidates_per_query": 5,
+ "run_at": "2026-12-09T11:45:03+00:00",
+ "candidates_per_query": 1,
  "set": "chemistry",
  "summary": {
   "queries": 25,
-  "candidates": 125,
-  "fetched": 102,
-  "duplicates": 1,
-  "refused": {
-   "disambiguation_page": 3,
-   "not_lexically_relevant": 14,
-   "too_short": 5
-  },
+  "candidates": 25,
+  "fetched": 25,
+  "duplicates": 0,
+  "refused": {},
   "errors": {}
  },
  "candidates": [
@@ -27,46 +23,6 @@
    "lead": "Stoichiometry (/ˌstɔɪkiˈɒmɪtri/ ⓘ) is the relationships between the quantities of reactants and products before, during and after chemical reactions. Stoichiometry is based on the law of conservation of mass; the total mass of reactants must equal the total mass of products, so the relationship between reactants and products must form a ratio of positive integers. This means that if the amounts of"
   },
   {
-   "topic": "Stoichiometry",
-   "query": "Stoichiometry",
-   "rank": 2,
-   "page_id": 4411204,
-   "title": "Ecological stoichiometry",
-   "outcome": "fetched",
-   "url": "https://en.wikipedia.org/wiki/Ecological_stoichiometry",
-   "lead": "Ecological stoichiometry (more broadly referred to as biological stoichiometry) considers how the balance of energy and elements influences living systems. Similar to chemical stoichiometry, ecological stoichiometry is founded on constraints of mass balance as they apply to organisms and their interactions in ecosystems. Specifically, how does the balance of energy and elements affect and how is t"
-  },
-  {
-   "topic": "Stoichiometry",
-   "query": "Stoichiometry",
-   "rank": 3,
-   "page_id": 42043791,
-   "title": "Off-stoichiometry thiol-ene polymer",
-   "outcome": "fetched",
-   "url": "https://en.wikipedia.org/wiki/Off-stoichiometry_thiol-ene_polymer",
-   "lead": "An off-stoichiometry thiol-ene polymer is a polymer platform comprising off-stoichiometry thiol-enes (OSTE) and off-stoichiometry thiol-ene-epoxies (OSTE+). The OSTE polymers comprise off-stoichiometry blends of thiols and allyls. After complete polymerization, typically by UV micromolding, the polymer articles contain a well-defined number of unreacted thiol or allyl groups both on the surface an"
-  },
-  {
-   "topic": "Stoichiometry",
-   "query": "Stoichiometry",
-   "rank": 4,
-   "page_id": 3157750,
-   "title": "Redfield ratio",
-   "outcome": "fetched",
-   "url": "https://en.wikipedia.org/wiki/Redfield_ratio",
-   "lead": "The Redfield ratio or Redfield stoichiometry is the consistent atomic ratio of carbon, nitrogen and phosphorus found in marine phytoplankton and throughout the deep oceans. The term is named for American oceanographer Alfred C. Redfield who in 1934 first described the relatively consistent ratio of nutrients in marine biomass samples collected across several voyages on board the research vessel At"
-  },
-  {
-   "topic": "Stoichiometry",
-   "query": "Stoichiometry",
-   "rank": 5,
-   "page_id": 3764207,
-   "title": "Pfitzner–Moffatt oxidation",
-   "outcome": "refused:too_short",
-   "url": "",
-   "lead": ""
-  },
-  {
    "topic": "Chemical equilibrium",
    "query": "Chemical equilibrium",
    "rank": 1,
@@ -75,46 +31,6 @@
    "outcome": "fetched",
    "url": "https://en.wikipedia.org/wiki/Chemical_equilibrium",
    "lead": "In a chemical reaction, chemical equilibrium is the state in which both the reactants and products are present in concentrations which have no further tendency to change with time, so that there is no observable change in the properties of the system. This state results when the forward reaction proceeds at the same rate as the reverse reaction. The reaction rates of the forward and backward react"
-  },
-  {
-   "topic": "Chemical equilibrium",
-   "query": "Chemical equilibrium",
-   "rank": 2,
-   "page_id": 1122854,
-   "title": "Equilibrium constant",
-   "outcome": "fetched",
-   "url": "https://en.wikipedia.org/wiki/Equilibrium_constant",
-   "lead": "The equilibrium constant of a chemical reaction is the value of its reaction quotient at chemical equilibrium, a state approached by a dynamic chemical system after sufficient time has elapsed at which its composition has no measurable tendency towards further change. For a given set of reaction conditions, the equilibrium constant is independent of the initial analytical concentrations of the rea"
-  },
-  {
-   "topic": "Chemical equilibrium",
-   "query": "Chemical equilibrium",
-   "rank": 3,
-   "page_id": 26707415,
-   "title": "Equilibrium chemistry",
-   "outcome": "fetched",
-   "url": "https://en.wikipedia.org/wiki/Equilibrium_chemistry",
-   "lead": "Equilibrium chemistry is concerned with systems in chemical equilibrium. The unifying principle is that the free energy of a system at equilibrium is the minimum possible, so that the slope of the free energy with respect to the reaction coordinate is zero. This principle, applied to mixtures at equilibrium provides a definition of an equilibrium constant. Applications include acid–base, host–gues"
-  },
-  {
-   "topic": "Chemical equilibrium",
-   "query": "Chemical equilibrium",
-   "rank": 4,
-   "page_id": 15184877,
-   "title": "Chemical stability",
-   "outcome": "fetched",
-   "url": "https://en.wikipedia.org/wiki/Chemical_stability",
-   "lead": "In chemistry, chemical stability is the thermodynamic stability of a chemical system, in particular a chemical compound or a polymer. Colloquially, it may instead refer to kinetic persistence, the shelf-life of a metastable substance or system; that is, the timescale over which it begins to degrade. Thermodynamic stability occurs when a system is in its lowest energy state, or in chemical equilibr"
-  },
-  {
-   "topic": "Chemical equilibrium",
-   "query": "Chemical equilibrium",
-   "rank": 5,
-   "page_id": 218628,
-   "title": "Chemical potential",
-   "outcome": "fetched",
-   "url": "https://en.wikipedia.org/wiki/Chemical_potential",
-   "lead": "In thermodynamics, the chemical potential of a species is the energy that can be absorbed or released due to a change of the particle number of the given species, e.g. in a chemical reaction or phase transition. The chemical potential of a species in a mixture as a state variable is defined as the rate of change of free energy of a thermodynamic system with respect to the change in the number of a"
   },
   {
    "topic": "Acids and bases",
@@ -127,46 +43,6 @@
    "lead": "A Lewis acid is a chemical species that contains an empty orbital which is capable of accepting an electron pair from a Lewis base to form a Lewis adduct. A Lewis base, then, is any species that has a filled orbital containing an electron pair which is not involved in bonding but may form a dative bond with a Lewis acid to form a Lewis adduct. For example, NH3 is a Lewis base, because it can donat"
   },
   {
-   "topic": "Acids and bases",
-   "query": "Acids and bases",
-   "rank": 2,
-   "page_id": 24530,
-   "title": "PH",
-   "outcome": "fetched",
-   "url": "https://en.wikipedia.org/wiki/PH",
-   "lead": "In chemistry, pH (/piːˈeɪtʃ/ or /piːˈheɪtʃ/; pee-AYCH, sometimes referred to as an acronym of \"Power of Hydrogen\" or \"Potential of Hydrogen\") is a logarithmic scale used to specify the acidity or basicity of aqueous solutions. Acidic solutions (solutions with higher concentrations of hydrogen (H+) cations) are measured to have lower pH values than basic or alkaline solutions. While the origin of t"
-  },
-  {
-   "topic": "Acids and bases",
-   "query": "Acids and bases",
-   "rank": 3,
-   "page_id": 1047111,
-   "title": "HSAB theory",
-   "outcome": "fetched",
-   "url": "https://en.wikipedia.org/wiki/HSAB_theory",
-   "lead": "HSAB is an acronym for \"hard and soft (Lewis) acids and bases\". HSAB is widely used in chemistry for explaining the stability of compounds, reaction mechanisms and pathways. It assigns the terms 'hard' or 'soft', and 'acid' or 'base' to chemical species. 'Hard' applies to species which are small, have high charge states (the charge criterion applies mainly to acids, to a lesser extent to bases), a"
-  },
-  {
-   "topic": "Acids and bases",
-   "query": "Acids and bases",
-   "rank": 4,
-   "page_id": 3038,
-   "title": "Acid–base reaction",
-   "outcome": "fetched",
-   "url": "https://en.wikipedia.org/wiki/Acid%E2%80%93base_reaction",
-   "lead": "In chemistry, an acid–base reaction is a chemical reaction that occurs between an acid and a base. It can be used to determine pH via titration. Several theoretical frameworks provide alternative conceptions of the reaction mechanisms and their application in solving related problems; these are called the acid–base theories, for example, Brønsted–Lowry acid–base theory. Their importance becomes ap"
-  },
-  {
-   "topic": "Acids and bases",
-   "query": "Acids and bases",
-   "rank": 5,
-   "page_id": 40187,
-   "title": "Conjugate (acid-base theory)",
-   "outcome": "fetched",
-   "url": "https://en.wikipedia.org/wiki/Conjugate_(acid-base_theory)",
-   "lead": "A conjugate acid is a chemical that is formed when an proton (H+) is added to a base. A conjugate base is a chemical formed when a proton is removed from an acid. In other words, if B is a base, then BH+ is the conjugate acid of B, and B is the conjugate base of BH+. They are said to form a conjugate acid-base pair. For example, hydrochloric acid (HCl) is the conjugate acid of a chloride ion (Cl−)"
-  },
-  {
    "topic": "Thermochemistry",
    "query": "Thermochemistry",
    "rank": 1,
@@ -175,46 +51,6 @@
    "outcome": "fetched",
    "url": "https://en.wikipedia.org/wiki/Thermochemistry",
    "lead": "Thermochemistry is the study of the heat energy which is associated with chemical reactions and/or phase changes such as melting and boiling. A reaction may release or absorb energy, and a phase change may do the same. Thermochemistry focuses on the energy exchange between a system and its surroundings in the form of heat. Thermochemistry is useful in predicting reactant and product quantities thr"
-  },
-  {
-   "topic": "Thermochemistry",
-   "query": "Thermochemistry",
-   "rank": 2,
-   "page_id": 1800,
-   "title": "Adenosine triphosphate",
-   "outcome": "refused:not_lexically_relevant",
-   "url": "",
-   "lead": ""
-  },
-  {
-   "topic": "Thermochemistry",
-   "query": "Thermochemistry",
-   "rank": 3,
-   "page_id": 12332,
-   "title": "Gustav Kirchhoff",
-   "outcome": "fetched",
-   "url": "https://en.wikipedia.org/wiki/Gustav_Kirchhoff",
-   "lead": "Gustav Robert Kirchhoff (German: [ˈgʊstaːf ˈʁoːbɛʁt ˈkɪʁçhɔf]; 12 March 1824 – 17 October 1887) was a German physicist and mathematician who contributed to the fundamental understanding of electrical circuits, spectroscopy, and the emission of black-body radiation by heated objects. He coined the term black body in 1860. Several different sets of concepts are named \"Kirchhoff's laws\" after him, wh"
-  },
-  {
-   "topic": "Thermochemistry",
-   "query": "Thermochemistry",
-   "rank": 4,
-   "page_id": 201479,
-   "title": "Syngas",
-   "outcome": "refused:not_lexically_relevant",
-   "url": "",
-   "lead": ""
-  },
-  {
-   "topic": "Thermochemistry",
-   "query": "Thermochemistry",
-   "rank": 5,
-   "page_id": 12323349,
-   "title": "Quantum chemistry composite methods",
-   "outcome": "refused:not_lexically_relevant",
-   "url": "",
-   "lead": ""
   },
   {
    "topic": "Atomic structure",
@@ -227,46 +63,6 @@
    "lead": "Atoms are the basic particles of the chemical elements and the fundamental building blocks of matter. An atom consists of a nucleus of protons and generally neutrons, surrounded by an electromagnetically bound swarm of electrons. The chemical elements are distinguished from each other by the number of protons that are in their atoms. For example, any atom that contains 11 protons is sodium, and an"
   },
   {
-   "topic": "Atomic structure",
-   "query": "Atomic structure",
-   "rank": 2,
-   "page_id": 2844,
-   "title": "History of atomic theory",
-   "outcome": "fetched",
-   "url": "https://en.wikipedia.org/wiki/History_of_atomic_theory",
-   "lead": "Atomic theory is the scientific theory that matter is composed of particles called atoms. The definition of the word \"atom\" has changed over the years in response to scientific discoveries. Initially, it referred to a hypothetical fundamental particle of matter, too small to be seen by the naked eye, that could not be divided. Then the definition was refined to being the basic particles of the che"
-  },
-  {
-   "topic": "Atomic structure",
-   "query": "Atomic structure",
-   "rank": 3,
-   "page_id": 19916559,
-   "title": "Atomic nucleus",
-   "outcome": "fetched",
-   "url": "https://en.wikipedia.org/wiki/Atomic_nucleus",
-   "lead": "The atomic nucleus is the small, dense region consisting of protons and neutrons at the center of an atom, discovered in 1911 by Ernest Rutherford at the University of Manchester based on the 1909 Geiger–Marsden gold foil experiment. After the discovery of the neutron in 1932, models for a nucleus composed of protons and neutrons were quickly developed by Dmitri Ivanenko and Werner Heisenberg. An "
-  },
-  {
-   "topic": "Atomic structure",
-   "query": "Atomic structure",
-   "rank": 4,
-   "page_id": 1200,
-   "title": "Atomic physics",
-   "outcome": "fetched",
-   "url": "https://en.wikipedia.org/wiki/Atomic_physics",
-   "lead": "Atomic physics is the field of physics that studies atoms as an isolated system of electrons and an atomic nucleus. Atomic physics typically refers to the study of atomic structure and the interaction between atoms. It is primarily concerned with the way in which electrons are arranged around the nucleus and the processes by which these arrangements change. This comprises ions, neutral atoms and, "
-  },
-  {
-   "topic": "Atomic structure",
-   "query": "Atomic structure",
-   "rank": 5,
-   "page_id": 706247,
-   "title": "Electronic band structure",
-   "outcome": "fetched",
-   "url": "https://en.wikipedia.org/wiki/Electronic_band_structure",
-   "lead": "In solid-state physics, the electronic band structure (or simply band structure) of a solid describes the range of energy levels that electrons may have within it, as well as the ranges of energy that they may not have (called band gaps or forbidden bands). Band theory derives these bands and band gaps by examining the allowed quantum mechanical wave functions for an electron in a large, periodic "
-  },
-  {
    "topic": "Electron configuration",
    "query": "Electron configuration",
    "rank": 1,
@@ -275,46 +71,6 @@
    "outcome": "fetched",
    "url": "https://en.wikipedia.org/wiki/Electron_configuration",
    "lead": "In atomic physics and quantum chemistry, the electron configuration is the distribution of electrons of an atom or molecule (or other physical structure) in atomic or molecular orbitals. For example, the electron configuration of the neon atom is 1s2 2s2 2p6, meaning that the 1s, 2s, and 2p subshells are occupied by two, two, and six electrons, respectively. Electronic configurations describe each"
-  },
-  {
-   "topic": "Electron configuration",
-   "query": "Electron configuration",
-   "rank": 2,
-   "page_id": 2264346,
-   "title": "Electron configurations of the elements",
-   "outcome": "fetched",
-   "url": "https://en.wikipedia.org/wiki/Electron_configurations_of_the_elements",
-   "lead": "This page shows the electron configurations of the neutral gaseous atoms in their ground states. For each atom the subshells are given first in concise form, then with all subshells written out, followed by the number of electrons per shell. For phosphorus (element 15) as an example, the concise form is [Ne] 3s2 3p3. Here [Ne] refers to the core electrons which are the same as for the element neon"
-  },
-  {
-   "topic": "Electron configuration",
-   "query": "Electron configuration",
-   "rank": 3,
-   "page_id": 23053,
-   "title": "Periodic table",
-   "outcome": "refused:not_lexically_relevant",
-   "url": "",
-   "lead": ""
-  },
-  {
-   "topic": "Electron configuration",
-   "query": "Electron configuration",
-   "rank": 4,
-   "page_id": 59613,
-   "title": "Ionization energy",
-   "outcome": "fetched",
-   "url": "https://en.wikipedia.org/wiki/Ionization_energy",
-   "lead": "In physics and chemistry, ionization energy (IE) (American English), or ionisation energy (British English) is the minimum energy required to remove the most loosely bound electron(s) (the valence electron(s)) of an isolated gaseous atom, positive ion, or molecule. The first ionization energy is quantitatively expressed in an equation: X(g) + energy ⟶ X+(g) + e− where X is any atom or molecule, X+"
-  },
-  {
-   "topic": "Electron configuration",
-   "query": "Electron configuration",
-   "rank": 5,
-   "page_id": 568674,
-   "title": "Valence electron",
-   "outcome": "fetched",
-   "url": "https://en.wikipedia.org/wiki/Valence_electron",
-   "lead": "In chemistry and physics, valence electrons are electrons in the outermost shell of an atom, and they can participate in the formation of a chemical bond if the outermost shell is not closed. In a single covalent bond, a shared pair forms with both atoms in the bond each contributing one valence electron. The presence of valence electrons can determine the element's chemical properties, such as it"
   },
   {
    "topic": "Periodic table",
@@ -327,46 +83,6 @@
    "lead": "The periodic table, also known as the periodic table of the elements, is an ordered arrangement of the chemical elements into rows (\"periods\") and columns (\"groups\"). Elements in the same group tend to show similar chemical characteristics. The table is also divided into four roughly rectangular areas called blocks. The periodic table is an icon of chemistry, although it is also widely used in phy"
   },
   {
-   "topic": "Periodic table",
-   "query": "Periodic table",
-   "rank": 2,
-   "page_id": 3311522,
-   "title": "Types of periodic tables",
-   "outcome": "fetched",
-   "url": "https://en.wikipedia.org/wiki/Types_of_periodic_tables",
-   "lead": "Since Dimitri Mendeleev formulated the periodic law in 1871, and published an associated periodic table of chemical elements, authors have experimented with varying types of periodic tables for teaching, aesthetic or philosophical purposes. Earlier, in 1869, Mendeleev had mentioned different layouts including short, medium, or even cubic forms. It appeared to him that the latter (three-dimensional"
-  },
-  {
-   "topic": "Periodic table",
-   "query": "Periodic table",
-   "rank": 3,
-   "page_id": 33563967,
-   "title": "Block (periodic table)",
-   "outcome": "fetched",
-   "url": "https://en.wikipedia.org/wiki/Block_(periodic_table)",
-   "lead": "A block of the periodic table is a set of elements unified by the atomic orbitals their valence electrons or vacancies lie in. The term seems to have been first used by Charles Janet. Each block is named after its characteristic orbital: s-block, p-block, d-block, f-block and g-block. The block names (s, p, d, and f) are derived from the spectroscopic notation for the value of an electron's azimut"
-  },
-  {
-   "topic": "Periodic table",
-   "query": "Periodic table",
-   "rank": 4,
-   "page_id": 86347,
-   "title": "Group (periodic table)",
-   "outcome": "fetched",
-   "url": "https://en.wikipedia.org/wiki/Group_(periodic_table)",
-   "lead": "In chemistry, a group (also known as a family) is a column of elements in the periodic table of the chemical elements. There are 18 numbered groups in the periodic table; the 14 f-block columns, between groups 2 and 3, are not numbered. The elements in a group have similar physical or chemical characteristics of the outermost electron shells of their atoms (i.e., the same core charge), because mos"
-  },
-  {
-   "topic": "Periodic table",
-   "query": "Periodic table",
-   "rank": 5,
-   "page_id": 86350,
-   "title": "Period (periodic table)",
-   "outcome": "fetched",
-   "url": "https://en.wikipedia.org/wiki/Period_(periodic_table)",
-   "lead": "A period on the periodic table is a row of chemical elements. All elements in a row have the same number of electron shells. Each next element in a period has one more proton and is less metallic than its predecessor. Arranged this way, elements in the same group (column) have similar chemical and physical properties, reflecting the periodic law. For example, the halogens lie in the second-to-last"
-  },
-  {
    "topic": "Chemical bonding",
    "query": "Chemical bonding",
    "rank": 1,
@@ -375,46 +91,6 @@
    "outcome": "fetched",
    "url": "https://en.wikipedia.org/wiki/Chemical_bond",
    "lead": "A chemical bond is the association of atoms or ions to form molecules, crystals, and other structures. The bond may result from the electrostatic force between oppositely charged ions, as in ionic bonds; the sharing of electrons, as in covalent bonds; or some combination of these effects. Chemical bonds are described as having different strengths: there are \"strong bonds\" or \"primary bonds\" such a"
-  },
-  {
-   "topic": "Chemical bonding",
-   "query": "Chemical bonding",
-   "rank": 2,
-   "page_id": 16364924,
-   "title": "Chemical bonding model",
-   "outcome": "refused:disambiguation_page",
-   "url": "",
-   "lead": ""
-  },
-  {
-   "topic": "Chemical bonding",
-   "query": "Chemical bonding",
-   "rank": 3,
-   "page_id": 14951,
-   "title": "Ionic bonding",
-   "outcome": "fetched",
-   "url": "https://en.wikipedia.org/wiki/Ionic_bonding",
-   "lead": "Ionic bonding is a type of chemical bonding that involves the electrostatic attraction between oppositely charged ions, or between two atoms with sharply different electronegativities, and is the primary interaction occurring in ionic compounds. It is one of the main types of bonding, along with covalent bonding and metallic bonding. Ions are atoms (or groups of atoms) with an electrostatic charge"
-  },
-  {
-   "topic": "Chemical bonding",
-   "query": "Chemical bonding",
-   "rank": 4,
-   "page_id": 53843628,
-   "title": "Chemical bonding of water",
-   "outcome": "fetched",
-   "url": "https://en.wikipedia.org/wiki/Chemical_bonding_of_water",
-   "lead": "Water (H 2O) is a simple triatomic bent molecule with C2v molecular symmetry and bond angle of 104.5° between the central oxygen atom and the hydrogen atoms. Despite being one of the simplest triatomic molecules, its chemical bonding scheme is nonetheless complex as many of its bonding properties such as bond angle, ionization energy, and electronic state energy cannot be explained by one unified "
-  },
-  {
-   "topic": "Chemical bonding",
-   "query": "Chemical bonding",
-   "rank": 5,
-   "page_id": 6246,
-   "title": "Covalent bond",
-   "outcome": "fetched",
-   "url": "https://en.wikipedia.org/wiki/Covalent_bond",
-   "lead": "A covalent bond is a chemical bond that involves the sharing of electrons to form electron pairs between atoms. These electron pairs are known as shared pairs or bonding pairs. The stable balance of attractive and repulsive forces between atoms, when they share electrons, is known as covalent bonding. For many molecules, the sharing of electrons allows each atom to attain the equivalent of a full "
   },
   {
    "topic": "Molecular geometry",
@@ -427,46 +103,6 @@
    "lead": "Molecular geometry is the three-dimensional arrangement of the atoms that constitute a molecule. It includes the general shape of the molecule as well as bond lengths, bond angles, torsional angles and any other geometrical parameters that determine the position of each atom. Molecular geometry influences several properties of a substance including its reactivity, polarity, phase of matter, color,"
   },
   {
-   "topic": "Molecular geometry",
-   "query": "Molecular geometry",
-   "rank": 2,
-   "page_id": 3797882,
-   "title": "Tetrahedral molecular geometry",
-   "outcome": "fetched",
-   "url": "https://en.wikipedia.org/wiki/Tetrahedral_molecular_geometry",
-   "lead": "In a tetrahedral molecular geometry, a central atom is located at the center with four substituents that are located at the corners of a tetrahedron. The bond angles are arccos(−1/3) = 109.4712206...° ≈ 109.5° when all four substituents are the same, as in methane (CH4) as well as its heavier analogues. Methane and other perfectly symmetrical tetrahedral molecules belong to point group Td, but mos"
-  },
-  {
-   "topic": "Molecular geometry",
-   "query": "Molecular geometry",
-   "rank": 3,
-   "page_id": 15296588,
-   "title": "Linear molecular geometry",
-   "outcome": "fetched",
-   "url": "https://en.wikipedia.org/wiki/Linear_molecular_geometry",
-   "lead": "The linear molecular geometry describes the geometry around a central atom bonded to two other atoms (or ligands) placed at a bond angle of 180°. Linear organic molecules, such as acetylene (HC≡CH), are often described by invoking sp orbital hybridization for their carbon centers. According to the VSEPR model (Valence Shell Electron Pair Repulsion model), linear geometry occurs at central atoms wi"
-  },
-  {
-   "topic": "Molecular geometry",
-   "query": "Molecular geometry",
-   "rank": 4,
-   "page_id": 1901903,
-   "title": "Trigonal bipyramidal molecular geometry",
-   "outcome": "fetched",
-   "url": "https://en.wikipedia.org/wiki/Trigonal_bipyramidal_molecular_geometry",
-   "lead": "In chemistry, a trigonal bipyramid formation is a molecular geometry with one atom at the center and 5 more atoms at the corners of a triangular bipyramid. This is one geometry for which the bond angles surrounding the central atom are not identical (see also pentagonal bipyramid), because there is no geometrical arrangement with five terminal atoms in equivalent positions. Examples of this molecu"
-  },
-  {
-   "topic": "Molecular geometry",
-   "query": "Molecular geometry",
-   "rank": 5,
-   "page_id": 15294970,
-   "title": "Seesaw molecular geometry",
-   "outcome": "fetched",
-   "url": "https://en.wikipedia.org/wiki/Seesaw_molecular_geometry",
-   "lead": "Disphenoidal or seesaw (also known as sawhorse) is a type of molecular geometry where there are four bonds to a central atom with overall C2v molecular symmetry. The name \"seesaw\" comes from the observation that it looks like a playground seesaw. Most commonly, four bonds to a central atom result in tetrahedral or, less commonly, square planar geometry. The seesaw geometry occurs when a molecule h"
-  },
-  {
    "topic": "Ideal gas law",
    "query": "Ideal gas law",
    "rank": 1,
@@ -475,46 +111,6 @@
    "outcome": "fetched",
    "url": "https://en.wikipedia.org/wiki/Ideal_gas_law",
    "lead": "The ideal gas law, also called the general gas equation, is the equation of state of a hypothetical ideal gas. It is a good approximation of the behavior of many gases under many conditions, although it has several limitations. It was first stated by Benoît Paul Émile Clapeyron and independently of him, Dmitry Mendeleev in 1834 as a combination of the empirical Boyle's law, Charles's law, Avogadro"
-  },
-  {
-   "topic": "Ideal gas law",
-   "query": "Ideal gas law",
-   "rank": 2,
-   "page_id": 59877,
-   "title": "Gas constant",
-   "outcome": "fetched",
-   "url": "https://en.wikipedia.org/wiki/Gas_constant",
-   "lead": "The molar gas constant (also known as the gas constant, universal gas constant, or ideal gas constant) is denoted by the symbol R or R. It is the molar equivalent to the Boltzmann constant, expressed in units of energy per temperature increment per amount of substance, rather than energy per temperature increment per particle. The constant is also a combination of the constants from Boyle's law, C"
-  },
-  {
-   "topic": "Ideal gas law",
-   "query": "Ideal gas law",
-   "rank": 3,
-   "page_id": 65905,
-   "title": "Ideal gas",
-   "outcome": "fetched",
-   "url": "https://en.wikipedia.org/wiki/Ideal_gas",
-   "lead": "An ideal gas is a theoretical gas composed of many randomly moving point particles that are not subject to interparticle interactions. The ideal gas concept is useful because it obeys the ideal gas law, a simplified equation of state, and is amenable to analysis under statistical mechanics. The requirement of zero interaction can often be relaxed if, for example, the interaction is perfectly elast"
-  },
-  {
-   "topic": "Ideal gas law",
-   "query": "Ideal gas law",
-   "rank": 4,
-   "page_id": 48209,
-   "title": "Gas laws",
-   "outcome": "fetched",
-   "url": "https://en.wikipedia.org/wiki/Gas_laws",
-   "lead": "The physical laws describing the behaviour of gases under fixed pressure, volume, amount of gas, and absolute temperature conditions are called gas laws. The basic gas laws were discovered by the end of the 18th century when scientists found out that relationships between pressure, volume and temperature of a sample of gas could be obtained which would hold to approximation for all gases. The comb"
-  },
-  {
-   "topic": "Ideal gas law",
-   "query": "Ideal gas law",
-   "rank": 5,
-   "page_id": 238680,
-   "title": "Avogadro's law",
-   "outcome": "fetched",
-   "url": "https://en.wikipedia.org/wiki/Avogadro's_law",
-   "lead": "Avogadro's law (sometimes referred to as Avogadro's hypothesis or Avogadro's principle) or Avogadro-Ampère's hypothesis is an experimental gas law relating the volume of a gas to the amount of substance of gas present. The law is a specific case of the ideal gas law. A modern statement is: \"equal volumes of all gases, at the same temperature and pressure, have the same number of molecules.\" For a "
   },
   {
    "topic": "Intermolecular forces",
@@ -527,46 +123,6 @@
    "lead": "An intermolecular force (IMF; also secondary force) is the force that mediates interaction between molecules, including the electromagnetic forces of attraction or repulsion which act between atoms and other types of neighbouring particles (e.g. atoms or ions). Intermolecular forces are weak relative to intramolecular forces – the forces which hold a molecule together. For example, the covalent bo"
   },
   {
-   "topic": "Intermolecular forces",
-   "query": "Intermolecular forces",
-   "rank": 2,
-   "page_id": 70657,
-   "title": "Van der Waals force",
-   "outcome": "fetched",
-   "url": "https://en.wikipedia.org/wiki/Van_der_Waals_force",
-   "lead": "In molecular physics and chemistry, the van der Waals force (sometimes van der Waals' force) is a distance-dependent interaction between atoms or molecules and one of the category of intermolecular force. Unlike ionic or covalent bonds, these attractions do not result from a chemical electronic bond; they are comparatively weak and therefore more susceptible to disturbance. The van der Waals force"
-  },
-  {
-   "topic": "Intermolecular forces",
-   "query": "Intermolecular forces",
-   "rank": 3,
-   "page_id": 355547,
-   "title": "London dispersion force",
-   "outcome": "fetched",
-   "url": "https://en.wikipedia.org/wiki/London_dispersion_force",
-   "lead": "London dispersion forces (LDF, also known as dispersion forces, London forces, instantaneous dipole–induced dipole forces, fluctuating induced dipole bonds or loosely as van der Waals forces) are a type of intermolecular force acting between atoms and molecules that are normally electrically symmetric; that is, the electrons are symmetrically distributed with respect to the nucleus. They are part "
-  },
-  {
-   "topic": "Intermolecular forces",
-   "query": "Intermolecular forces",
-   "rank": 4,
-   "page_id": 18993869,
-   "title": "Gas",
-   "outcome": "refused:not_lexically_relevant",
-   "url": "",
-   "lead": ""
-  },
-  {
-   "topic": "Intermolecular forces",
-   "query": "Intermolecular forces",
-   "rank": 5,
-   "page_id": 2528589,
-   "title": "Volatility (chemistry)",
-   "outcome": "refused:not_lexically_relevant",
-   "url": "",
-   "lead": ""
-  },
-  {
    "topic": "Colligative properties",
    "query": "Colligative properties",
    "rank": 1,
@@ -575,46 +131,6 @@
    "outcome": "fetched",
    "url": "https://en.wikipedia.org/wiki/Colligative_properties",
    "lead": "In chemistry, colligative properties are those properties of solutions that depend on the ratio of the number of solute particles to the number of solvent particles in a solution, and not on the nature of the chemical species present. The number ratio can be related to the various units for concentration of a solution such as molarity, molality, normality, etc. The assumption that solution propert"
-  },
-  {
-   "topic": "Colligative properties",
-   "query": "Colligative properties",
-   "rank": 2,
-   "page_id": 423387,
-   "title": "Antifreeze protein",
-   "outcome": "refused:not_lexically_relevant",
-   "url": "",
-   "lead": ""
-  },
-  {
-   "topic": "Colligative properties",
-   "query": "Colligative properties",
-   "rank": 3,
-   "page_id": 28729,
-   "title": "Solution (chemistry)",
-   "outcome": "refused:not_lexically_relevant",
-   "url": "",
-   "lead": ""
-  },
-  {
-   "topic": "Colligative properties",
-   "query": "Colligative properties",
-   "rank": 4,
-   "page_id": 15678616,
-   "title": "Beckmann thermometer",
-   "outcome": "fetched",
-   "url": "https://en.wikipedia.org/wiki/Beckmann_thermometer",
-   "lead": "A Beckmann thermometer is a device used to measure small differences of temperature, but not absolute temperature values. It was invented by Ernst Otto Beckmann (1853 – 1923), a German chemist, for his measurements of colligative properties in 1905. Today its use has largely been superseded by platinum PT100 resistance thermometers and thermocouples. A Beckmann thermometer's length is usually 40 –"
-  },
-  {
-   "topic": "Colligative properties",
-   "query": "Colligative properties",
-   "rank": 5,
-   "page_id": 6924337,
-   "title": "Ebullioscopic constant",
-   "outcome": "refused:too_short",
-   "url": "",
-   "lead": ""
   },
   {
    "topic": "Chemical kinetics",
@@ -627,46 +143,6 @@
    "lead": "Chemical kinetics, also known as reaction kinetics, is the branch of physical chemistry that is concerned with understanding the rates of chemical reactions. It is different from chemical thermodynamics, which deals with the direction in which a reaction occurs but in itself tells nothing about its rate. Chemical kinetics includes investigations of how experimental conditions influence the speed o"
   },
   {
-   "topic": "Chemical kinetics",
-   "query": "Chemical kinetics",
-   "rank": 2,
-   "page_id": 1162781,
-   "title": "Chemical reactor",
-   "outcome": "fetched",
-   "url": "https://en.wikipedia.org/wiki/Chemical_reactor",
-   "lead": "A chemical reactor is an enclosed volume in which a chemical reaction takes place. In chemical engineering, it is generally understood to be a process vessel used to carry out a chemical reaction, which is one of the classic unit operations in chemical process analysis. The design of a chemical reactor deals with multiple aspects of chemical engineering. Chemical engineers design reactors to maxim"
-  },
-  {
-   "topic": "Chemical kinetics",
-   "query": "Chemical kinetics",
-   "rank": 3,
-   "page_id": 733929,
-   "title": "Chemical physics",
-   "outcome": "fetched",
-   "url": "https://en.wikipedia.org/wiki/Chemical_physics",
-   "lead": "Chemical physics is a branch of physics that studies chemical processes from a physical point of view. It focuses on understanding the physical properties and behavior of chemical systems, using principles from both physics and chemistry. This field investigates physicochemical phenomena using techniques from atomic and molecular physics and condensed matter physics. The United States Department o"
-  },
-  {
-   "topic": "Chemical kinetics",
-   "query": "Chemical kinetics",
-   "rank": 4,
-   "page_id": 1677334,
-   "title": "Rate equation",
-   "outcome": "fetched",
-   "url": "https://en.wikipedia.org/wiki/Rate_equation",
-   "lead": "In chemistry, the rate equation (also known as the rate law or empirical differential rate equation) is an empirical differential mathematical expression for the reaction rate of a given reaction in terms of concentrations of chemical species and constant parameters (normally rate coefficients and partial orders of reaction) only. For many reactions, the initial rate is given by a power law such a"
-  },
-  {
-   "topic": "Chemical kinetics",
-   "query": "Chemical kinetics",
-   "rank": 5,
-   "page_id": 17593800,
-   "title": "Kinetics (physics)",
-   "outcome": "refused:too_short",
-   "url": "",
-   "lead": ""
-  },
-  {
    "topic": "Le Chatelier's principle",
    "query": "Le Chatelier's principle",
    "rank": 1,
@@ -675,46 +151,6 @@
    "outcome": "fetched",
    "url": "https://en.wikipedia.org/wiki/Le_Chatelier's_principle",
    "lead": "In chemistry, Le Chatelier's principle (pronounced UK: /lə ʃæˈtɛljeɪ/ or US: /ˈʃɑːtəljeɪ/) is a principle used to predict the effect of a change in conditions on chemical equilibrium. Other names include Chatelier's principle, Braun–Le Chatelier principle, Le Chatelier–Braun principle or the equilibrium law. The principle is named after French chemist Henry Louis Le Chatelier, who enunciated the p"
-  },
-  {
-   "topic": "Le Chatelier's principle",
-   "query": "Le Chatelier's principle",
-   "rank": 2,
-   "page_id": 594730,
-   "title": "Henry Louis Le Chatelier",
-   "outcome": "fetched",
-   "url": "https://en.wikipedia.org/wiki/Henry_Louis_Le_Chatelier",
-   "lead": "Henry Louis Le Chatelier (French pronunciation: [ɑ̃ʁi lwi lə ʃɑtəlje]; 8 October 1850 – 17 September 1936) was a French chemist of the late 19th and early 20th centuries. He devised Le Chatelier's principle, used by chemists to predict the effect a changing condition has on a system in chemical equilibrium."
-  },
-  {
-   "topic": "Le Chatelier's principle",
-   "query": "Le Chatelier's principle",
-   "rank": 3,
-   "page_id": 581007,
-   "title": "Le Chatelier",
-   "outcome": "refused:disambiguation_page",
-   "url": "",
-   "lead": ""
-  },
-  {
-   "topic": "Le Chatelier's principle",
-   "query": "Le Chatelier's principle",
-   "rank": 4,
-   "page_id": 187461,
-   "title": "Lenz's law",
-   "outcome": "fetched",
-   "url": "https://en.wikipedia.org/wiki/Lenz's_law",
-   "lead": "Lenz's law states that the direction of the electric current induced in a conductor by a changing magnetic field is such that the magnetic field created by the induced current opposes changes in the initial magnetic field. It is named after physicist Heinrich Lenz, who formulated it in 1834. The Induced current is the current generated in a wire due to change in magnetic flux. It is a qualitative "
-  },
-  {
-   "topic": "Le Chatelier's principle",
-   "query": "Le Chatelier's principle",
-   "rank": 5,
-   "page_id": 13205517,
-   "title": "Krapcho decarboxylation",
-   "outcome": "refused:not_lexically_relevant",
-   "url": "",
-   "lead": ""
   },
   {
    "topic": "Buffer solutions",
@@ -727,46 +163,6 @@
    "lead": "A buffer solution is a solution whose pH does not change significantly on dilution or if a small amount of strong acid or base is added to it at constant temperature. Buffer capacity is used to measure the resistance to pH change of a buffer solution. Buffer solutions are used to maintain pH at a nearly constant value in a wide variety of chemical applications. In nature, many living systems use b"
   },
   {
-   "topic": "Buffer solutions",
-   "query": "Buffer solutions",
-   "rank": 2,
-   "page_id": 2330489,
-   "title": "Phosphate-buffered saline",
-   "outcome": "fetched",
-   "url": "https://en.wikipedia.org/wiki/Phosphate-buffered_saline",
-   "lead": "Phosphate-buffered saline (PBS) is a buffer solution (pH ~ 7.4) commonly used in biological research. It is a water-based salt solution containing disodium hydrogen phosphate, sodium chloride and, in some formulations, potassium chloride and potassium dihydrogen phosphate. The buffer helps to maintain a constant pH. The osmolarity and ion concentrations of the solutions are isotonic, meaning they "
-  },
-  {
-   "topic": "Buffer solutions",
-   "query": "Buffer solutions",
-   "rank": 3,
-   "page_id": 2257664,
-   "title": "TBE buffer",
-   "outcome": "refused:too_short",
-   "url": "",
-   "lead": ""
-  },
-  {
-   "topic": "Buffer solutions",
-   "query": "Buffer solutions",
-   "rank": 4,
-   "page_id": 500959,
-   "title": "Henderson–Hasselbalch equation",
-   "outcome": "fetched",
-   "url": "https://en.wikipedia.org/wiki/Henderson%E2%80%93Hasselbalch_equation",
-   "lead": "In chemistry and biochemistry, the pH of weakly acidic chemical solutions can be estimated using the Henderson–Hasselbalch equation: The equation relates the pH of a weak acid - weak base buffer solution to the numerical value of the acid dissociation constant, Ka, of the acid, and the ratio of the concentrations of the acid and its conjugate base. Acid-base equilibrium reaction The Henderson–Hass"
-  },
-  {
-   "topic": "Buffer solutions",
-   "query": "Buffer solutions",
-   "rank": 5,
-   "page_id": 178769,
-   "title": "Intravenous therapy",
-   "outcome": "refused:not_lexically_relevant",
-   "url": "",
-   "lead": ""
-  },
-  {
    "topic": "Solubility equilibrium",
    "query": "Solubility equilibrium",
    "rank": 1,
@@ -775,46 +171,6 @@
    "outcome": "fetched",
    "url": "https://en.wikipedia.org/wiki/Solubility_equilibrium",
    "lead": "Solubility equilibrium is a type of dynamic equilibrium that exists when a chemical compound in the solid state is in chemical equilibrium with a solution of that compound. The solid may dissolve unchanged, with dissociation, or with chemical reaction with another constituent of the solution, such as acid or alkali. Each solubility equilibrium is characterized by a temperature-dependent solubility"
-  },
-  {
-   "topic": "Solubility equilibrium",
-   "query": "Solubility equilibrium",
-   "rank": 2,
-   "page_id": 59497,
-   "title": "Solubility",
-   "outcome": "fetched",
-   "url": "https://en.wikipedia.org/wiki/Solubility",
-   "lead": "In chemistry, solubility is the ability of a substance, the solute, to form a solution with another substance, the solvent. Insolubility is the opposite property, the inability of the solute to form such a solution. The extent of the solubility of a substance in a specific solvent is generally measured as the concentration of the solute in a saturated solution, one in which no more solute can be d"
-  },
-  {
-   "topic": "Solubility equilibrium",
-   "query": "Solubility equilibrium",
-   "rank": 3,
-   "page_id": 338192,
-   "title": "Common-ion effect",
-   "outcome": "fetched",
-   "url": "https://en.wikipedia.org/wiki/Common-ion_effect",
-   "lead": "In chemistry, the common-ion effect refers to the decrease in solubility of an ionic precipitate by the addition to the solution of a soluble compound with an ion in common with the precipitate. This behaviour is a consequence of Le Chatelier's principle for the equilibrium reaction of the ionic association/dissociation. The effect is commonly seen as an effect on the solubility of salts and other"
-  },
-  {
-   "topic": "Solubility equilibrium",
-   "query": "Solubility equilibrium",
-   "rank": 4,
-   "page_id": 35440144,
-   "title": "List of types of equilibrium",
-   "outcome": "fetched",
-   "url": "https://en.wikipedia.org/wiki/List_of_types_of_equilibrium",
-   "lead": "This is a list presents the various articles at Wikipedia that use the term equilibrium (or an associated prefix or derivative) in their titles or leads. It is not necessarily complete; further examples may be found by using the Wikipedia search function, and this term."
-  },
-  {
-   "topic": "Solubility equilibrium",
-   "query": "Solubility equilibrium",
-   "rank": 5,
-   "page_id": 238199,
-   "title": "Henry's law",
-   "outcome": "fetched",
-   "url": "https://en.wikipedia.org/wiki/Henry's_law",
-   "lead": "In physical chemistry, Henry's law is a gas law that states that the amount of dissolved gas in a liquid is directly proportional at equilibrium to its partial pressure above the liquid. The proportionality factor is called Henry's law constant. It was formulated by the English chemist William Henry, who studied the topic in the early 19th century. An example where Henry's law is at play is the de"
   },
   {
    "topic": "Entropy",
@@ -827,46 +183,6 @@
    "lead": "Entropy is a thermodynamic state variable that quantifies the probabilistic distribution of accessible microstates in a system. The term and the concept are used in diverse fields, from classical thermodynamics (where it was first recognized), to the microscopic description of nature in statistical physics, and the principles of information theory. It has far-ranging applications in chemistry and "
   },
   {
-   "topic": "Entropy",
-   "query": "Entropy",
-   "rank": 2,
-   "page_id": 15445,
-   "title": "Entropy (information theory)",
-   "outcome": "fetched",
-   "url": "https://en.wikipedia.org/wiki/Entropy_(information_theory)",
-   "lead": "In information theory, the entropy of a random variable quantifies the average level of uncertainty or information associated with the variable's potential states or possible outcomes. This measures the expected amount of information needed to describe the state of the variable, considering the distribution of probabilities across all potential states. Given a discrete random variable , which may "
-  },
-  {
-   "topic": "Entropy",
-   "query": "Entropy",
-   "rank": 3,
-   "page_id": 133017,
-   "title": "Second law of thermodynamics",
-   "outcome": "fetched",
-   "url": "https://en.wikipedia.org/wiki/Second_law_of_thermodynamics",
-   "lead": "The second law of thermodynamics is a physical law based on universal empirical observation concerning heat and energy interconversions. A simple statement of the law is that heat always flows spontaneously from hotter to colder regions of matter (or 'downhill' in terms of the temperature gradient). Another statement is: \"Not all heat can be converted into work in a cyclic process.\" These are info"
-  },
-  {
-   "topic": "Entropy",
-   "query": "Entropy",
-   "rank": 4,
-   "page_id": 84818099,
-   "title": "Entropy (album)",
-   "outcome": "fetched",
-   "url": "https://en.wikipedia.org/wiki/Entropy_(album)",
-   "lead": "Entropy is the twenty-ninth studio album by the Australian rock band King Gizzard & the Lizard Wizard, released on 4 December 2026 through P(doom) Records. The album was preceded by the singles \"Rogue Wave\" and \"Angel\". The album was recorded alongside the band's previous release Alien Metal, with the two having been intended to release simultaneously. However, Entropy was delayed and further work"
-  },
-  {
-   "topic": "Entropy",
-   "query": "Entropy",
-   "rank": 5,
-   "page_id": 302133,
-   "title": "Entropy (disambiguation)",
-   "outcome": "refused:disambiguation_page",
-   "url": "",
-   "lead": ""
-  },
-  {
    "topic": "Gibbs free energy",
    "query": "Gibbs free energy",
    "rank": 1,
@@ -875,46 +191,6 @@
    "outcome": "fetched",
    "url": "https://en.wikipedia.org/wiki/Gibbs_free_energy",
    "lead": "In thermodynamics, the Gibbs free energy (or Gibbs energy as the recommended name; symbol ) is a thermodynamic potential that can be used to calculate the maximum amount of work, other than pressure–volume work, that may be performed by a thermodynamically closed system at constant temperature and pressure. It also provides a necessary condition for processes such as chemical reactions that may oc"
-  },
-  {
-   "topic": "Gibbs free energy",
-   "query": "Gibbs free energy",
-   "rank": 2,
-   "page_id": 26437521,
-   "title": "Standard Gibbs free energy of formation",
-   "outcome": "refused:too_short",
-   "url": "",
-   "lead": ""
-  },
-  {
-   "topic": "Gibbs free energy",
-   "query": "Gibbs free energy",
-   "rank": 3,
-   "page_id": 39221,
-   "title": "Thermodynamic free energy",
-   "outcome": "fetched",
-   "url": "https://en.wikipedia.org/wiki/Thermodynamic_free_energy",
-   "lead": "In thermodynamics, the thermodynamic free energy is one of the state functions of a thermodynamic system. The change in the free energy is the maximum amount of work that the system can perform in a process at constant temperature, and its sign indicates whether the process is thermodynamically favorable or forbidden. Since free energy usually contains potential energy, it is not absolute but depe"
-  },
-  {
-   "topic": "Gibbs free energy",
-   "query": "Gibbs free energy",
-   "rank": 4,
-   "page_id": 255447,
-   "title": "Helmholtz free energy",
-   "outcome": "fetched",
-   "url": "https://en.wikipedia.org/wiki/Helmholtz_free_energy",
-   "lead": "In thermodynamics, the Helmholtz free energy (or Helmholtz energy) is a thermodynamic potential that measures the useful work obtainable from a closed thermodynamic system at a constant temperature (isothermal). The change in the Helmholtz energy during a process is equal to the maximum amount of work that the system can perform in a thermodynamic process in which temperature is held constant. At "
-  },
-  {
-   "topic": "Gibbs free energy",
-   "query": "Gibbs free energy",
-   "rank": 5,
-   "page_id": 14073967,
-   "title": "Enthalpy of mixing",
-   "outcome": "refused:not_lexically_relevant",
-   "url": "",
-   "lead": ""
   },
   {
    "topic": "Electrochemistry",
@@ -927,46 +203,6 @@
    "lead": "Electrochemistry is the branch of physical chemistry concerned with the relationship between electrical potential difference and identifiable chemical change. These reactions involve electrons moving via an electronically conducting phase (typically an external electric circuit, but not necessarily, as in electroless plating) between electrodes separated by an ionically conducting and electronical"
   },
   {
-   "topic": "Electrochemistry",
-   "query": "Electrochemistry",
-   "rank": 2,
-   "page_id": 25037439,
-   "title": "Polarization (electrochemistry)",
-   "outcome": "fetched",
-   "url": "https://en.wikipedia.org/wiki/Polarization_(electrochemistry)",
-   "lead": "In electrochemistry, polarization is a collective term for certain mechanical side-effects (of an electrochemical process) by which isolating barriers develop at the interface between electrode and electrolyte. These side-effects influence the reaction mechanisms, as well as the chemical kinetics of corrosion and metal deposition. In a reaction, the attacking reagents can displace the bonding elec"
-  },
-  {
-   "topic": "Electrochemistry",
-   "query": "Electrochemistry",
-   "rank": 3,
-   "page_id": 3733488,
-   "title": "History of electrochemistry",
-   "outcome": "fetched",
-   "url": "https://en.wikipedia.org/wiki/History_of_electrochemistry",
-   "lead": "Electrochemistry, a branch of chemistry, went through several changes during its evolution from early principles related to magnets in the early 16th and 17th centuries, to complex theories involving conductivity, electric charge and mathematical methods. The term electrochemistry was used to describe electrical phenomena in the late 19th and 20th centuries. In recent decades, electrochemistry has"
-  },
-  {
-   "topic": "Electrochemistry",
-   "query": "Electrochemistry",
-   "rank": 4,
-   "page_id": 872416,
-   "title": "Quantum electrochemistry",
-   "outcome": "fetched",
-   "url": "https://en.wikipedia.org/wiki/Quantum_electrochemistry",
-   "lead": "The scientific school of Quantum electrochemistry began to form in the 1960s under Revaz Dogonadze. Generally speaking, the field comprises the notions arising in electrodynamics, quantum mechanics, and electrochemistry; and so is studied by a very large array of different professional researchers. The fields they reside in include, chemical, electrical and mechanical engineering, chemistry and ph"
-  },
-  {
-   "topic": "Electrochemistry",
-   "query": "Electrochemistry",
-   "rank": 5,
-   "page_id": 32318003,
-   "title": "Bipolar electrochemistry",
-   "outcome": "fetched",
-   "url": "https://en.wikipedia.org/wiki/Bipolar_electrochemistry",
-   "lead": "Bipolar electrochemistry is a phenomenon in electrochemistry based on the polarization of conducting objects in electric fields. Indeed, this polarization generates a potential difference between the two extremities of the substrate that is equal to the electric field value multiplied by the size of the object. If this potential difference is important enough, then redox reactions can be generated"
-  },
-  {
    "topic": "Redox reactions",
    "query": "Redox reactions",
    "rank": 1,
@@ -975,46 +211,6 @@
    "outcome": "fetched",
    "url": "https://en.wikipedia.org/wiki/Redox",
    "lead": "Redox (/ˈrɛdɒks/ RED-oks, /ˈriːdɒks/ REE-doks, reduction–oxidation or oxidation–reduction) is a type of chemical reaction in which the oxidation states of the reactants change. Oxidation is the loss of electrons or an increase in the oxidation state. Reduction is the gain of electrons or a decrease in the oxidation state. The oxidation and reduction processes occur simultaneously in the chemical r"
-  },
-  {
-   "topic": "Redox reactions",
-   "query": "Redox reactions",
-   "rank": 2,
-   "page_id": 2096177,
-   "title": "Organic redox reaction",
-   "outcome": "fetched",
-   "url": "https://en.wikipedia.org/wiki/Organic_redox_reaction",
-   "lead": "Organic reductions or organic oxidations or organic redox reactions are redox reactions that take place with organic compounds. In organic chemistry oxidations and reductions are different from ordinary redox reactions, because many reactions carry the name but do not actually involve electron transfer. Instead the relevant criterion for organic oxidation is gain of oxygen and/or loss of hydrogen."
-  },
-  {
-   "topic": "Redox reactions",
-   "query": "Redox reactions",
-   "rank": 3,
-   "page_id": 27499917,
-   "title": "Redox gradient",
-   "outcome": "fetched",
-   "url": "https://en.wikipedia.org/wiki/Redox_gradient",
-   "lead": "A redox gradient is a series of reduction-oxidation (redox) reactions sorted according to redox potential. The redox ladder displays the order in which redox reactions occur based on the free energy gained from redox pairs. These redox gradients form both spatially and temporally as a result of differences in microbial processes, chemical composition of the environment, and oxidative potential. Co"
-  },
-  {
-   "topic": "Redox reactions",
-   "query": "Redox reactions",
-   "rank": 4,
-   "page_id": 92236,
-   "title": "Electron transport chain",
-   "outcome": "fetched",
-   "url": "https://en.wikipedia.org/wiki/Electron_transport_chain",
-   "lead": "An electron transport chain (ETC) is a series of protein complexes and other molecules which transfer electrons from electron donors to electron acceptors via redox reactions (both reduction and oxidation occurring simultaneously) and couples this electron transfer with the transfer of protons (H+ ions) across a membrane. Many of the enzymes in the electron transport chain are embedded within the "
-  },
-  {
-   "topic": "Redox reactions",
-   "query": "Redox reactions",
-   "rank": 5,
-   "page_id": 248135,
-   "title": "Azide",
-   "outcome": "refused:not_lexically_relevant",
-   "url": "",
-   "lead": ""
   },
   {
    "topic": "Nuclear chemistry",
@@ -1027,46 +223,6 @@
    "lead": "Nuclear chemistry is the sub-field of chemistry dealing with radioactivity, nuclear processes, and transformations in the nuclei of atoms, such as nuclear transmutation and nuclear properties. It is the chemistry of radioactive elements such as the actinides, radium and radon together with the chemistry associated with equipment (such as nuclear reactors) which are designed to perform nuclear proc"
   },
   {
-   "topic": "Nuclear chemistry",
-   "query": "Nuclear chemistry",
-   "rank": 2,
-   "page_id": 5180,
-   "title": "Chemistry",
-   "outcome": "fetched",
-   "url": "https://en.wikipedia.org/wiki/Chemistry",
-   "lead": "Chemistry is the scientific study of the properties and behavior of matter. It is a physical science within the natural sciences that studies matter: composition, structure, properties, behavior and the changes they undergo during reactions with other substances. Chemistry also addresses the nature of chemical bonds in chemical compounds. In the scope of its subject, chemistry occupies an intermed"
-  },
-  {
-   "topic": "Nuclear chemistry",
-   "query": "Nuclear chemistry",
-   "rank": 3,
-   "page_id": 1859100,
-   "title": "Tributyl phosphate",
-   "outcome": "refused:not_lexically_relevant",
-   "url": "",
-   "lead": ""
-  },
-  {
-   "topic": "Nuclear chemistry",
-   "query": "Nuclear chemistry",
-   "rank": 4,
-   "page_id": 64011351,
-   "title": "Discovery of nuclear fission",
-   "outcome": "fetched",
-   "url": "https://en.wikipedia.org/wiki/Discovery_of_nuclear_fission",
-   "lead": "Nuclear fission was discovered in December 1938 by chemists Otto Hahn and Fritz Strassmann and physicists Lise Meitner and Otto Robert Frisch. Fission is a nuclear reaction or radioactive decay process in which the nucleus of an atom splits into two or more smaller, lighter nuclei and often other particles. The fission process often produces gamma rays and releases a very large amount of energy, e"
-  },
-  {
-   "topic": "Nuclear chemistry",
-   "query": "Nuclear chemistry",
-   "rank": 5,
-   "page_id": 900,
-   "title": "Americium",
-   "outcome": "fetched",
-   "url": "https://en.wikipedia.org/wiki/Americium",
-   "lead": "Americium is a synthetic chemical element; it has symbol Am and atomic number 95. It is radioactive and a transuranic member of the actinide series in the periodic table, located under the lanthanide element europium and was thus named after the Americas by analogy. Americium was first produced in 1944 by the group of Glenn T. Seaborg from Berkeley, California, at the Metallurgical Laboratory of t"
-  },
-  {
    "topic": "Organic chemistry",
    "query": "Organic chemistry",
    "rank": 1,
@@ -1075,56 +231,6 @@
    "outcome": "fetched",
    "url": "https://en.wikipedia.org/wiki/Organic_chemistry",
    "lead": "Organic chemistry is a subdiscipline within chemistry involving the scientific study of the structure, properties, and reactions of organic compounds and organic materials (i.e. matter in its various forms that contain carbon atoms). It involves studying the structure of organic material to determine the structural formula, analyzing physical and chemical properties, and evaluating chemical reacti"
-  },
-  {
-   "topic": "Organic chemistry",
-   "query": "Organic chemistry",
-   "rank": 2,
-   "page_id": 22203,
-   "title": "Organic compound",
-   "outcome": "fetched",
-   "url": "https://en.wikipedia.org/wiki/Organic_compound",
-   "lead": "Organic compounds are a subclass of chemical compounds of carbon. Little consensus exists among chemists on the exact definition of organic compound; the only universally accepted definition is the quasi-tautological \"organic compounds are the subject matter of organic chemistry\". Generally, any large chemical compound containing a carbon–hydrogen or carbon–carbon bond is accepted as an organic co"
-  },
-  {
-   "topic": "Organic chemistry",
-   "query": "Organic chemistry",
-   "rank": 3,
-   "page_id": 1456984,
-   "title": "Organic synthesis",
-   "outcome": "fetched",
-   "url": "https://en.wikipedia.org/wiki/Organic_synthesis",
-   "lead": "Organic synthesis is a branch of chemical synthesis concerned with the construction of organic compounds. Organic compounds are molecules consisting of combinations of covalently-linked hydrogen, carbon, oxygen, and nitrogen atoms. Within the general subject of organic synthesis, there are many different types of synthetic routes that can be completed including total synthesis, stereoselective syn"
-  },
-  {
-   "topic": "Organic chemistry",
-   "query": "Organic chemistry",
-   "rank": 4,
-   "page_id": 11304514,
-   "title": "Physical organic chemistry",
-   "outcome": "fetched",
-   "url": "https://en.wikipedia.org/wiki/Physical_organic_chemistry",
-   "lead": "Physical organic chemistry is a discipline of organic chemistry that focuses on the relationship between chemical structures and reactivity, particularly on applying experimental tools of physical chemistry to the study of organic molecules. Specific focal points of study include the rates of organic reactions, the relative chemical stabilities of the starting materials, reactive intermediates, tr"
-  },
-  {
-   "topic": "Organic chemistry",
-   "query": "Organic chemistry",
-   "rank": 5,
-   "page_id": 514402,
-   "title": "IUPAC nomenclature of organic chemistry",
-   "outcome": "fetched",
-   "url": "https://en.wikipedia.org/wiki/IUPAC_nomenclature_of_organic_chemistry",
-   "lead": "In chemical nomenclature, the IUPAC nomenclature of organic chemistry is a method of naming organic chemical compounds as recommended by the International Union of Pure and Applied Chemistry (IUPAC). It is published in the Nomenclature of Organic Chemistry (informally called the Blue Book) and summarized in a IUPAC technical report. Ideally, every possible organic compound should have a name from "
-  },
-  {
-   "topic": "Transition metals",
-   "query": "Transition metals",
-   "rank": 3,
-   "page_id": 33563967,
-   "title": "Block (periodic table)",
-   "outcome": "duplicate",
-   "url": "",
-   "lead": ""
   },
   {
    "topic": "Transition metals",
@@ -1137,36 +243,6 @@
    "lead": "In chemistry, a transition metal (or transition element) is a chemical element in the d-block of the periodic table (groups 3 to 12), though the elements of group 12 (and less often group 3) are sometimes excluded. The lanthanide and actinide elements (the f-block) are called inner transition metals and are sometimes considered to be transition metals as well. They are lustrous metals with good el"
   },
   {
-   "topic": "Transition metals",
-   "query": "Transition metals",
-   "rank": 2,
-   "page_id": 42657422,
-   "title": "Post-transition metal",
-   "outcome": "fetched",
-   "url": "https://en.wikipedia.org/wiki/Post-transition_metal",
-   "lead": "The metallic elements in the periodic table located between the transition metals to their left and the chemically weak nonmetallic metalloids to their right have received many names in the literature, such as post-transition metals, poor metals, other metals, p-block metals, basic metals, and chemically weak metals. Physically, these metals are soft (or brittle), have poor mechanical strength, an"
-  },
-  {
-   "topic": "Transition metals",
-   "query": "Transition metals",
-   "rank": 4,
-   "page_id": 9206499,
-   "title": "Metal–insulator transition",
-   "outcome": "fetched",
-   "url": "https://en.wikipedia.org/wiki/Metal%E2%80%93insulator_transition",
-   "lead": "Metal–insulator transitions are transitions of a material from a metal (material with good electrical conductivity of electric charges) to an insulator (material where conductivity of charges is quickly suppressed). These transitions can be achieved by tuning various ambient parameters such as temperature, pressure or, in case of a semiconductor, doping."
-  },
-  {
-   "topic": "Transition metals",
-   "query": "Transition metals",
-   "rank": 5,
-   "page_id": 16022113,
-   "title": "Transition metal hydride",
-   "outcome": "fetched",
-   "url": "https://en.wikipedia.org/wiki/Transition_metal_hydride",
-   "lead": "Transition metal hydrides are chemical compounds containing a transition metal bonded to hydrogen. Most transition metals form hydride complexes and some are significant in various catalytic and synthetic reactions. The term \"hydride\" is used loosely: some of them are acidic (e.g., H2Fe(CO)4), whereas some others are hydridic, having H−-like character (e.g., ZnH2)."
-  },
-  {
    "topic": "Phase diagrams",
    "query": "Phase diagrams",
    "rank": 1,
@@ -1177,46 +253,6 @@
    "lead": "A phase diagram in physical chemistry, engineering, mineralogy, and materials science is a type of chart used to show conditions (pressure, temperature, etc.) at which thermodynamically distinct phases (such as solid, liquid or gaseous states) occur and coexist at equilibrium."
   },
   {
-   "topic": "Phase diagrams",
-   "query": "Phase diagrams",
-   "rank": 2,
-   "page_id": 13776683,
-   "title": "CALPHAD",
-   "outcome": "fetched",
-   "url": "https://en.wikipedia.org/wiki/CALPHAD",
-   "lead": "CALPHAD stands for CALculation of PHAse Diagrams, a methodology introduced in 1970 by Larry Kaufman. An equilibrium phase diagram is usually a diagram with axes for temperature and composition of a chemical system. It shows the regions where substances or solutions (i.e. phases) are stable and regions where two or more of them coexist. Phase diagrams are a very powerful tool for predicting the sta"
-  },
-  {
-   "topic": "Phase diagrams",
-   "query": "Phase diagrams",
-   "rank": 3,
-   "page_id": 2120645,
-   "title": "Water (data page)",
-   "outcome": "refused:not_lexically_relevant",
-   "url": "",
-   "lead": ""
-  },
-  {
-   "topic": "Phase diagrams",
-   "query": "Phase diagrams",
-   "rank": 4,
-   "page_id": 670364,
-   "title": "Single-line diagram",
-   "outcome": "fetched",
-   "url": "https://en.wikipedia.org/wiki/Single-line_diagram",
-   "lead": "In power engineering, a single-line diagram (SLD), also sometimes called one-line diagram, is the simplest symbolic representation of an electric power system. A single line in the diagram typically corresponds to more than one physical conductor: in a direct current system the line includes the supply and return paths, in a three-phase system the line represents all three phases (the conductors a"
-  },
-  {
-   "topic": "Phase diagrams",
-   "query": "Phase diagrams",
-   "rank": 5,
-   "page_id": 1256073,
-   "title": "Phasor",
-   "outcome": "fetched",
-   "url": "https://en.wikipedia.org/wiki/Phasor",
-   "lead": "In physics and engineering, a phasor (a portmanteau of phase vector) is a complex number representing a sinusoidal function whose amplitude A and initial phase θ are time-invariant and whose angular frequency ω is fixed. It is related to a more general concept called analytic representation, which decomposes a sinusoid into the product of a complex constant and a factor depending on time and frequ"
-  },
-  {
    "topic": "Molar concentration",
    "query": "Molar concentration",
    "rank": 1,
@@ -1225,46 +261,6 @@
    "outcome": "fetched",
    "url": "https://en.wikipedia.org/wiki/Molar_concentration",
    "lead": "Molar concentration (also called amount-of-substance concentration or molarity) is the number of moles of solute per liter of solution. Specifically, it is a measure of the concentration of a chemical species, in particular, of a solute in a solution, in terms of amount of substance per unit volume of solution. In chemistry, the most commonly used unit for molarity is the number of moles per liter"
-  },
-  {
-   "topic": "Molar concentration",
-   "query": "Molar concentration",
-   "rank": 2,
-   "page_id": 7512,
-   "title": "Concentration",
-   "outcome": "fetched",
-   "url": "https://en.wikipedia.org/wiki/Concentration",
-   "lead": "In chemistry, concentration is the abundance of a constituent divided by the total volume of a mixture. Several types of mathematical description can be distinguished: mass concentration, molar concentration, number concentration, and volume concentration. The concentration can refer to any kind of chemical mixture, but most frequently refers to solutes and solvents in solutions. The molar (amount"
-  },
-  {
-   "topic": "Molar concentration",
-   "query": "Molar concentration",
-   "rank": 3,
-   "page_id": 20306,
-   "title": "Mole fraction",
-   "outcome": "fetched",
-   "url": "https://en.wikipedia.org/wiki/Mole_fraction",
-   "lead": "In chemistry, the mole fraction or molar fraction, also called mole proportion or molar proportion, is a quantity defined as the ratio between the amount of a constituent substance, ni (expressed in unit of moles, symbol mol), and the total amount of all constituents in a mixture, ntot (also expressed in moles): It is denoted xi (lowercase Roman letter x), sometimes χi (lowercase Greek letter chi)"
-  },
-  {
-   "topic": "Molar concentration",
-   "query": "Molar concentration",
-   "rank": 4,
-   "page_id": 759264,
-   "title": "Amount of substance",
-   "outcome": "fetched",
-   "url": "https://en.wikipedia.org/wiki/Amount_of_substance",
-   "lead": "In chemistry, the amount of substance (symbol n) in a given sample of matter is defined as a ratio (n = N/NA) between the number of elementary entities (N) and the Avogadro constant (NA). It is one of the seven base quantities of the International System of Units, SI. The unit of amount of substance in the SI is the mole (symbol: mol), a base unit. Since 2019, the mole has been defined such that t"
-  },
-  {
-   "topic": "Molar concentration",
-   "query": "Molar concentration",
-   "rank": 5,
-   "page_id": 229643,
-   "title": "Molality",
-   "outcome": "fetched",
-   "url": "https://en.wikipedia.org/wiki/Molality",
-   "lead": "In chemistry, molality is a measure of the amount of solute in a solution relative to a given mass of solvent. This contrasts with the definition of molarity which is based on a given volume of solution. A commonly used unit for molality is moles of solute per kilogram solvent (mol/kg). A solution of concentration 1 mol/kg is often written as 1 molal (or 1 m)."
   }
  ]
 }

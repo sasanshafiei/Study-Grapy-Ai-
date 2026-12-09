@@ -38,6 +38,7 @@ def harvest_settings(**overrides) -> Settings:
         harvest_retry_backoff_seconds=1,
         harvest_failed_run_backoff_seconds=60,
         harvest_budget_max_wait_seconds=0,
+        harvest_candidates_per_query=5,  # several hits per query, so cursors and quotas are exercised (default 1)
     )
     values.update(overrides)
     return Settings(**values)

@@ -12,7 +12,7 @@ They are **not** the Table 6 result. That result needs two human raters (R1 and 
 `run_harvest.py` drives core-api's real Wikipedia path for each query, in the same order as
 `app/harvest/executor.py`:
 
-1. search, keeping `HARVEST_CANDIDATES_PER_QUERY` (5) hits;
+1. search, keeping `HARVEST_CANDIDATES_PER_QUERY` hits (1 since 2026-12-09, 5 before);
 2. page info;
 3. article checks (disambiguation, missing page, content model, language);
 4. fetch the revision (it can still refuse `too_short`);
@@ -40,20 +40,37 @@ PYTHONPATH=services/core-api python eval/harvest/run_harvest.py --set chemistry 
 command writes two files: `results/<set>.json` (every candidate and its outcome) and
 `results/<set>_ratings_template.csv` (one blank row per fetched page and rater).
 
-Runs of 2026-12-08:
+Runs:
 
 | Set | Queries | Candidates | Fetched | Duplicates | Refused | Errors |
 | --- | --- | --- | --- | --- | --- | --- |
-| chemistry | 25 | 125 | 102 | 1 | 22 (disambiguation 3, not lexically relevant 14, too short 5) | 0 |
-| extracted, extractor 0.1.0 | 48 | 237 | 138 | 67 | 32 (disambiguation 2, not lexically relevant 23, too short 7) | 0 |
-| extracted, extractor 0.2.0 | 34 | 170 | 107 | 52 | 11 (disambiguation 2, not lexically relevant 5, too short 4) | 0 |
+| chemistry, 1 per query (2026-12-09) | 25 | 25 | 25 | 0 | 0 | 0 |
+| extracted 0.2.0, 1 per query (2026-12-09) | 34 | 34 | 24 | 9 | 1 (disambiguation) | 0 |
+| chemistry, 5 per query (2026-12-08) | 25 | 125 | 102 | 1 | 22 (disambiguation 3, not lexically relevant 14, too short 5) | 0 |
+| extracted 0.1.0, 5 per query (2026-12-08) | 48 | 237 | 138 | 67 | 32 (disambiguation 2, not lexically relevant 23, too short 7) | 0 |
+| extracted 0.2.0, 5 per query (2026-12-08) | 34 | 170 | 107 | 52 | 11 (disambiguation 2, not lexically relevant 5, too short 4) | 0 |
 
-`results/` holds the chemistry run and the 0.2.0 extracted run. The 0.1.0 extracted run is in the git
-history (commit d55bc8f).
+`results/` holds the two runs of 2026-12-09, with core-api's current setting of one candidate per query: these
+are the sheets to rate. The runs with five candidates are in the git history (commit d172f89 for chemistry and
+extracted 0.2.0, d55bc8f for extracted 0.1.0).
 
 ## How to rate (human raters)
 
 Each rater works alone and does not look at the other rater's column or at the draft file.
+
+**With the rating page (easiest).** It shows one page at a time with the rubric, and works with the keys
+1 (relevant), 0 (not relevant) and the arrows. Answers are kept in the browser until you download them.
+
+```
+cd eval/harvest && python -m http.server 8000 --bind 127.0.0.1
+```
+
+Open http://127.0.0.1:8000/rate.html, choose your label (R1 or R2) and a sheet, and rate every page. Then
+click **Download my ratings** and put the file (`<set>_ratings_<rater>.csv`) in `results/`. The page also
+opens a CSV with its file button, for example to go on with a file you downloaded before. It sends nothing
+anywhere; the only link it follows is the Wikipedia article you open.
+
+**With a spreadsheet:**
 
 1. Open `results/<set>_ratings_template.csv` in Excel, LibreOffice or Google Sheets (as UTF-8).
 2. Filter the `rater` column to your label: R1 or R2.
@@ -64,13 +81,13 @@ Each rater works alone and does not look at the other rater's column or at the d
    - **0**: anything else, such as another meaning of the words (tennis "ATP"), a person, place,
      organisation or work, a list, or a different field that only shares a word.
 4. Use `note` for anything borderline. Leave no cell blank: the scorer refuses blank cells.
-5. Save the sheet as CSV (UTF-8) named `results/<set>_ratings.csv`. Both raters can fill the same file,
-   one rater column each, or keep a file each.
+5. Save the sheet as CSV (UTF-8) in `results/`, for example `<set>_ratings_R1.csv`. Both raters can fill
+   the same file, one rater column each, or keep a file each. The scorer takes any number of files.
 
 Then score the sheets:
 
 ```
-cd eval/harvest && python score_harvest.py results/chemistry_ratings.csv results/extracted_ratings.csv
+cd eval/harvest && python score_harvest.py results/*_ratings_R1.csv results/*_ratings_R2.csv
 ```
 
 A page counts as relevant when more than half of its raters give it 1. The scorer reports precision per
@@ -84,9 +101,12 @@ Its purpose is to show where precision is lost before the humans rate. It does n
 
 | Set | Pages | Relevant (draft) | Precision (draft) |
 | --- | --- | --- | --- |
-| chemistry | 102 | 69 | 0.68 |
-| extracted, extractor 0.1.0 | 138 | 43 | 0.31 |
-| extracted, extractor 0.2.0 | 107 | 40 | 0.37 |
+| chemistry, 1 per query (current) | 25 | 25 | **1.00** |
+| extracted 0.2.0, 1 per query (current) | 24 | 16 | 0.67 |
+| both, 1 per query (current) | 49 | 41 | **0.84** |
+| chemistry, 5 per query | 102 | 69 | 0.68 |
+| extracted 0.1.0, 5 per query | 138 | 43 | 0.31 |
+| extracted 0.2.0, 5 per query | 107 | 40 | 0.37 |
 
 The draft precision by search rank and by kind of query (extracted: the 0.1.0 run, before the fix):
 
@@ -133,16 +153,35 @@ fewer candidates some duplicates would be fetched for their own topic.
 
 | Candidates per query | Gate | chemistry (25 topics) | extracted 0.2.0 (10 topics) |
 | --- | --- | --- | --- |
-| 5 (today) | one query word (today) | 0.68 (25) | 0.37 (10) |
+| 5 (before 2026-12-09) | one query word (current) | 0.68 (25) | 0.37 (10) |
 | 5 | whole name in title | 0.82 (24) | 0.47 (7) |
 | 3 | whole name in title | 0.88 (24) | 0.52 (7) |
 | 2 | one query word | 0.78 (25) | 0.44 (8) |
-| 1 | one query word | 1.00 (25) | 0.68 (8) |
+| **1 (current)** | one query word (current) | 1.00 (25) | 0.68 (8) |
 | 1 | whole name in title or lead | 1.00 (23) | 0.83 (7) |
 
 For operator-named topics such as the chemistry set, one candidate per query, or three with the whole name in
 the title, would meet 0.80 on the draft. Extracted lecture topics stay below it unless the gate is stricter
 and some topics then get no page. Any change still has to be measured with the human rating.
+
+### One candidate per query (core-api default since 2026-12-09)
+
+core-api now keeps only the top search hit (`HARVEST_CANDIDATES_PER_QUERY=1`). Both sets were run again with
+it, and every page fetched had been fetched and draft-rated before, so the draft rating carries over
+unchanged. Chemistry: 25 of 25 pages relevant (1.00), with every topic covered. Extracted: 16 of 24 (0.67),
+close to the simulation's 0.68. Both sets together: 41 of 49 (0.84).
+
+The 8 extracted pages rated 0 come from two causes:
+
+- a name-with-concept query whose top hit is the other concept's article ("enzyme carbon dioxide" fetches
+  "Carbon dioxide", "human muscle cells oxygen" fetches "Human body");
+- "ATP" alone hits a disambiguation page, which is refused, so ATP's only pages come from its co-term
+  queries (Calvin cycle, Aerobic organism, Cellular respiration).
+
+The next lever for extracted topics is a gate that needs the topic name itself in the title or lead (0.83 in
+the simulation, with fewer topics covered). It needs the topic name next to the query in the executor, so it
+is not part of this change. A course now gets at most one candidate per approved query (20 queries at most),
+where five per query could fill the run's cap of 60 candidates.
 
 ## Files
 
@@ -151,6 +190,7 @@ and some topics then get no page. Any change still has to be measured with the h
 | `harvest_eval.py` | query sets, the harvest loop over an injected connector, the sheet and the score (no network; tested in CI) |
 | `run_harvest.py` | the live run against en.wikipedia.org through core-api's connector |
 | `score_harvest.py` | precision from the filled sheets |
+| `rate.html` | the rating page for the human raters (static, no network except the article links) |
 | `test_harvest_eval.py` | offline tests with a fake connector |
 | `data/chemistry_topics.json` | the 25 chemistry topics |
-| `results/` | the run of 2026-12-08, the blank sheets and the draft rating |
+| `results/` | the runs of 2026-12-09 (one candidate per query), the blank sheets and the draft rating |

@@ -217,7 +217,8 @@ class Settings(BaseSettings):
     harvest_run_max_claims: int = Field(default=40, ge=1, le=1000)
     harvest_run_max_failures: int = Field(default=3, ge=1, le=20)
     harvest_max_queries_per_course: int = Field(default=20, ge=1, le=200)
-    harvest_candidates_per_query: int = Field(default=5, ge=1, le=20)
+    # Only the top search hit: lower ranks were mostly off-topic (eval/harvest, draft precision 0.57 vs 1.00).
+    harvest_candidates_per_query: int = Field(default=1, ge=1, le=20)
     harvest_max_candidates_per_run: int = Field(default=60, ge=1, le=1000)
     harvest_max_accepted_per_run: int = Field(default=20, ge=1, le=500)
     harvest_refresh_batch_size: int = Field(default=20, ge=1, le=50)

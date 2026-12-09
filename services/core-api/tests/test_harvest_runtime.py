@@ -21,6 +21,12 @@ def test_everything_external_is_off_by_default(monkeypatch):
     assert settings.harvest_user_agent is None
 
 
+def test_only_the_top_search_hit_is_a_candidate_by_default(monkeypatch):
+    # eval/harvest: rank 1 was relevant for every chemistry topic, ranks 2-5 for 57% (draft rating)
+    monkeypatch.delenv("HARVEST_CANDIDATES_PER_QUERY", raising=False)
+    assert Settings(_env_file=None).harvest_candidates_per_query == 1
+
+
 def test_harvest_settings_are_validated():
     with pytest.raises(ValidationError):
         Settings(_env_file=None, harvest_user_agent="python-requests/2.0")

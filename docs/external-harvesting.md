@@ -301,7 +301,7 @@ resource update and run progress.
 | `HARVEST_TASK_SOFT/HARD_TIME_LIMIT_SECONDS` | 240 / 270 | Celery limits; lease = hard + `JOB_LEASE_MARGIN_SECONDS` |
 | `HARVEST_SLICE_MAX_REQUESTS` / `HARVEST_RUN_MAX_REQUESTS` | 20 / 300 | per slice / per run |
 | `HARVEST_RUN_MAX_CLAIMS` / `HARVEST_RUN_MAX_FAILURES` | 40 / 3 | finite runs |
-| `HARVEST_MAX_QUERIES_PER_COURSE` / `HARVEST_CANDIDATES_PER_QUERY` | 20 / 5 | query and candidate bounds |
+| `HARVEST_MAX_QUERIES_PER_COURSE` / `HARVEST_CANDIDATES_PER_QUERY` | 20 / 1 | query and candidate bounds |
 | `HARVEST_MAX_CANDIDATES_PER_RUN` / `HARVEST_MAX_ACCEPTED_PER_RUN` | 60 / 20 | per run |
 | `HARVEST_DEFAULT_MAX_ACTIVE_DOCUMENTS` | 20 | course quota written at opt-in |
 | `HARVEST_MIN/MAX_DOCUMENT_CHARS`, `HARVEST_MAX_SECTIONS` | 1500 / 300000, 200 | quality gates |
