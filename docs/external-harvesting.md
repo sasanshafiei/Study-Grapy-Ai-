@@ -139,7 +139,10 @@ profile is in the shared contract. The adapter is behind `TOPIC_EXTRACTION_ENABL
   screens and exact-text approval as topic names. Embedding-based relevance
 (similarity between a candidate article and course material) is deferred: today's
 relevance check is a **lexical** gate (a query word of ≥ 3 letters in the title or lead)
-and is not described as anything else.
+and is not described as anything else. A page found by a co-term query (an approved extractor candidate that is
+not the topic name itself, such as "enzyme carbon dioxide") must also name the whole topic in its title or in the
+first 200 characters of its lead (`HARVEST_REQUIRE_TOPIC_NAME`, on by default; refused as `topic_name_missing`).
+Also lexical: words case-folded with plural and -ing endings folded, in order ([eval/harvest](../eval/harvest/README.md)).
 
 ## 5. Wikipedia connector and HTTP security
 
@@ -302,6 +305,7 @@ resource update and run progress.
 | `HARVEST_SLICE_MAX_REQUESTS` / `HARVEST_RUN_MAX_REQUESTS` | 20 / 300 | per slice / per run |
 | `HARVEST_RUN_MAX_CLAIMS` / `HARVEST_RUN_MAX_FAILURES` | 40 / 3 | finite runs |
 | `HARVEST_MAX_QUERIES_PER_COURSE` / `HARVEST_CANDIDATES_PER_QUERY` | 20 / 1 | query and candidate bounds |
+| `HARVEST_REQUIRE_TOPIC_NAME` | true | a co-term query's page must name the topic in its title or lead start |
 | `HARVEST_MAX_CANDIDATES_PER_RUN` / `HARVEST_MAX_ACCEPTED_PER_RUN` | 60 / 20 | per run |
 | `HARVEST_DEFAULT_MAX_ACTIVE_DOCUMENTS` | 20 | course quota written at opt-in |
 | `HARVEST_MIN/MAX_DOCUMENT_CHARS`, `HARVEST_MAX_SECTIONS` | 1500 / 300000, 200 | quality gates |

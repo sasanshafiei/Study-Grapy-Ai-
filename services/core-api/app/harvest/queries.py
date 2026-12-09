@@ -240,6 +240,10 @@ def revoke(session: Session, query_id: uuid.UUID) -> bool:
 class UsableQuery:
     id: uuid.UUID
     text: str
+    topic_name: str = ""
+    # An approved extractor candidate that is not the topic's own name ("enzyme carbon dioxide" for "Enzyme"): its
+    # top hit is often the other concept's article, so the executor also needs the topic name in the page.
+    co_term: bool = False
 
 
 # Revision 0016: the approved text is also usable while it is a stored candidate recorded for the topic's current name.
@@ -259,8 +263,12 @@ def usable_queries(session: Session, course_id: uuid.UUID, limit: int) -> list[U
         ),
         {"c": course_id, "limit": limit},
     ).all()
-    return [UsableQuery(row.id, row.query_text) for row in rows
-            if row.proposed or derive_query(row.name) == row.query_text]  # fmt: skip
+    usable = []
+    for row in rows:
+        own = derive_query(row.name) == row.query_text
+        if own or row.proposed:
+            usable.append(UsableQuery(row.id, row.query_text, row.name, co_term=not own))
+    return usable
 
 
 def still_usable(session: Session, course_id: uuid.UUID, query: UsableQuery) -> bool:

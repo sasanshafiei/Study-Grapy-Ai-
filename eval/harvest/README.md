@@ -178,10 +178,29 @@ The 8 extracted pages rated 0 come from two causes:
 - "ATP" alone hits a disambiguation page, which is refused, so ATP's only pages come from its co-term
   queries (Calvin cycle, Aerobic organism, Cellular respiration).
 
-The next lever for extracted topics is a gate that needs the topic name itself in the title or lead (0.83 in
-the simulation, with fewer topics covered). It needs the topic name next to the query in the executor, so it
-is not part of this change. A course now gets at most one candidate per approved query (20 queries at most),
-where five per query could fill the run's cap of 60 candidates.
+A course now gets at most one candidate per approved query (20 queries at most), where five per query could
+fill the run's cap of 60 candidates.
+
+### Topic-name gate for co-term queries (core-api default since 2026-12-09)
+
+Both causes above come from queries that are not the topic name itself: an extractor candidate that adds
+another concept ("enzyme carbon dioxide") or co-terms. core-api now keeps a page found by such a query only
+if the whole topic name is in its title or in the first 200 characters of its lead
+(`HARVEST_REQUIRE_TOPIC_NAME`, on by default; `names_topic` in `app/harvest/wikipedia.py`). Words are compared
+case-folded, with plural and -ing endings folded, in the same order. A query that is the topic name is not
+gated. Re-scored on the stored runs and their draft rating:
+
+| Gate | chemistry (25 topics) | extracted 0.2.0 (10 topics) | both |
+| --- | --- | --- | --- |
+| one query word (before) | 25/25 = 1.00 (25) | 16/24 = 0.67 (8) | 41/49 = 0.84 |
+| whole name, every query | 23/23 = 1.00 (23) | 11/12 = 0.92 (7) | 34/35 = 0.97 |
+| **whole name, co-term queries only (current)** | 25/25 = 1.00 (25) | 12/13 = 0.92 (8) | 37/38 = 0.97 |
+
+Gating every query would also drop good pages for topic-name queries ("Atomic structure" fetches "Atom").
+The one page still rated 0 is "Cellular respiration" for "ATP glucose molecule" (its lead names ATP). The gate
+removes 4 pages that the draft rated relevant ("Membrane models" for "plasma membrane explained", "Cell nucleus"
+for "nuclear envelope eukaryotic cells", "RNA splicing" and "Translation (biology)" for two "gene ..." queries);
+each of those topics keeps another page. This is a re-score of the draft, not a new run; the human rating still decides.
 
 ## Files
 

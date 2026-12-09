@@ -226,6 +226,9 @@ class Settings(BaseSettings):
     harvest_max_queries_per_course: int = Field(default=20, ge=1, le=200)
     # Only the top search hit: lower ranks were mostly off-topic (eval/harvest, draft precision 0.57 vs 1.00).
     harvest_candidates_per_query: int = Field(default=1, ge=1, le=20)
+    # A page found by a co-term query (an extractor candidate that is not the topic name) must name the topic in its
+    # title or lead (eval/harvest: extracted topics 0.67 -> 0.92 draft precision, same topics covered).
+    harvest_require_topic_name: bool = True
     harvest_max_candidates_per_run: int = Field(default=60, ge=1, le=1000)
     harvest_max_accepted_per_run: int = Field(default=20, ge=1, le=500)
     harvest_refresh_batch_size: int = Field(default=20, ge=1, le=50)

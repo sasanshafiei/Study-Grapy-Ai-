@@ -19,7 +19,14 @@ from harvest_eval import HERE, chemistry_queries, extracted_queries, harvest, sa
 from app.config import Settings
 from app.harvest.queries import derive_query
 from app.harvest.transport import ProviderTransport, tls_context
-from app.harvest.wikipedia import CandidateRefused, ProviderError, WikipediaConnector, canonical_url, lexically_relevant
+from app.harvest.wikipedia import (
+    CandidateRefused,
+    ProviderError,
+    WikipediaConnector,
+    canonical_url,
+    lexically_relevant,
+    names_topic,
+)
 
 
 def main() -> None:
@@ -37,7 +44,8 @@ def main() -> None:
     queries = chemistry_queries(derive_query) if args.set == "chemistry" else extracted_queries(args.topics)
     candidates = harvest(connector, queries, per_query=settings.harvest_candidates_per_query,
                          relevant=lexically_relevant, url=lambda title: canonical_url("en", title),
-                         refused=CandidateRefused, provider_error=ProviderError, pause=args.pause)  # fmt: skip
+                         refused=CandidateRefused, provider_error=ProviderError, pause=args.pause,
+                         names=names_topic if settings.harvest_require_topic_name else None)  # fmt: skip
     results = HERE / "results"
     results.mkdir(exist_ok=True)
     meta = {"source": "en.wikipedia.org", "run_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),

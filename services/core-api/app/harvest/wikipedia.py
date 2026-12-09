@@ -601,6 +601,45 @@ class WikipediaConnector:
         )
 
 
+TOPIC_NAME_LEAD_CHARS = 200  # eval/harvest: the gate measured on the title or the first 200 characters of the lead
+
+
+def _fold(word: str) -> str:
+    """A light, language-agnostic word fold (plural and -ing endings) so "Chemical bonding" names "Chemical bond"."""
+    w = word.casefold()
+    if len(w) > 4 and w.endswith("ies"):
+        w = w[:-3] + "y"
+    elif len(w) > 4 and w.endswith("sses"):
+        w = w[:-2]
+    elif len(w) > 3 and w.endswith("s") and not w.endswith(("ss", "us", "is")):
+        w = w[:-1]
+    if len(w) > 6 and w.endswith("ing"):
+        w = w[:-3]
+    return w
+
+
+def _folded(text: str) -> list[str]:
+    return [_fold(w) for w in re.findall(r"\w+", text)]
+
+
+def names_topic(topic_name: str, fetched: FetchedRevision) -> bool:
+    """A lexical gate: the whole topic name (same folded words, same order) is in the title or the lead's start.
+
+    Applied to co-term queries only (an approved extractor candidate that is not the topic name itself), whose top
+    hit is often the other concept's article. Measured on the draft rating of 2026-12-09 (eval/harvest/README.md):
+    extracted topics 0.67 -> 0.92 with the same 8 topics covered; topic-name queries are not affected.
+    """
+    name = _folded(topic_name)
+    if not name:
+        return False
+    lead = fetched.sections[0].text if fetched.sections and fetched.sections[0].level == 0 else ""
+    for text_ in (fetched.title, lead[:TOPIC_NAME_LEAD_CHARS]):
+        words = _folded(text_)
+        if any(words[i : i + len(name)] == name for i in range(len(words) - len(name) + 1)):
+            return True
+    return False
+
+
 def lexically_relevant(query: str, fetched: FetchedRevision) -> bool:
     """A lexical gate, NOT semantic relevance: some query word (>= 3 letters) occurs in the title or lead.
 
