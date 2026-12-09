@@ -5,9 +5,11 @@ injected by `register` exactly as for AI-2's mastery provider. Every success say
 the contract's error envelope. A profile whose configuration is incomplete, or whose models are still loading,
 answers 503 and never falls back to fixture output. Blocking work (models, PostgreSQL) runs in a thread pool.
 
-Usage metadata (model, prompt version, latency, tokens) is logged for every LLM-backed request and, when
-AI1_USAGE_HEADERS=1, also returned as the PROPOSED optional studygraph.usage/1 response headers. Logs never
-contain questions, passages, answers or credentials.
+Usage metadata (model, prompt version, latency, tokens) is logged for every LLM-backed request, failures
+included: a request that fails after LLM calls (generation_failed, an LLM error part-way through) logs the tokens
+those calls used. When AI1_USAGE_HEADERS=1 and the request asked for it (X-StudyGraph-Usage-Profile), the same
+values are also returned as the PROPOSED studygraph.usage/1 response headers, on the error response too. Logs
+never contain questions, passages, answers or credentials.
 """
 
 from __future__ import annotations
@@ -20,6 +22,7 @@ from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import JSONResponse
 from jsonschema import Draft202012Validator, FormatChecker
 
+from .. import usage
 from . import chat, config, exam, generation, indexing, quiz
 from .chunking import CHUNKER_VERSION
 from . import llm as llm_clients
@@ -34,8 +37,9 @@ PROTOCOLS = {"index": indexing.PROTOCOL, "chat": "studygraph.chat/1", "quiz": qu
 QUIZ_CAPS = {"scopes": ["class_only"], "question_types": ["mcq", "true_false"], "max_questions": 10, "max_topics": 5}
 
 
-def failure(status: int, code: str, message: str, retryable: bool) -> JSONResponse:
-    return JSONResponse({"error": {"code": code, "message": message, "retryable": retryable}}, status_code=status)
+def failure(status: int, code: str, message: str, retryable: bool, headers: dict | None = None) -> JSONResponse:
+    return JSONResponse({"error": {"code": code, "message": message, "retryable": retryable}}, status_code=status,
+                        headers=headers)
 
 
 class Runtime:
@@ -72,23 +76,29 @@ class Runtime:
         return f"{prompt_version};{CHUNKER_VERSION};{embedder.version[:12]}"[:100]
 
 
-def usage_headers(settings, profile: str, request_id: str, prompt: str, completions, started: float) -> dict:
+def usage_headers(settings, request, profile: str, request_id: str, prompt: str, completions, started: float, *,
+                  failed: str | None = None) -> dict:
+    """Log the usage of one request and return the usage/1 headers when they are on and were asked for.
+
+    Tokens are summed over all LLM calls; the model is the first call's (one model serves a deployment). A failed
+    request (`failed` = its error code) is logged with what it used; it gets headers only when an LLM call was
+    billed, because a failure before any LLM call has nothing to report."""
     tokens_in = sum(c.input_tokens for c in completions)
     tokens_out = sum(c.output_tokens for c in completions)
     latency = int((time.monotonic() - started) * 1000)
     model = completions[0].model if completions else settings.llm_model
-    log.info("ai1 %s request_id=%s model=%s prompt=%s calls=%d input_tokens=%d output_tokens=%d latency_ms=%d",
-             profile, request_id, model, prompt, len(completions), tokens_in, tokens_out, latency)
-    if not settings.usage_headers:
+    outcome = f" failed={failed}" if failed else ""
+    log.info("ai1 %s request_id=%s%s model=%s prompt=%s calls=%d input_tokens=%d output_tokens=%d latency_ms=%d",
+             profile, request_id, outcome, model, prompt, len(completions), tokens_in, tokens_out, latency)
+    if not settings.usage_headers or not usage.requested(request) or (failed and not completions):
         return {}
-    return {"X-StudyGraph-Usage-Profile": "studygraph.usage/1", "X-StudyGraph-Execution-Id": request_id,
-            "X-StudyGraph-Model": model, "X-StudyGraph-Prompt-Version": prompt,
-            "X-StudyGraph-Latency-Ms": str(latency), "X-StudyGraph-Input-Tokens": str(tokens_in),
-            "X-StudyGraph-Output-Tokens": str(tokens_out)}
+    return usage.headers(request_id, model, prompt, latency, tokens_in, tokens_out)
 
 
-def _llm_failure(exc: LLMError) -> JSONResponse:
-    return failure(exc.status, exc.code, "The language model request did not complete.", exc.retryable)
+def _llm_failure(settings, request, profile: str, request_id: str, prompt: str, exc: LLMError,
+                 started: float) -> JSONResponse:
+    spent = usage_headers(settings, request, profile, request_id, prompt, exc.completions, started, failed=exc.code)
+    return failure(exc.status, exc.code, "The language model request did not complete.", exc.retryable, spent)
 
 
 def register(app, spec, make_validator, authorize, read_payload, wire_error, *, byte_limit: int,
@@ -178,13 +188,13 @@ def register(app, spec, make_validator, authorize, read_payload, wire_error, *, 
         try:
             result, completion = await chat.answer(payload, rt.retriever, rt.llm, s, run_in_threadpool)
         except LLMError as exc:
-            return _llm_failure(exc)
+            return _llm_failure(s, request, "chat", payload["request_id"], chat.PROMPT_VERSION, exc, started)
         except StoreError as exc:
             return failure(exc.status, exc.code, "Course material could not be read.", exc.retryable)
         except ModelUnavailable as exc:
             return failure(503, exc.code, "Retrieval models are not ready.", True)
         chat_out.validate(result)
-        headers = usage_headers(s, "chat", payload["request_id"], chat.PROMPT_VERSION,
+        headers = usage_headers(s, request, "chat", payload["request_id"], chat.PROMPT_VERSION,
                                 [completion] if completion else [], started)
         return JSONResponse(result, headers=headers)
 
@@ -204,18 +214,19 @@ def register(app, spec, make_validator, authorize, read_payload, wire_error, *, 
                 result, completions = await run(payload, rt.retriever, rt.llm, s, run_in_threadpool,
                                                 rt.generation_version(prompt_version))
             except generation.GenerationFailed as exc:
-                log.warning("ai1 %s request_id=%s failed: %s", profile, payload["request_id"], exc.code)
+                spent = usage_headers(s, request, profile, payload["request_id"], prompt_version, exc.completions,
+                                      started, failed=exc.code)
                 message = ("The course material does not support questions on a requested topic."
                            if exc.code == "insufficient_evidence" else "No valid set of questions could be generated.")
-                return failure(exc.status, exc.code, message, exc.retryable)
+                return failure(exc.status, exc.code, message, exc.retryable, spent)
             except LLMError as exc:
-                return _llm_failure(exc)
+                return _llm_failure(s, request, profile, payload["request_id"], prompt_version, exc, started)
             except StoreError as exc:
                 return failure(exc.status, exc.code, "Course material could not be read.", exc.retryable)
             except ModelUnavailable as exc:
                 return failure(503, exc.code, "Retrieval models are not ready.", True)
             out_validator.validate(result)
-            headers = usage_headers(s, profile, payload["request_id"], prompt_version, completions, started)
+            headers = usage_headers(s, request, profile, payload["request_id"], prompt_version, completions, started)
             return JSONResponse(result, headers=headers)
         return handle
 

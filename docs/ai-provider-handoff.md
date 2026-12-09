@@ -57,9 +57,9 @@ All names below identify plan interfaces or candidate shapes. Each remains **PRO
 
 ## Proposed usage metadata
 
-The plan requires usage on every response. Existing `/1` bodies reject additional keys. The following optional HTTP extension requires joint CE/AI approval and accounting support. CE requests it only with `LLM_USAGE_ACCEPT_PROPOSED_HEADERS=true` (off by default; [llm-usage.md](llm-usage.md)), and AI-1 sends it with `AI1_USAGE_HEADERS=true`. CE records latency and outcome of every call without it. A provider may omit the complete extension. CE must interpret absence as unavailable.
+The plan requires usage on every response. Existing `/1` bodies reject additional keys. The following optional HTTP extension requires joint CE/AI approval and accounting support. CE requests it only with `LLM_USAGE_ACCEPT_PROPOSED_HEADERS=true` (off by default; [llm-usage.md](llm-usage.md)), AI-1 answers it with `AI1_USAGE_HEADERS=true`, and AI-2's ranker and topic extractor answer it whenever asked. CE records latency and outcome of every call without it. A provider may omit the complete extension. CE must interpret absence as unavailable.
 
-CE requests `X-StudyGraph-Usage-Profile: studygraph.usage/1`. An implementing provider opts in by echoing that header and returning the following single-valued response headers. A provider should send them only when asked. CE ignores headers it did not ask for, and unknown versions. The group covers successful **and failed** executions: a call that fails after one or more LLM calls reports the tokens those calls used, on its error response. Capability probes and failures before any LLM call may omit the group.
+CE requests `X-StudyGraph-Usage-Profile: studygraph.usage/1`. An implementing provider opts in by echoing that header and returning the following single-valued response headers. A provider sends them only when asked (AI-1 and AI-2 check the request header). CE ignores headers it did not ask for, and unknown versions. The group covers successful **and failed** executions: a call that fails after one or more LLM calls reports the tokens those calls used, on its error response. Capability probes and failures before any LLM call may omit the group.
 
 | Header | Proposed value and meaning |
 | --- | --- |

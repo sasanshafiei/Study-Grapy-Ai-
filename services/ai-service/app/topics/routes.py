@@ -14,6 +14,9 @@ envelope, injected by `register`), the schema and `protocol.validate_request`, t
 course's indexed class chunks. A listed document without indexed class content answers 409
 `content_changed`. Material that yields no topic answers 422 `insufficient_material`. Every response
 passes `protocol.check_response` and the response schema before it is sent.
+
+When the request asks for the PROPOSED studygraph.usage/1, a response carries its headers: model
+`studygraph-topics`, the model version as prompt version, 0 tokens (no LLM call) and the extractor's latency.
 """
 
 from __future__ import annotations
@@ -27,6 +30,7 @@ from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import JSONResponse
 from jsonschema import Draft202012Validator, FormatChecker
 
+from .. import usage
 from ..ai1.store import StoreError
 from . import extractor, protocol
 
@@ -120,9 +124,13 @@ def register(app, spec, make_validator, authorize, read_payload, wire_error, *, 
         except Exception:
             log.exception("topics response outside the protocol request_id=%s", payload["request_id"])
             raise wire_error(500, "internal_error", "The extractor produced a response outside the protocol.") from None
+        latency = int((time.monotonic() - started) * 1000)
         log.info("topics request_id=%s documents=%d chunks=%d topics=%d latency_ms=%d", payload["request_id"],
-                 len(listed), len(chunks), len(result["topics"]), int((time.monotonic() - started) * 1000))
-        return JSONResponse(result)
+                 len(listed), len(chunks), len(result["topics"]), latency)
+        headers = None
+        if usage.requested(request):
+            headers = usage.headers(payload["request_id"], extractor.MODEL_NAME, extractor.MODEL_VERSION, latency, 0, 0)
+        return JSONResponse(result, headers=headers)
 
     app.add_api_route(CAPABILITIES_PATH, topics_capabilities, methods=["GET"], name="topicsCapabilities")
     app.add_api_route(EXTRACT_PATH, topics_extract, methods=["POST"], name="topicsExtract")

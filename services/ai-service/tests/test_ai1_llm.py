@@ -135,3 +135,52 @@ def test_provider_configuration(monkeypatch):
     assert config.load().missing("chat") == ["ANTHROPIC_API_KEY"]
     monkeypatch.setenv("AI1_LLM_PROVIDER", "cloud")
     assert any("AI1_LLM_PROVIDER" in p for p in config.load().missing("chat"))
+
+
+def test_unusable_replies_keep_their_tokens_on_the_error():
+    # usage/1 (issue #68): both attempts were billed although neither answer could be used.
+    llm = _llm_module()
+    c, _ = client([ok("not json"), ok('{"grounded": true, "answer": "x"}', done_reason="length")])
+    with pytest.raises(llm.LLMError) as caught:
+        run(c)
+    (spent,) = caught.value.completions
+    assert (spent.model, spent.input_tokens, spent.output_tokens) == ("qwen3:4b-instruct", 240, 60)
+
+
+def test_a_retried_answer_counts_both_attempts():
+    c, _ = client([ok("not json"), ok('{"00_grounded": true, "01_answer": "x"}')])
+    done = run(c)
+    assert (done.input_tokens, done.output_tokens) == (240, 60)
+
+
+def test_no_reply_means_nothing_billed():
+    llm = _llm_module()
+    c, _ = client([llm.LLMError(503, "llm_unavailable", True)] * 2)
+    with pytest.raises(llm.LLMError) as caught:
+        run(c)
+    assert caught.value.completions == ()
+
+
+@pytest.mark.parametrize("stop, text, code", [("refusal", "", "llm_refused"), ("max_tokens", "{", "llm_output_truncated"),
+                                             ("end_turn", "not json", "llm_invalid_output")])
+def test_the_claude_client_keeps_the_tokens_of_an_unusable_answer(stop, text, code):
+    from types import SimpleNamespace
+
+    llm = _llm_module()
+
+    class Messages:
+        async def create(self, **_):
+            return SimpleNamespace(stop_reason=stop, model="claude-haiku-5-5",
+                                   usage=SimpleNamespace(input_tokens=900, output_tokens=50),
+                                   content=[SimpleNamespace(type="text", text=text)])
+
+    c = object.__new__(llm.LLM)
+    c.model, c._anthropic = "claude-haiku-5-5", SimpleNamespace(
+        RateLimitError=KeyError, APITimeoutError=KeyError, AuthenticationError=KeyError,
+        PermissionDeniedError=KeyError, BadRequestError=KeyError, APIStatusError=KeyError, APIConnectionError=KeyError)
+    c._client = SimpleNamespace(messages=Messages())
+    with pytest.raises(llm.LLMError) as caught:
+        run(c)
+    (spent,) = caught.value.completions
+    assert caught.value.code == code and (spent.model, spent.input_tokens, spent.output_tokens) == (
+        "claude-haiku-5-5", 900, 50)

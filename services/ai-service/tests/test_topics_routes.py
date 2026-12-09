@@ -166,6 +166,16 @@ def test_extract_returns_grounded_topics(real):
     assert FakeReader.calls == [(COURSE, [DOC_A, DOC_B])]
 
 
+def test_usage_1_is_answered_only_when_asked(real):
+    from ai1_ce import ce_usage
+
+    assert "X-StudyGraph-Usage-Profile" not in real.post(EXTRACT, headers=HEADERS, json=request()).headers
+    asked = real.post(EXTRACT, headers={**HEADERS, "X-StudyGraph-Usage-Profile": "studygraph.usage/1"}, json=request())
+    reported = ce_usage.reported_usage(asked.headers)
+    assert (reported.model, reported.input_tokens, reported.output_tokens) == ("studygraph-topics", 0, 0)
+    assert reported.prompt_version == asked.json()["model"]["version"]
+
+
 def test_same_request_same_response_whatever_the_document_order(real):
     first = real.post(EXTRACT, headers=HEADERS, json=request()).json()
     swapped = request(documents=list(reversed(request()["documents"])))

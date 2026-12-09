@@ -21,9 +21,13 @@ from dataclasses import dataclass
 
 
 class LLMError(Exception):
-    def __init__(self, status: int, code: str, retryable: bool) -> None:
+    """`completions`: what the failed request had already been billed for (a refused, truncated or unusable answer
+    still used tokens), so usage/1 and the usage log can report it. Empty when no answer came back."""
+
+    def __init__(self, status: int, code: str, retryable: bool, completions: tuple = ()) -> None:
         super().__init__(code)
         self.status, self.code, self.retryable = status, code, retryable
+        self.completions = tuple(completions)
 
 
 @dataclass(frozen=True)
@@ -69,19 +73,20 @@ class LLM:
         except anthropic.APIConnectionError:
             raise LLMError(503, "llm_unavailable", True) from None
         latency = int((time.monotonic() - started) * 1000)
+        usage = response.usage
+        billed = Completion({}, response.model, int(usage.input_tokens or 0), int(usage.output_tokens or 0), latency)
         if response.stop_reason == "refusal":
-            raise LLMError(422, "llm_refused", False)
+            raise LLMError(422, "llm_refused", False, (billed,))
         if response.stop_reason == "max_tokens":
-            raise LLMError(500, "llm_output_truncated", True)
+            raise LLMError(500, "llm_output_truncated", True, (billed,))
         text = next((b.text for b in response.content if b.type == "text"), None)
         try:
             data = json.loads(text) if text is not None else None
         except ValueError:
             data = None
         if not isinstance(data, dict):
-            raise LLMError(500, "llm_invalid_output", True)
-        usage = response.usage
-        return Completion(data, response.model, int(usage.input_tokens or 0), int(usage.output_tokens or 0), latency)
+            raise LLMError(500, "llm_invalid_output", True, (billed,))
+        return Completion(data, billed.model, billed.input_tokens, billed.output_tokens, latency)
 
 
 class OllamaLLM:
@@ -184,20 +189,29 @@ class OllamaLLM:
         }).encode()
         started = self._clock()
         last: LLMError | None = None
+        spent_in = spent_out = 0  # tokens of attempts whose reply was unusable: part of this request's usage
         for _ in range(self.ATTEMPTS):
             remaining = self._timeout - (self._clock() - started)
             if last is not None and remaining < self._timeout / 3:
                 break  # not enough of the deadline left for a useful second attempt
+            reply = None
             try:
                 reply = await asyncio.to_thread(self._post, body, max(remaining, 1.0))
                 data = self._parse(reply, validator)
             except LLMError as exc:
+                if reply is not None:
+                    spent_in += int(reply.get("prompt_eval_count") or 0)
+                    spent_out += int(reply.get("eval_count") or 0)
+                if spent_in or spent_out:
+                    exc.completions = (Completion({}, str((reply or {}).get("model") or self.model), spent_in,
+                                                  spent_out, int((self._clock() - started) * 1000)),)
                 if not exc.retryable:
                     raise
                 last = exc
                 continue
-            return Completion(data, str(reply.get("model") or self.model), int(reply.get("prompt_eval_count") or 0),
-                              int(reply.get("eval_count") or 0), int((self._clock() - started) * 1000))
+            return Completion(data, str(reply.get("model") or self.model),
+                              spent_in + int(reply.get("prompt_eval_count") or 0),
+                              spent_out + int(reply.get("eval_count") or 0), int((self._clock() - started) * 1000))
         raise last or LLMError(504, "llm_timeout", True)
 
 
