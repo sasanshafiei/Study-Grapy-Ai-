@@ -143,7 +143,7 @@ def test_capabilities_and_health(real):
     reply = real.get(CAPABILITIES, headers=HEADERS)
     assert reply.status_code == 200
     assert reply.json() == {"protocol": PROTOCOL, "service": "ai-service", "mock": False,
-                            "model": {"name": "studygraph-topics", "version": "0.2.0"}, "max_documents": 200,
+                            "model": {"name": "studygraph-topics", "version": "0.2.1"}, "max_documents": 200,
                             "max_topics": 20, "min_queries_per_topic": 3, "max_queries_per_topic": 5,
                             "origins": ["class"]}
     assert real.get("/health").json()["real_profiles"] == ["topics"]

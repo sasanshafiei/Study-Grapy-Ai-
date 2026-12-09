@@ -95,7 +95,7 @@ def _co_term(scene, topic="Enzyme", query="enzyme carbon dioxide"):
     topic_id = world.topic(scene.course, topic)
     world.execute(
         "INSERT INTO topic_query_candidates (course_id, topic_id, position, query_text, topic_name, model_name, "
-        "model_version) VALUES (:c, :t, 1, :q, :n, 'studygraph-topics', '0.2.0')", c=scene.course, t=topic_id, q=query,
+        "model_version) VALUES (:c, :t, 1, :q, :n, 'studygraph-topics', '0.2.1')", c=scene.course, t=topic_id, q=query,
         n=topic)  # fmt: skip
     world.execute("INSERT INTO harvest_queries (course_id, topic_id, query_text) VALUES (:c, :t, :q)",
                   c=scene.course, t=topic_id, q=query)  # fmt: skip

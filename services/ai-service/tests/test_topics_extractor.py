@@ -1,4 +1,4 @@
-"""studygraph-topics 0.2.0: the deterministic extractor (app/topics/extractor.py)."""
+"""studygraph-topics 0.2.1: the deterministic extractor (app/topics/extractor.py)."""
 
 from __future__ import annotations
 
@@ -162,3 +162,11 @@ def test_names_are_unique_and_valid():
     for topic in topics:
         assert protocol.NAME_CHARS[0] <= len(topic.name) <= protocol.NAME_CHARS[1]
         assert topic.name[0].isupper() or not topic.name[0].isalpha()
+
+
+def test_a_numbered_heading_is_not_a_sentence_subject():
+    # A PDF heading without a full stop joins the next sentence; "Week" must not become a topic from it.
+    assert run([chunk(1, "Week 1 notes\nSee you on Monday. Bring a pen and some paper.")]) == []
+    assert run([chunk(1, "Photosynthesis 2. See you on Monday.")]) == []
+    # A real subject followed by a number in the same run still counts.
+    assert names(run([chunk(1, "Ribosomes build 2 kinds of proteins.")])) == ["Ribosomes"]
