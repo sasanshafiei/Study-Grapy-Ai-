@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from pydantic import Field, SecretStr, model_validator
+from pydantic import Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 MIB = 1024 * 1024
@@ -198,6 +198,13 @@ class Settings(BaseSettings):
     # Wikimedia User-Agent policy: "<client>/<version> (<contact URL or e-mail>) ...".
     # No default: required (and validated) by the harvest worker while harvesting is on.
     harvest_user_agent: str | None = None
+
+    @field_validator("harvest_user_agent", mode="before")
+    @classmethod
+    def _blank_user_agent_is_unset(cls, value):
+        # Compose passes `${HARVEST_USER_AGENT:-}` as an empty string when .env has none: that means "not set"
+        # (harvesting stays refused), not an invalid contact that stops every worker loading these settings.
+        return None if isinstance(value, str) and value == "" else value
     # HTTP bounds of one provider request (inactivity timeouts plus a deadline checked
     # between body reads; the absolute bound is the harvest task's Celery limits).
     harvest_connect_timeout_seconds: float = Field(default=5.0, gt=0, le=30)

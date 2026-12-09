@@ -1,0 +1,6 @@
+# Shell scripts, SQL and Dockerfiles run inside Linux containers (bind mounts, builds) and in Git Bash: they must
+# keep LF line endings even in a Windows checkout with core.autocrlf=true, where a CR breaks `set -eu` and pg_dump
+# comparisons.
+*.sh text eol=lf
+*.sql text eol=lf
+Dockerfile text eol=lf

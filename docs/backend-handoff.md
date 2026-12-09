@@ -121,6 +121,13 @@ recreates the services in this order, checks `/health`, the AI `admin status` an
 switches on only after `compatible`. `--check` runs the checks alone and changes nothing. Topic extraction is
 included only when `.env` has `AI1_REAL=1` and the retriever login.
 
+Live trial, 2026-12-09 (Windows 10, Podman 6.2 with Docker Compose v5, fixture AI-1): `ai2-on.sh` passed (`compatible`
+before any switch). A student answered the seeded practice round 1 through the attempts route; all 10 events were
+delivered, the AI `status` counted the same 10, and the dashboard showed `kind: model` predictions from
+`studygraph-bkt` 1.0.1-assist09 with `model_ranked/1` recommendations. On Windows, check the scripts out with LF
+(`.gitattributes` does it); `infra/dev/smoke.sh` needs Docker itself (its `docker inspect` health template does not
+work on Podman).
+
 1. **Indexing, chat, quiz, exams**: real AI-1 provider and logins (§2, §3), `AI_SERVICE_TOKEN` on both sides; the
    overlay's `INDEXING_ENABLED`, `CHAT_ENABLED`, `QUIZ_*`, `EXAMS_*`. Check `GET /api/v1/admin/overview` (switches)
    and upload one document: it must reach `indexed` in `GET /api/v1/admin/jobs`.
