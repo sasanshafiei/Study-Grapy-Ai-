@@ -1097,7 +1097,7 @@
             "type": "array"
           },
           "headers_accepted": {
-            "description": "LLM_USAGE_ACCEPT_PROPOSED_HEADERS: model and tokens are stored.",
+            "description": "usage/1 model and tokens are asked for and stored (with recording, decision 0006).",
             "title": "Headers Accepted",
             "type": "boolean"
           },

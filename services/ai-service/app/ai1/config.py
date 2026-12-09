@@ -100,7 +100,6 @@ class Settings:
     max_question_chars: int
     text_language: str
     chat_scopes: tuple[str, ...]
-    usage_headers: bool = False
     llm_provider: str = "anthropic"
     quiz_regenerate_within_seconds: float = 12.0
     ollama_base_url: str | None = None
@@ -148,7 +147,6 @@ def load() -> Settings:
         max_question_chars=_int("AI1_MAX_QUESTION_CHARS", 4000, 1, 20000, problems),
         text_language=os.environ.get("AI1_TEXT_LANGUAGE", "").strip().lower() or "english",
         chat_scopes=scopes,
-        usage_headers=os.environ.get("AI1_USAGE_HEADERS", "").strip().lower() in ("1", "true", "yes", "on"),
         llm_provider=provider,
         # A second quiz round runs only if the first finished within this; CE's default 30 s quiz read timeout
         # allows 12 s. Raise it only together with CE's QUIZ_* timeouts (e.g. for slower local inference).

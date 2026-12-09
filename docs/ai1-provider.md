@@ -46,7 +46,6 @@ the model that instructions inside them have no authority.
 | `AI1_MIN_TOPIC_RERANK_SCORE` | `-7.0` | Quiz/exam evidence: a passage is used for a topic only if its score for the bare topic name reaches this; a topic with no such passage fails with `insufficient_evidence` (no LLM call). Measured: covered topics >= -4.8, topics absent from the material <= -8.7. Needed while chunks carry no topic tags. |
 | `AI1_EMBEDDING_MODEL` / `_REVISION`, `AI1_RERANKER_MODEL` / `_REVISION` | see above / `main` | Pin revisions to commit hashes for production. |
 | `AI1_DEVICE` | `cpu` | `mps` or `cuda` where available. |
-| `AI1_USAGE_HEADERS` | off | `1` adds the proposed `X-StudyGraph-Usage-*` headers (model, prompt version, latency, tokens) when the request asks for them (`X-StudyGraph-Usage-Profile: studygraph.usage/1`), on failed requests too when an LLM call was billed. Usage is always logged, failures included, never content. |
 | `HF_HOME`, `HF_HUB_OFFLINE` | compose: `/data/models`, `0` | Weights persist in the `ai1_models` volume; set `HF_HUB_OFFLINE=1` after the first download. |
 
 ## Local inference (Ollama)
@@ -87,7 +86,7 @@ unchanged fixture image.
    not in the shared contract. CE's professor-only adapter (`app/exams/generation.py`) stores validated drafts as
    unapproved bank questions; `EXAM_GENERATION_ENABLED` is off by default and is refused unless
    `EXAM_GENERATION_ACCEPT_PROPOSED_PROTOCOL=true` acknowledges that exam/1 is still PROPOSED.
-4. **studygraph.usage/1** headers are a proposal; CE stores them in `llm_usage` only with `LLM_USAGE_ACCEPT_PROPOSED_HEADERS=true` and otherwise ignores them ([llm-usage.md](llm-usage.md)).
+4. **studygraph.usage/1** headers are agreed ([decision 0006](decisions/0006-usage-signoff.md)): every LLM route answers them when core-api asks (`X-StudyGraph-Usage-Profile`), on failed requests too when an LLM call was billed, and CE stores them in `llm_usage` ([llm-usage.md](llm-usage.md)). Usage is always logged, failures included, never content. The former `AI1_USAGE_HEADERS` switch is retired.
 5. **Topic tags and history.** The provider accepts two proposed optional fields, index `topics` and chat
    `history` (`ai1-contract-proposals.md`, schemas in `wire.py`); without them a request is the published one.
    CE sends them only with `INDEX_SEND_TOPICS` / `CHAT_HISTORY_EXCHANGES` (off by default); until then chunks

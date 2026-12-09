@@ -327,7 +327,7 @@ def usage(factory: sessionmaker[Session], user: CurrentUser, settings, days: int
             feature_cost[r.feature] = feature_cost.get(r.feature, Decimal(0)) + cost
     return {
         "days": days, "since": _iso(since), "recording": bool(settings.llm_usage_enabled),
-        "headers_accepted": bool(settings.llm_usage_accept_proposed_headers),
+        "headers_accepted": bool(settings.llm_usage_enabled),
         "features": [{
             "feature": r.feature, "calls": r.calls, "ok": r.ok, "errors": r.errors, "timeouts": r.timeouts,
             "latency_ms": {"avg": r.avg_latency_ms, "p95": r.p95_latency_ms, "max": r.max_latency_ms},

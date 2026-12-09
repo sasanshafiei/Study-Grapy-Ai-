@@ -1733,8 +1733,8 @@ class LlmUsage(Base):
     """One generative call from core-api to the AI service (docs/llm-usage.md; revision 0015).
 
     Latency and outcome are measured by core-api for every chat, quiz, exam and recommendation call. Model,
-    prompt version and token counts come only from the PROPOSED usage/1 response headers, and only when
-    LLM_USAGE_ACCEPT_PROPOSED_HEADERS is on. No user, question or answer is stored here.
+    prompt version and token counts come only from the usage/1 response headers (decision 0006). No user,
+    question or answer is stored here.
     """
 
     __tablename__ = "llm_usage"

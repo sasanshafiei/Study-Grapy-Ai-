@@ -15,7 +15,7 @@ course's indexed class chunks. A listed document without indexed class content a
 `content_changed`. Material that yields no topic answers 422 `insufficient_material`. Every response
 passes `protocol.check_response` and the response schema before it is sent.
 
-When the request asks for the PROPOSED studygraph.usage/1, a response carries its headers: model
+When the request asks for studygraph.usage/1 (decision 0006), a response carries its headers: model
 `studygraph-topics`, the model version as prompt version, 0 tokens (no LLM call) and the extractor's latency.
 """
 

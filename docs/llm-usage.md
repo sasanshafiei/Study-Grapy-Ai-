@@ -12,7 +12,7 @@ shared client `app/chat/client.py` (`_exchange`), `app/admin/observability.py` (
 | `course_id` | the course of the request (rows are deleted with the course) |
 | `outcome`, `http_status` | `ok` (2xx), `error` (any other status, or a transport/framing failure without one), `timeout` (deadline or socket timeout) |
 | `latency_ms` | measured by core-api around the whole call |
-| `model`, `prompt_version`, `input_tokens`, `output_tokens`, `reported_latency_ms` | only from the PROPOSED usage/1 response headers, only while `LLM_USAGE_ACCEPT_PROPOSED_HEADERS=true`; on successful **and** failed calls (a provider that fails after its LLM calls still reports the tokens it used) |
+| `model`, `prompt_version`, `input_tokens`, `output_tokens`, `reported_latency_ms` | only from the usage/1 response headers ([decision 0006](decisions/0006-usage-signoff.md)), when the provider sends them; on successful **and** failed calls (a provider that fails after its LLM calls still reports the tokens it used) |
 
 Not recorded: capability probes, embedding/index calls, mastery delivery, the user, the question, the answer,
 the prompt, or any credential. A cancelled call (the client went away) is not recorded. A failed insert is
@@ -24,10 +24,11 @@ logged as `llm_usage_not_recorded` (class and SQLSTATE only) and never changes t
 | --- | --- | --- |
 | `LLM_USAGE_ENABLED` | `true` | Record calls. Needs `scripts/db_privileges.sql` re-run after the 0015 upgrade (runtime role: row access to `llm_usage`). |
 | `LLM_PRICES` | `claude-haiku-5-5=0.10/0.50` | USD per million input/output tokens per reported model, `model=in/out,...` (issue #68 point 6). A model not listed has no price. |
-| `LLM_USAGE_ACCEPT_PROPOSED_HEADERS` | `false` | Ask for and store usage/1 values: the request carries `X-StudyGraph-Usage-Profile: studygraph.usage/1`. AI-1 answers when `AI1_USAGE_HEADERS=true`; AI-2's ranker and topic extractor always answer. |
 
-usage/1 is a proposal ([ai-provider-handoff.md, "Proposed usage metadata"](ai-provider-handoff.md#proposed-usage-metadata)),
-not agreed: keep `LLM_USAGE_ACCEPT_PROPOSED_HEADERS` off on shared stacks until CE-1, AI-1 and AI-2 sign off.
+usage/1 ([ai-provider-handoff.md, "Usage metadata"](ai-provider-handoff.md#usage-metadata)) is agreed
+([decision 0006](decisions/0006-usage-signoff.md), 2026-12-09): core-api asks for it on every call it records, with
+`X-StudyGraph-Usage-Profile: studygraph.usage/1`, and AI-1 and AI-2 answer whenever asked. The former switches
+`LLM_USAGE_ACCEPT_PROPOSED_HEADERS` and `AI1_USAGE_HEADERS` are retired; a leftover value is ignored.
 CE takes the six headers `X-StudyGraph-Usage-Profile`, `-Model`, `-Prompt-Version`, `-Latency-Ms`,
 `-Input-Tokens`, `-Output-Tokens` only when each appears exactly once, the profile is `studygraph.usage/1`,
 model and prompt match `[A-Za-z0-9][A-Za-z0-9._:/+-]{0,99}` and the numbers are plain unsigned integers below
@@ -38,8 +39,7 @@ asked they report their model (`studygraph-rank`, `studygraph-topics`), the mode
 (a measured zero) and their own latency, so the admin view shows them as reported, not unreported. AI-1 reports on
 failures too: a quiz, exam or chat that fails after LLM calls (`generation_failed`, an LLM error part-way, a refused,
 truncated or unusable answer) carries the tokens those calls used on its error response, and the ai-service log line
-`ai1 <profile> request_id=... failed=<code> ... input_tokens=... output_tokens=...` records them whether or not the
-headers are on.
+`ai1 <profile> request_id=... failed=<code> ... input_tokens=... output_tokens=...` records them whether or not core-api asked.
 
 ## Admin summary
 
@@ -47,7 +47,7 @@ headers are on.
 
 ```json
 {
-  "days": 7, "since": "2026-11-28T18:00:00+00:00", "recording": true, "headers_accepted": false,
+  "days": 7, "since": "2026-11-28T18:00:00+00:00", "recording": true, "headers_accepted": true,
   "features": [{"feature": "chat", "calls": 42, "ok": 40, "errors": 1, "timeouts": 1,
                 "latency_ms": {"avg": 2300, "p95": 5100, "max": 9800},
                 "reported_calls": 0, "input_tokens": 0, "output_tokens": 0}],

@@ -168,7 +168,6 @@ def test_llm_failures_use_the_error_envelope(setup):
 def test_a_refused_answer_reports_its_tokens_when_asked(monkeypatch, setup):
     llm = importlib.import_module("app.ai1.llm")
     billed = llm.Completion({}, "test-llm", 700, 30, 5)
-    monkeypatch.setenv("AI1_USAGE_HEADERS", "1")
     client, _, _ = setup(lambda *a: llm.LLMError(422, "llm_refused", False, (billed,)))
     _, reply = ask(client, "What is photosynthesis?", extra={"X-StudyGraph-Usage-Profile": "studygraph.usage/1"})
     assert reply.status_code == 422 and reply.headers["X-StudyGraph-Input-Tokens"] == "700"

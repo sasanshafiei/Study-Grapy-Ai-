@@ -176,11 +176,15 @@ def _usage_rows(world, course):
                       c=course)  # fmt: skip
 
 
-def test_each_chat_call_is_recorded_and_usage_headers_only_when_accepted(chat, fake, scene, world):  # noqa: F811
+def test_each_chat_call_is_recorded_with_the_usage_it_reports(chat, fake, scene, world):  # noqa: F811
     fake.answer, fake.answer_headers = grounded(scene), USAGE_HEADERS
     course = scene["course"]
-    assert done_of(ask(chat(scene["student"]), course))["grounded"] is True  # headers sent, not accepted
-    accepting = chat(scene["student"], llm_usage_accept_proposed_headers=True)
+    not_recording = chat(scene["student"], llm_usage_enabled=False)
+    assert done_of(ask(not_recording, course))["grounded"] is True  # nothing recorded, so nothing asked
+    accepting = chat(scene["student"])  # usage/1 is on by default (decision 0006)
+    fake.answer_headers = ""  # a provider that does not report usage
+    assert done_of(ask(accepting, course))["grounded"] is True
+    fake.answer_headers = USAGE_HEADERS
     assert done_of(ask(accepting, course))["grounded"] is True
     fake.answer = None  # the service answers 503
     assert ask(accepting, course).status_code == 200  # the stream reports the error
@@ -188,7 +192,7 @@ def test_each_chat_call_is_recorded_and_usage_headers_only_when_accepted(chat, f
     assert ask(accepting, course).status_code == 200
 
     asked = [r.headers.get("x-studygraph-usage-profile") for r in fake.requests if r.path == "/ai/v1/chat/answer"]
-    assert asked == [None, "studygraph.usage/1", "studygraph.usage/1", "studygraph.usage/1"]  # only while accepted
+    assert asked == [None] + ["studygraph.usage/1"] * 4  # every recorded call asks
     first, second, failed, failed_reported = _usage_rows(world, course)
     assert (first["feature"], first["outcome"], first["http_status"], first["model"]) == ("chat", "ok", 200, None)
     assert {k: second[k] for k in ("model", "prompt_version", "input_tokens", "output_tokens", "reported_latency_ms")} == {
@@ -217,7 +221,7 @@ def test_recording_can_be_switched_off_and_a_failed_insert_never_breaks_the_answ
 
 def test_admins_read_the_usage_summary_per_feature_and_model(chat, fake, scene, world, make_api):  # noqa: F811
     fake.answer, fake.answer_headers = grounded(scene), USAGE_HEADERS
-    api = chat(scene["student"], llm_usage_accept_proposed_headers=True)
+    api = chat(scene["student"])
     for _ in range(2):
         done_of(ask(api, scene["course"]))
     fake.answer = lambda r: answer_for(r, grounded=False)
@@ -227,7 +231,7 @@ def test_admins_read_the_usage_summary_per_feature_and_model(chat, fake, scene, 
                   "VALUES ('quiz', :c, 'timeout', 30000, now() - interval '10 days')", c=scene["course"])  # fmt: skip
 
     admin = world.user("admin")
-    reader = make_api(settings_overrides={"llm_usage_accept_proposed_headers": True}).as_user(admin).client
+    reader = make_api(settings_overrides={}).as_user(admin).client
     body = reader.get("/api/v1/admin/usage").json()
     assert (body["days"], body["recording"], body["headers_accepted"]) == (7, True, True)
     chat_row = next(f for f in body["features"] if f["feature"] == "chat")
@@ -247,8 +251,7 @@ def test_admins_read_the_usage_summary_per_feature_and_model(chat, fake, scene, 
         {"model": "claude-haiku-5-5", "input_per_mtok": "0.10", "output_per_mtok": "0.50"}]
     assert "llama3.2:3b" in body["cost"]["unpriced_models"] and body["cost"]["unpriced_calls"] >= chat_reported
 
-    priced = make_api(settings_overrides={"llm_usage_accept_proposed_headers": True,
-                                          "llm_prices": "llama3.2:3b=1.00/2.00"}).as_user(admin).client
+    priced = make_api(settings_overrides={"llm_prices": "llama3.2:3b=1.00/2.00"}).as_user(admin).client
     cost = priced.get("/api/v1/admin/usage").json()
     chat_cost = next(f for f in cost["features"] if f["feature"] == "chat")
     expected = (Decimal(chat_cost["input_tokens"]) + 2 * Decimal(chat_cost["output_tokens"])) / 1_000_000

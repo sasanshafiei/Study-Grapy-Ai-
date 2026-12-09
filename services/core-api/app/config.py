@@ -212,10 +212,9 @@ class Settings(BaseSettings):
     # and the latency core-api measured. Needs scripts/db_privileges.sql re-run after the upgrade; a failed
     # insert is logged and never fails the call.
     llm_usage_enabled: bool = True
-    # PROPOSED usage/1 (docs/ai1-contract-proposals.md): also store model, prompt version, token counts and the
-    # service's latency from the X-StudyGraph-* response headers (AI-1 sends them with AI1_USAGE_HEADERS=true).
-    # Off until CE + AI sign-off; without it those columns stay NULL.
-    llm_usage_accept_proposed_headers: bool = False
+    # usage/1 (decision 0006): every recorded call asks for the X-StudyGraph-* usage headers and stores the
+    # model, prompt version, token counts and service latency the provider reports. The former
+    # LLM_USAGE_ACCEPT_PROPOSED_HEADERS switch is retired; a leftover value is ignored.
     # Cost split (issue #68 point 6): USD per million input/output tokens per reported model, "model=in/out,...".
     # The admin usage view multiplies the stored token sums by these. Default: the Claude Haiku 5.5 list price
     # (AI-1's default hosted model) on 2026-12-09, for prompts of at most 100K tokens. A model that is not listed,

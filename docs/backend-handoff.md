@@ -147,8 +147,8 @@ delivered, the AI `status` counted the same 10, and the dashboard showed `kind: 
    deployment prerequisite compose does not provide.
 5. **Analytics**: after the privacy review, `DEMO_ANALYTICS=true` (core-api and worker-maintenance). Only completed
    UTC weeks with at least 5 students who answered practice quizzes are shown; the current week never is.
-6. **LLM usage**: on by default (`LLM_USAGE_ENABLED`); `LLM_USAGE_ACCEPT_PROPOSED_HEADERS` stays off until the
-   usage/1 sign-off ([llm-usage.md](llm-usage.md)).
+6. **LLM usage**: on by default (`LLM_USAGE_ENABLED`), with model and token counts from usage/1 (decision 0006)
+   and the cost split at `LLM_PRICES` ([llm-usage.md](llm-usage.md)).
 7. **Topic extraction** (REQ-036, topics/1 signed off in decision 0004;
    [topic-extraction-handoff.md, "CE adapter"](topic-extraction-handoff.md#ce-adapter-revision-0016-off-by-default)):
    1. ai-service `TOPICS_PROVIDER=real` on the `AI1_REAL=1` image with `AI1_RETRIEVER_DATABASE_URL`; recreate it.
@@ -210,7 +210,6 @@ a staging host with HTTPS that a phone can reach (mobile `EXPO_PUBLIC_API_URL` d
 | --- | --- | --- |
 | Schema revisions 0014 (chat history, stored recommendations), 0015 (allowed sites, LLM usage) and 0016 (topic extraction, up to 5 approved queries per topic) | additive, data kept, downgrades refuse while rows exist | announce in the team channel before merging; deployments run `migrate`, `db-init`, `up -d` |
 | chat/1 `history` (`CHAT_HISTORY_EXCHANGES`), index topic tags (`INDEX_SEND_TOPICS`), exam/1 (`EXAM_GENERATION_ACCEPT_PROPOSED_PROTOCOL`) | PROPOSED, off in tracked compose | CE + AI sign-off (proposals 1, 2, 4, 5) |
-| usage/1 headers (`LLM_USAGE_ACCEPT_PROPOSED_HEADERS`, AI-1 `AI1_USAGE_HEADERS`) | PROPOSED, off; AI-2 signed off 2026-12-09 (issue #68: failed calls report their tokens, headers only when asked, AI-2 routes report 0 tokens) | CE-1 + AI-1 sign-off (the price per token is set: `LLM_PRICES`, Claude Haiku 5.5 list price, issue #68 point 6) |
 | Lane B manual web search | not built; `used_web` is always `false` | build it (a `POST /internal/web/search` style contract, an approved free provider, cache, per-user caps, logging) or apply cut item 1 |
 | topics/1 extraction (`TOPIC_EXTRACTION_ENABLED`, AI-2 `TOPICS_PROVIDER`) | accepted (decision 0004); in the shared contract with a fixture; AI-2 provider and CE adapter built, off in tracked compose | switching both on together on a stack with real class material |
 | LLM | Ollama in the demo | stay local (documented deviation) or budget a hosted model |
@@ -269,8 +268,7 @@ students who answered practice quizzes in the **previous** week (analytics shows
   password hashes, honouring the seed's unusable-password marker); generate `packages/api-client`; staging VM with
   HTTPS using an untracked overlay like §2; AI database logins on staging; egress rule for worker-harvest; push
   review reminders.
-- **AI-1**: sign-off of chat/1 history, index topic tags, exam/1 and usage/1 (emit with `AI1_USAGE_HEADERS=true`
-  once agreed); the manual citation-accuracy check by origin; Lane B if the team builds it.
+- **AI-1**: sign-off of chat/1 history, index topic tags and exam/1; the manual citation-accuracy check by origin; Lane B if the team builds it.
 - **AI-2**: a first live run of the M10 reconciliation with CE (the replay is built, revision 0018); the two human
   ratings of harvest precision for Table 6 (harvest run with core-api's one candidate per query, sheets and a rating
   page ready in [eval/harvest](../eval/harvest/README.md); the recommendation

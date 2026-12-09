@@ -2,10 +2,10 @@
 
 core-api measures every chat, quiz, exam, recommendation and topic extraction (revision 0016) call it makes to the
 AI service (the shared client in app/chat/client.py): feature, course, outcome, HTTP status and the latency it observed. Model,
-prompt version, token counts and the service's own latency are added only from the PROPOSED usage/1 response
-headers (docs/ai-provider-handoff.md "Proposed usage metadata"), and only while
-LLM_USAGE_ACCEPT_PROPOSED_HEADERS is on: the client then asks for them with the request header
-X-StudyGraph-Usage-Profile: studygraph.usage/1. A header set that is incomplete, repeated or malformed, or that
+prompt version, token counts and the service's own latency come only from the usage/1 response
+headers (docs/ai-provider-handoff.md "Usage metadata", decision 0006): the client asks for them on every call it
+records, with the request header X-StudyGraph-Usage-Profile: studygraph.usage/1.
+A header set that is incomplete, repeated or malformed, or that
 has `unknown` in any field, is ignored as a whole (the call is still recorded, without those values). The values
 are stored for failed calls too (an error status with the headers), because a provider that failed after its LLM
 calls has still used tokens.

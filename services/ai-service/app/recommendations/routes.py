@@ -16,8 +16,8 @@ a response that core-api would reject is a provider bug and is never served.
 Transport rules (bearer token, protocol header, strict JSON, byte limit, error envelope) are the
 shared ones from app/main.py, injected by `register` so every provider behaves the same.
 
-When the request asks for the PROPOSED studygraph.usage/1 (core-api does while LLM_USAGE_ACCEPT_PROPOSED_HEADERS
-is on), a ranked response carries its headers: model `studygraph-rank`, the model version as prompt version (there
+When the request asks for studygraph.usage/1 (core-api does on every call it records, decision 0006), a ranked
+response carries its headers: model `studygraph-rank`, the model version as prompt version (there
 is no prompt), 0 input and 0 output tokens (no LLM call: a measured zero) and the ranker's own latency.
 """
 

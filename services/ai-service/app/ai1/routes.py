@@ -7,8 +7,8 @@ answers 503 and never falls back to fixture output. Blocking work (models, Postg
 
 Usage metadata (model, prompt version, latency, tokens) is logged for every LLM-backed request, failures
 included: a request that fails after LLM calls (generation_failed, an LLM error part-way through) logs the tokens
-those calls used. When AI1_USAGE_HEADERS=1 and the request asked for it (X-StudyGraph-Usage-Profile), the same
-values are also returned as the PROPOSED studygraph.usage/1 response headers, on the error response too. Logs
+those calls used. When the request asks for it (X-StudyGraph-Usage-Profile), the same values are also
+returned as the studygraph.usage/1 response headers (decision 0006), on the error response too. Logs
 never contain questions, passages, answers or credentials.
 """
 
@@ -78,7 +78,7 @@ class Runtime:
 
 def usage_headers(settings, request, profile: str, request_id: str, prompt: str, completions, started: float, *,
                   failed: str | None = None) -> dict:
-    """Log the usage of one request and return the usage/1 headers when they are on and were asked for.
+    """Log the usage of one request and return the usage/1 headers when they were asked for.
 
     Tokens are summed over all LLM calls; the model is the first call's (one model serves a deployment). A failed
     request (`failed` = its error code) is logged with what it used; it gets headers only when an LLM call was
@@ -90,7 +90,7 @@ def usage_headers(settings, request, profile: str, request_id: str, prompt: str,
     outcome = f" failed={failed}" if failed else ""
     log.info("ai1 %s request_id=%s%s model=%s prompt=%s calls=%d input_tokens=%d output_tokens=%d latency_ms=%d",
              profile, request_id, outcome, model, prompt, len(completions), tokens_in, tokens_out, latency)
-    if not settings.usage_headers or not usage.requested(request) or (failed and not completions):
+    if not usage.requested(request) or (failed and not completions):
         return {}
     return usage.headers(request_id, model, prompt, latency, tokens_in, tokens_out)
 
