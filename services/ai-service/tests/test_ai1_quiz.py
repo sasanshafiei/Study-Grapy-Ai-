@@ -200,13 +200,10 @@ def test_capabilities_pass_ce_probe(monkeypatch):
     assert caps.max_questions == 10 and caps.max_topics == 5
 
 
-def test_usage_headers_are_opt_in_and_only_when_asked(monkeypatch):
-    client, _, _ = setup(monkeypatch, writer())
-    _, reply = generate(client, count=1, topics=TOPICS[:1], extra=USAGE)
-    assert "X-StudyGraph-Usage-Profile" not in reply.headers  # AI1_USAGE_HEADERS off
-    client, _, _ = setup(monkeypatch, writer(), env={"AI1_USAGE_HEADERS": "1"})
+def test_usage_headers_only_when_asked(monkeypatch):
+    client, _, _ = setup(monkeypatch, writer(), env={"AI1_USAGE_HEADERS": "0"})  # retired switch: ignored
     _, reply = generate(client, count=1, topics=TOPICS[:1])
-    assert "X-StudyGraph-Usage-Profile" not in reply.headers  # on, but core-api did not ask (issue #68, point 4)
+    assert "X-StudyGraph-Usage-Profile" not in reply.headers  # core-api did not ask (issue #68, point 4)
     request, reply = generate(client, count=1, topics=TOPICS[:1], extra=USAGE)
     assert reply.headers["X-StudyGraph-Execution-Id"] == request["request_id"]
     reported = ce_usage.reported_usage(reply.headers)  # what CE stores
@@ -219,7 +216,7 @@ def test_a_failed_generation_reports_the_tokens_it_used(monkeypatch, caplog):
     def leak(slot, q, call):
         q["stem"] = f"{q['correct_answer_text']} Is this right?"
 
-    client, _, llm = setup(monkeypatch, writer(leak), env={"AI1_USAGE_HEADERS": "1"})
+    client, _, llm = setup(monkeypatch, writer(leak))
     with caplog.at_level("INFO", logger="ai1"):
         _, reply = generate(client, count=1, types=("mcq",), topics=TOPICS[:1], extra=USAGE)
     assert reply.status_code == 500 and reply.json()["error"]["code"] == "generation_failed"
@@ -236,7 +233,7 @@ def test_an_llm_error_part_way_reports_the_calls_before_it(monkeypatch):
     def script(system, user, schema):
         return llm_error(429, "llm_rate_limited", True) if "cellular respiration glycolysis" in user else write(system, user, schema)
 
-    client, _, llm = setup(monkeypatch, script, env={"AI1_USAGE_HEADERS": "1"})
+    client, _, llm = setup(monkeypatch, script)
     _, reply = generate(client, count=2, types=("mcq",), extra=USAGE)
     assert reply.status_code == 429 and len(llm.calls) == 2
     reported = ce_usage.reported_usage(reply.headers)  # the photosynthesis call, billed before the failure
@@ -245,7 +242,7 @@ def test_an_llm_error_part_way_reports_the_calls_before_it(monkeypatch):
 
 def test_a_failure_before_any_llm_call_reports_nothing(monkeypatch):
     llm_error = importlib.import_module("app.ai1.llm").LLMError
-    client, _, _ = setup(monkeypatch, lambda *a: llm_error(503, "llm_unavailable", True), env={"AI1_USAGE_HEADERS": "1"})
+    client, _, _ = setup(monkeypatch, lambda *a: llm_error(503, "llm_unavailable", True))
     _, reply = generate(client, count=1, topics=TOPICS[:1], extra=USAGE)
     assert reply.status_code == 503 and "X-StudyGraph-Usage-Profile" not in reply.headers
 

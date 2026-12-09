@@ -25,8 +25,8 @@ appears in logs, reprs or errors; logged URLs never carry credentials
 
 Usage (revision 0015, app/usage.py): while a recorder is attached (LLM_USAGE_ENABLED), every POST to a
 generative path (chat, quiz, exam, recommendations) is recorded once with its course, outcome, status and
-latency, after the call ends and before its result is returned; usage/1 headers only with
-LLM_USAGE_ACCEPT_PROPOSED_HEADERS. A cancelled call is not recorded.
+latency, after the call ends and before its result is returned. A recorded call asks for the usage/1
+headers (decision 0006) and stores what the provider reports. A cancelled call is not recorded.
 
 Capabilities are cached per (service URL, token fingerprint) for at most
 CHAT_CAPABILITIES_CACHE_SECONDS (<= 300 s), in at most MAX_CACHE_ENTRIES
@@ -163,8 +163,6 @@ class AiChatClient:
         }
         if json_body:
             headers["Content-Type"] = "application/json"
-            if getattr(self._settings, "llm_usage_accept_proposed_headers", False):
-                headers["X-StudyGraph-Usage-Profile"] = usage.PROFILE  # PROPOSED usage/1 (app/usage.py)
         if self._token is not None:
             headers["Authorization"] = f"Bearer {self._token.get_secret_value()}"
         return headers
@@ -218,12 +216,15 @@ class AiChatClient:
         reported: list | None,
     ) -> RawResponse:
         url = f"{self._url}{path}"
+        headers = self._headers(json_body=body is not None)
+        if reported is not None:  # a recorded call asks for usage/1 (decision 0006, app/usage.py)
+            headers["X-StudyGraph-Usage-Profile"] = usage.PROFILE
         try:
             with anyio.fail_after(deadline):
                 async with self._new_client() as client:
-                    request = client.build_request(method, url, content=body, headers=self._headers(json_body=body is not None))
+                    request = client.build_request(method, url, content=body, headers=headers)
                     response = await client.send(request, stream=True)
-                    if reported is not None and getattr(self._settings, "llm_usage_accept_proposed_headers", False):
+                    if reported is not None:
                         reported.append(usage.reported_usage(response.headers))
                     try:
                         return await self._read(response, max_bytes)

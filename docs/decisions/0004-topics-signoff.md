@@ -52,7 +52,7 @@ Topics, names, evidence and the exchange are unchanged. CE's pin (`app/topics/pr
   `public.retrieve_index_chunks` with AI-1's retriever login. It reads no table, and needs no new role,
   grant or migration (decision 0002, D2).
 - It makes no LLM call, so extraction has no per-request cost. CE still records one `llm_usage` row with
-  feature `topics` per call. Topics sends no usage/1 headers.
+  feature `topics` per call. When asked, topics reports usage/1 with 0 tokens (decision 0006).
 - The same chunks give the same reply in any order.
 - Topic names and queries pass core-api's context-free screen (`app/harvest/queries.py`; a test keeps
   the patterns identical). Anything shaped like a course or join code is also dropped. CE screens again

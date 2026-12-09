@@ -1382,8 +1382,9 @@ components:
       required: true
       schema: {type: string, pattern: '^[0-9]+$'}
 x-usage-profile:
-  status: PROPOSED
+  status: ACCEPTED
+  decision: ../docs/decisions/0006-usage-signoff.md
   protocol: studygraph.usage/1
   negotiationHeader: X-StudyGraph-Usage-Profile
   required: false
-  specification: ../docs/ai-provider-handoff.md#proposed-usage-metadata
+  specification: ../docs/ai-provider-handoff.md#usage-metadata

@@ -226,7 +226,7 @@ class AdminUsage(_Strict):
     days: int = Field(ge=1, le=90)
     since: str
     recording: bool = Field(description="LLM_USAGE_ENABLED: calls are being recorded.")
-    headers_accepted: bool = Field(description="LLM_USAGE_ACCEPT_PROPOSED_HEADERS: model and tokens are stored.")
+    headers_accepted: bool = Field(description="usage/1 model and tokens are asked for and stored (with recording, decision 0006).")
     features: list[AdminUsageFeature]
     models: list[AdminUsageModel] = Field(description="Top 50 by calls; only calls with usage/1 values.")
     cost: AdminUsageCost = Field(description="Cost of the reported tokens (issue #68 point 6).")

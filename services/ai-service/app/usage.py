@@ -1,8 +1,8 @@
-"""The PROPOSED studygraph.usage/1 response headers (docs/ai-provider-handoff.md "Proposed usage metadata").
+"""The studygraph.usage/1 response headers (docs/ai-provider-handoff.md "Usage metadata", decision 0006).
 
 Shared by AI-1's LLM routes and AI-2's ranker and topic extractor. A provider answers only when the request asked
-with exactly one `X-StudyGraph-Usage-Profile: studygraph.usage/1` (core-api asks only while
-LLM_USAGE_ACCEPT_PROPOSED_HEADERS is on). Values: the model string (it identifies the version), the prompt
+with exactly one `X-StudyGraph-Usage-Profile: studygraph.usage/1` (core-api asks on every
+call it records). Values: the model string (it identifies the version), the prompt
 version, the provider's own latency and the input/output tokens summed over the execution's LLM calls. A provider
 without an LLM reports `0` tokens, a measured zero. The execution id is the request_id core-api sent. Nothing here
 carries a user, course, question or prompt.
