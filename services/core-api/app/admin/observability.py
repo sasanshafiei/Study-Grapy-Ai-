@@ -18,12 +18,13 @@ from __future__ import annotations
 import re
 import uuid
 from datetime import datetime
+from decimal import ROUND_HALF_UP, Decimal
 
 from sqlalchemy import text
 from sqlalchemy.orm import Session, sessionmaker
 
 from ..auth import CurrentUser, not_authenticated
-from ..config import Settings
+from ..config import Settings, llm_price_table
 from ..errors import ApiError
 from ..exams.http import decode_cursor, encode_cursor
 from ..ingestion.jobs import GENERIC_FAILURE, PUBLIC_MESSAGES
@@ -283,6 +284,26 @@ _USAGE_MODELS = text(
     LIMIT 50
     """
 )
+# Cost (issue #68 point 6): token sums per feature and model, priced in Python from LLM_PRICES.
+_USAGE_COST = text(
+    """
+    SELECT feature, model, count(*) AS calls,
+           sum(input_tokens) AS input_tokens, sum(output_tokens) AS output_tokens
+    FROM llm_usage WHERE created_at >= :since AND model IS NOT NULL
+    GROUP BY feature, model
+    """
+)
+_MTOK = Decimal(1_000_000)
+_MICRO_USD = Decimal("0.000001")
+
+
+def _cost(prices: dict, model: str, tokens_in: int, tokens_out: int) -> Decimal | None:
+    price = prices.get(model)
+    return None if price is None else (price[0] * tokens_in + price[1] * tokens_out) / _MTOK
+
+
+def _usd(value: Decimal | None) -> str | None:
+    return None if value is None else str(value.quantize(_MICRO_USD, rounding=ROUND_HALF_UP))
 
 
 def usage(factory: sessionmaker[Session], user: CurrentUser, settings, days: int) -> dict:
@@ -292,6 +313,18 @@ def usage(factory: sessionmaker[Session], user: CurrentUser, settings, days: int
         since = session.execute(_USAGE_SINCE, {"days": days}).scalar_one()
         features = session.execute(_USAGE_FEATURES, {"since": since}).all()
         models = session.execute(_USAGE_MODELS, {"since": since}).all()
+        priced = session.execute(_USAGE_COST, {"since": since}).all()
+    prices = llm_price_table(settings.llm_prices)
+    feature_cost: dict[str, Decimal] = {}
+    feature_unpriced: dict[str, int] = {}
+    unpriced_models: set[str] = set()
+    for r in priced:
+        cost = _cost(prices, r.model, r.input_tokens, r.output_tokens)
+        if cost is None:
+            feature_unpriced[r.feature] = feature_unpriced.get(r.feature, 0) + r.calls
+            unpriced_models.add(r.model)
+        else:
+            feature_cost[r.feature] = feature_cost.get(r.feature, Decimal(0)) + cost
     return {
         "days": days, "since": _iso(since), "recording": bool(settings.llm_usage_enabled),
         "headers_accepted": bool(settings.llm_usage_accept_proposed_headers),
@@ -299,9 +332,20 @@ def usage(factory: sessionmaker[Session], user: CurrentUser, settings, days: int
             "feature": r.feature, "calls": r.calls, "ok": r.ok, "errors": r.errors, "timeouts": r.timeouts,
             "latency_ms": {"avg": r.avg_latency_ms, "p95": r.p95_latency_ms, "max": r.max_latency_ms},
             "reported_calls": r.reported_calls, "input_tokens": r.input_tokens, "output_tokens": r.output_tokens,
+            "cost_usd": _usd(feature_cost.get(r.feature, Decimal(0))),
+            "unpriced_calls": feature_unpriced.get(r.feature, 0),
         } for r in features],
         "models": [{
             "feature": r.feature, "model": r.model, "prompt_version": r.prompt_version, "calls": r.calls,
             "input_tokens": r.input_tokens, "output_tokens": r.output_tokens, "avg_latency_ms": r.avg_latency_ms,
+            "cost_usd": _usd(_cost(prices, r.model, r.input_tokens, r.output_tokens)),
         } for r in models],
+        "cost": {
+            "currency": "USD",
+            "prices": [{"model": m, "input_per_mtok": str(p[0]), "output_per_mtok": str(p[1])}
+                       for m, p in sorted(prices.items())],
+            "total_usd": _usd(sum(feature_cost.values(), Decimal(0))),
+            "unpriced_calls": sum(feature_unpriced.values()),
+            "unpriced_models": sorted(unpriced_models),
+        },
     }  # fmt: skip

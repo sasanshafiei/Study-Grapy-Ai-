@@ -23,6 +23,7 @@ logged as `llm_usage_not_recorded` (class and SQLSTATE only) and never changes t
 | Variable | Default | Effect |
 | --- | --- | --- |
 | `LLM_USAGE_ENABLED` | `true` | Record calls. Needs `scripts/db_privileges.sql` re-run after the 0015 upgrade (runtime role: row access to `llm_usage`). |
+| `LLM_PRICES` | `claude-haiku-5-5=0.10/0.50` | USD per million input/output tokens per reported model, `model=in/out,...` (issue #68 point 6). A model not listed has no price. |
 | `LLM_USAGE_ACCEPT_PROPOSED_HEADERS` | `false` | Ask for and store usage/1 values: the request carries `X-StudyGraph-Usage-Profile: studygraph.usage/1`. AI-1 answers when `AI1_USAGE_HEADERS=true`; AI-2's ranker and topic extractor always answer. |
 
 usage/1 is a proposal ([ai-provider-handoff.md, "Proposed usage metadata"](ai-provider-handoff.md#proposed-usage-metadata)),
@@ -54,9 +55,34 @@ headers are on.
 }
 ```
 
-`models` lists the top 50 (feature, model, prompt version) groups of calls with usage/1 values. There is no cost
-field: the demo uses local Ollama (no cost) and no price per token has been agreed. A cost view multiplies the
-token sums by an agreed price outside the API.
+`models` lists the top 50 (feature, model, prompt version) groups of calls with usage/1 values.
+
+### Cost (issue #68 point 6)
+
+The cost of a call is its reported tokens times the price of its reported model in `LLM_PRICES` (USD per million
+input and output tokens). The default is the list price of Claude Haiku 5.5 (`claude-haiku-5-5`, AI-1's default
+hosted model) on 2026-12-09: **$0.10 input / $0.50 output per million tokens**, which holds for prompts of at most
+100K tokens. AI-1's chat and generation prompts are far below that; Anthropic's price for longer prompts is $0.50 /
+$2.50. Set `LLM_PRICES` when the model or its price changes, for example
+`LLM_PRICES=claude-haiku-5-5=0.10/0.50,qwen3:4b-instruct=0/0`.
+
+A model without a price (the local Ollama models by default) is never counted as free: its calls are listed as
+unpriced and left out of the totals. Failed calls that reported tokens are priced like successful ones, because
+the provider was paid for them. Prices are applied when the view is read, so changing `LLM_PRICES` re-prices the
+stored period; nothing about cost is stored.
+
+The response adds `cost_usd` and `unpriced_calls` to each feature, `cost_usd` (null when unpriced) to each model
+row, and a `cost` object:
+
+```json
+"cost": {"currency": "USD",
+         "prices": [{"model": "claude-haiku-5-5", "input_per_mtok": "0.10", "output_per_mtok": "0.50"}],
+         "total_usd": "0.004215", "unpriced_calls": 0, "unpriced_models": []}
+```
+
+Amounts are decimal strings to the millionth of a dollar. For the semester's split, read
+`/api/v1/admin/usage?days=90` (or less) and take `cost_usd` per feature: chat, quiz and exam are AI-1;
+recommendations and topics are AI-2 and report 0 tokens.
 
 ## Retention
 

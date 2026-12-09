@@ -173,6 +173,7 @@ class AdminJobRetry(_Strict):
     audit_event_id: str
 
 
+USD = r"^[0-9]+\.[0-9]{6}$"  # US dollars, to the millionth
 UsageFeature = Literal["chat", "quiz", "exam", "recommendations", "topics"]  # "topics": revision 0016
 
 
@@ -192,6 +193,8 @@ class AdminUsageFeature(_Strict):
     reported_calls: int = Field(ge=0, description="Calls with usage/1 values (model, prompt version, tokens).")
     input_tokens: int = Field(ge=0, description="Sum over reported calls.")
     output_tokens: int = Field(ge=0, description="Sum over reported calls.")
+    cost_usd: str = Field(pattern=USD, description="Reported tokens of priced models times LLM_PRICES.")
+    unpriced_calls: int = Field(ge=0, description="Reported calls whose model has no price in LLM_PRICES.")
 
 
 class AdminUsageModel(_Strict):
@@ -202,6 +205,21 @@ class AdminUsageModel(_Strict):
     input_tokens: int = Field(ge=0)
     output_tokens: int = Field(ge=0)
     avg_latency_ms: int = Field(ge=0, description="As reported by the AI service.")
+    cost_usd: str | None = Field(pattern=USD, description="Null when LLM_PRICES has no price for the model.")
+
+
+class AdminUsagePrice(_Strict):
+    model: str
+    input_per_mtok: str = Field(description="USD per million input tokens.")
+    output_per_mtok: str = Field(description="USD per million output tokens.")
+
+
+class AdminUsageCost(_Strict):
+    currency: Literal["USD"]
+    prices: list[AdminUsagePrice] = Field(description="LLM_PRICES as configured.")
+    total_usd: str = Field(pattern=USD, description="Sum over priced reported calls of the period.")
+    unpriced_calls: int = Field(ge=0)
+    unpriced_models: list[str] = Field(description="Reported models without a price; their cost is not included.")
 
 
 class AdminUsage(_Strict):
@@ -211,3 +229,4 @@ class AdminUsage(_Strict):
     headers_accepted: bool = Field(description="LLM_USAGE_ACCEPT_PROPOSED_HEADERS: model and tokens are stored.")
     features: list[AdminUsageFeature]
     models: list[AdminUsageModel] = Field(description="Top 50 by calls; only calls with usage/1 values.")
+    cost: AdminUsageCost = Field(description="Cost of the reported tokens (issue #68 point 6).")

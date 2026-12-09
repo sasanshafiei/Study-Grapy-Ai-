@@ -1079,6 +1079,10 @@
       "AdminUsage": {
         "additionalProperties": false,
         "properties": {
+          "cost": {
+            "$ref": "#/components/schemas/AdminUsageCost",
+            "description": "Cost of the reported tokens (issue #68 point 6)."
+          },
           "days": {
             "maximum": 90.0,
             "minimum": 1.0,
@@ -1121,9 +1125,56 @@
           "recording",
           "headers_accepted",
           "features",
-          "models"
+          "models",
+          "cost"
         ],
         "title": "AdminUsage",
+        "type": "object"
+      },
+      "AdminUsageCost": {
+        "additionalProperties": false,
+        "properties": {
+          "currency": {
+            "const": "USD",
+            "title": "Currency",
+            "type": "string"
+          },
+          "prices": {
+            "description": "LLM_PRICES as configured.",
+            "items": {
+              "$ref": "#/components/schemas/AdminUsagePrice"
+            },
+            "title": "Prices",
+            "type": "array"
+          },
+          "total_usd": {
+            "description": "Sum over priced reported calls of the period.",
+            "pattern": "^[0-9]+\\.[0-9]{6}$",
+            "title": "Total Usd",
+            "type": "string"
+          },
+          "unpriced_calls": {
+            "minimum": 0.0,
+            "title": "Unpriced Calls",
+            "type": "integer"
+          },
+          "unpriced_models": {
+            "description": "Reported models without a price; their cost is not included.",
+            "items": {
+              "type": "string"
+            },
+            "title": "Unpriced Models",
+            "type": "array"
+          }
+        },
+        "required": [
+          "currency",
+          "prices",
+          "total_usd",
+          "unpriced_calls",
+          "unpriced_models"
+        ],
+        "title": "AdminUsageCost",
         "type": "object"
       },
       "AdminUsageFeature": {
@@ -1133,6 +1184,12 @@
             "minimum": 1.0,
             "title": "Calls",
             "type": "integer"
+          },
+          "cost_usd": {
+            "description": "Reported tokens of priced models times LLM_PRICES.",
+            "pattern": "^[0-9]+\\.[0-9]{6}$",
+            "title": "Cost Usd",
+            "type": "string"
           },
           "errors": {
             "minimum": 0.0,
@@ -1181,6 +1238,12 @@
             "minimum": 0.0,
             "title": "Timeouts",
             "type": "integer"
+          },
+          "unpriced_calls": {
+            "description": "Reported calls whose model has no price in LLM_PRICES.",
+            "minimum": 0.0,
+            "title": "Unpriced Calls",
+            "type": "integer"
           }
         },
         "required": [
@@ -1192,7 +1255,9 @@
           "latency_ms",
           "reported_calls",
           "input_tokens",
-          "output_tokens"
+          "output_tokens",
+          "cost_usd",
+          "unpriced_calls"
         ],
         "title": "AdminUsageFeature",
         "type": "object"
@@ -1238,6 +1303,19 @@
             "title": "Calls",
             "type": "integer"
           },
+          "cost_usd": {
+            "anyOf": [
+              {
+                "pattern": "^[0-9]+\\.[0-9]{6}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null when LLM_PRICES has no price for the model.",
+            "title": "Cost Usd"
+          },
           "feature": {
             "enum": [
               "chat",
@@ -1275,9 +1353,36 @@
           "calls",
           "input_tokens",
           "output_tokens",
-          "avg_latency_ms"
+          "avg_latency_ms",
+          "cost_usd"
         ],
         "title": "AdminUsageModel",
+        "type": "object"
+      },
+      "AdminUsagePrice": {
+        "additionalProperties": false,
+        "properties": {
+          "input_per_mtok": {
+            "description": "USD per million input tokens.",
+            "title": "Input Per Mtok",
+            "type": "string"
+          },
+          "model": {
+            "title": "Model",
+            "type": "string"
+          },
+          "output_per_mtok": {
+            "description": "USD per million output tokens.",
+            "title": "Output Per Mtok",
+            "type": "string"
+          }
+        },
+        "required": [
+          "model",
+          "input_per_mtok",
+          "output_per_mtok"
+        ],
+        "title": "AdminUsagePrice",
         "type": "object"
       },
       "AnalyticsResponse": {
