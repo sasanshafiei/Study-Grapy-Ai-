@@ -46,7 +46,7 @@ the model that instructions inside them have no authority.
 | `AI1_MIN_TOPIC_RERANK_SCORE` | `-7.0` | Quiz/exam evidence: a passage is used for a topic only if its score for the bare topic name reaches this; a topic with no such passage fails with `insufficient_evidence` (no LLM call). Measured: covered topics >= -4.8, topics absent from the material <= -8.7. Needed while chunks carry no topic tags. |
 | `AI1_EMBEDDING_MODEL` / `_REVISION`, `AI1_RERANKER_MODEL` / `_REVISION` | see above / `main` | Pin revisions to commit hashes for production. |
 | `AI1_DEVICE` | `cpu` | `mps` or `cuda` where available. |
-| `AI1_USAGE_HEADERS` | off | `1` adds the proposed `X-StudyGraph-Usage-*` headers (model, prompt version, latency, tokens). Usage is always logged, never content. |
+| `AI1_USAGE_HEADERS` | off | `1` adds the proposed `X-StudyGraph-Usage-*` headers (model, prompt version, latency, tokens) when the request asks for them (`X-StudyGraph-Usage-Profile: studygraph.usage/1`), on failed requests too when an LLM call was billed. Usage is always logged, failures included, never content. |
 | `HF_HOME`, `HF_HUB_OFFLINE` | compose: `/data/models`, `0` | Weights persist in the `ai1_models` volume; set `HF_HUB_OFFLINE=1` after the first download. |
 
 ## Local inference (Ollama)

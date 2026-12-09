@@ -74,6 +74,20 @@ def test_fresh_request_id_is_echoed_and_ranking_is_deterministic(real):
     assert first["items"] == FIXTURE["response"]["items"]
 
 
+def test_usage_1_is_answered_only_when_asked(real):
+    from ai1_ce import ce_usage
+
+    plain = real.post(RANK, headers=HEADERS, json=FIXTURE["request"])
+    assert "X-StudyGraph-Usage-Profile" not in plain.headers
+    asked = real.post(RANK, headers={**HEADERS, "X-StudyGraph-Usage-Profile": "studygraph.usage/1"},
+                      json=FIXTURE["request"])
+    assert asked.json() == plain.json()
+    reported = ce_usage.reported_usage(asked.headers)  # what CE stores: model, version as prompt, a measured zero
+    assert (reported.model, reported.prompt_version, reported.input_tokens, reported.output_tokens) == (
+        "studygraph-rank", FIXTURE["response"]["model"]["version"], 0, 0)
+    assert asked.headers["X-StudyGraph-Execution-Id"] == FIXTURE["request"]["request_id"]
+
+
 def test_no_candidates_gives_no_items(real):
     req = {**FIXTURE["request"], "candidates": []}
     reply = real.post(RANK, headers=HEADERS, json=req)

@@ -20,7 +20,7 @@ import time
 from dataclasses import dataclass
 
 from .evidence import Passage, best_sentence, make_passages, quote, render
-from .llm import Completion
+from .llm import Completion, LLMError
 from .text import has_forbidden_controls, normalize_compare, numbers, support, terms
 
 log = logging.getLogger("ai1")
@@ -37,9 +37,12 @@ _ALL_NONE = re.compile(r"^(all|none|both|neither) of (the )?(above|these|them)\b
 
 
 class GenerationFailed(Exception):
-    def __init__(self, status: int, code: str, retryable: bool) -> None:
+    """`completions`: the LLM calls made before the failure (usage/1 reports their tokens on the error)."""
+
+    def __init__(self, status: int, code: str, retryable: bool, completions: tuple = ()) -> None:
         super().__init__(code)
         self.status, self.code, self.retryable = status, code, retryable
+        self.completions = tuple(completions)
 
 
 @dataclass(frozen=True)
@@ -383,7 +386,13 @@ async def generate(slots: list[Slot], passages: dict[str, list[Passage]], llm, *
     for attempt in range(2):
         if attempt and time.monotonic() - started > regenerate_within:
             break
-        rounds = await asyncio.gather(*(topic_round(t, todo) for t, todo in pending.items()))
+        # Every round finishes before a failure is raised, so its tokens are counted and no call outlives the request.
+        rounds = await asyncio.gather(*(topic_round(t, todo) for t, todo in pending.items()), return_exceptions=True)
+        error = next((r for r in rounds if isinstance(r, BaseException)), None)
+        if error is not None:
+            if isinstance(error, LLMError):
+                error.completions = tuple(completions) + error.completions
+            raise error
         pending = {t: failed for t, failed in zip(pending, rounds) if failed}
         if not pending:
             break
@@ -391,5 +400,5 @@ async def generate(slots: list[Slot], passages: dict[str, list[Passage]], llm, *
             pending = {t: [dataclasses.replace(s, qtype=true_false_fallback, truth=None) if s.qtype == "true_false" else s
                            for s in todo] for t, todo in pending.items()}
     if pending:
-        raise GenerationFailed(500, "generation_failed", True)
+        raise GenerationFailed(500, "generation_failed", True, completions)
     return [accepted[s.index] for s in slots], completions

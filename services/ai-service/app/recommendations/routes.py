@@ -15,15 +15,21 @@ a response that core-api would reject is a provider bug and is never served.
 
 Transport rules (bearer token, protocol header, strict JSON, byte limit, error envelope) are the
 shared ones from app/main.py, injected by `register` so every provider behaves the same.
+
+When the request asks for the PROPOSED studygraph.usage/1 (core-api does while LLM_USAGE_ACCEPT_PROPOSED_HEADERS
+is on), a ranked response carries its headers: model `studygraph-rank`, the model version as prompt version (there
+is no prompt), 0 input and 0 output tokens (no LLM call: a measured zero) and the ranker's own latency.
 """
 
 from __future__ import annotations
 
 import os
+import time
 
 from fastapi import Request
 from fastapi.responses import JSONResponse
 
+from .. import usage
 from ..mastery import model as mastery_model
 from . import protocol, ranker
 
@@ -60,6 +66,7 @@ def register(app, spec, make_validator, authorize, read_payload, wire_error) -> 
 
     async def recommendations_rank(request: Request):
         authorize(request, PROTOCOL)
+        started = time.monotonic()
         payload = await read_payload(request)
         if not rank_in.is_valid(payload):
             raise wire_error(422, "invalid_request", "Request does not match the protocol schema.")
@@ -73,7 +80,11 @@ def register(app, spec, make_validator, authorize, read_payload, wire_error) -> 
         except protocol.ProtocolError:
             raise wire_error(500, "internal_error", "The ranker produced a response outside the protocol.") from None
         rank_out.validate(result)
-        return JSONResponse(result)
+        headers = None
+        if usage.requested(request):
+            headers = usage.headers(payload["request_id"], ranker.MODEL_NAME, ranker.MODEL_VERSION,
+                                    int((time.monotonic() - started) * 1000), 0, 0)
+        return JSONResponse(result, headers=headers)
 
     app.add_api_route("/ai/v1/recommendations/capabilities", recommendations_capabilities, methods=["GET"],
                       name=cap_op["operationId"])

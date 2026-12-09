@@ -21,9 +21,9 @@ def find(user, needle):
     raise AssertionError(f"{needle!r} not shown to the model")
 
 
-def ask(client, question, scope="class_only", limits=LIMITS):
+def ask(client, question, scope="class_only", limits=LIMITS, extra=None):
     request = chat_protocol.build_request(uuid.uuid4(), uuid.UUID(COURSE), scope, question, limits)
-    reply = client.post("/ai/v1/chat/answer", json=request, headers=headers(PROTOCOL))
+    reply = client.post("/ai/v1/chat/answer", json=request, headers=headers(PROTOCOL, **(extra or {})))
     return request, reply
 
 
@@ -163,6 +163,16 @@ def test_llm_failures_use_the_error_envelope(setup):
     _, reply = ask(client, "What is photosynthesis?")
     assert reply.status_code == 429 and reply.json()["error"]["code"] == "llm_rate_limited"
     assert reply.json()["error"]["retryable"] is True
+
+
+def test_a_refused_answer_reports_its_tokens_when_asked(monkeypatch, setup):
+    llm = importlib.import_module("app.ai1.llm")
+    billed = llm.Completion({}, "test-llm", 700, 30, 5)
+    monkeypatch.setenv("AI1_USAGE_HEADERS", "1")
+    client, _, _ = setup(lambda *a: llm.LLMError(422, "llm_refused", False, (billed,)))
+    _, reply = ask(client, "What is photosynthesis?", extra={"X-StudyGraph-Usage-Profile": "studygraph.usage/1"})
+    assert reply.status_code == 422 and reply.headers["X-StudyGraph-Input-Tokens"] == "700"
+    assert reply.headers["X-StudyGraph-Output-Tokens"] == "30"
 
 
 def test_capabilities_pass_ce_probe(monkeypatch):

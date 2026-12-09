@@ -205,7 +205,7 @@ a staging host with HTTPS that a phone can reach (mobile `EXPO_PUBLIC_API_URL` d
 | --- | --- | --- |
 | Schema revisions 0014 (chat history, stored recommendations), 0015 (allowed sites, LLM usage) and 0016 (topic extraction, up to 5 approved queries per topic) | additive, data kept, downgrades refuse while rows exist | announce in the team channel before merging; deployments run `migrate`, `db-init`, `up -d` |
 | chat/1 `history` (`CHAT_HISTORY_EXCHANGES`), index topic tags (`INDEX_SEND_TOPICS`), exam/1 (`EXAM_GENERATION_ACCEPT_PROPOSED_PROTOCOL`) | PROPOSED, off in tracked compose | CE + AI sign-off (proposals 1, 2, 4, 5) |
-| usage/1 headers (`LLM_USAGE_ACCEPT_PROPOSED_HEADERS`, AI-1 `AI1_USAGE_HEADERS`) | PROPOSED, off | CE-1 + AI-1 + AI-2 sign-off |
+| usage/1 headers (`LLM_USAGE_ACCEPT_PROPOSED_HEADERS`, AI-1 `AI1_USAGE_HEADERS`) | PROPOSED, off; AI-2 signed off 2026-12-09 (issue #68: failed calls report their tokens, headers only when asked, AI-2 routes report 0 tokens) | CE-1 + AI-1 sign-off; a price per token for the cost split |
 | Lane B manual web search | not built; `used_web` is always `false` | build it (a `POST /internal/web/search` style contract, an approved free provider, cache, per-user caps, logging) or apply cut item 1 |
 | topics/1 extraction (`TOPIC_EXTRACTION_ENABLED`, AI-2 `TOPICS_PROVIDER`) | accepted (decision 0004); in the shared contract with a fixture; AI-2 provider and CE adapter built, off in tracked compose | switching both on together on a stack with real class material |
 | LLM | Ollama in the demo | stay local (documented deviation) or budget a hosted model |

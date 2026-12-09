@@ -1,12 +1,13 @@
 """studygraph.quiz/1, real provider: whole quizzes must pass CE's validator and CE's provenance row check."""
 
+import importlib
 import uuid
 from types import SimpleNamespace
 
 import pytest
 
 from ai1_app import COURSE, TOPIC_PHOTO, TOPIC_RESP, build, headers, index_all
-from ai1_ce import quiz_protocol, quiz_provenance
+from ai1_ce import ce_usage, quiz_protocol, quiz_provenance
 from ai1_fakes import ScriptedLLM, passages_in, slots_in
 from ai1_questions import writer
 
@@ -21,10 +22,13 @@ def setup(monkeypatch, script, env=None):
     return client, db, llm
 
 
-def generate(client, count=5, difficulty="mixed", types=("mcq", "true_false"), topics=TOPICS):
+USAGE = {"X-StudyGraph-Usage-Profile": "studygraph.usage/1"}  # what core-api sends to ask for usage/1
+
+
+def generate(client, count=5, difficulty="mixed", types=("mcq", "true_false"), topics=TOPICS, extra=None):
     request = quiz_protocol.build_request(uuid.uuid4(), uuid.UUID(COURSE), "class_only", list(topics), count,
                                           difficulty, tuple(types))
-    return request, client.post("/ai/v1/quiz/generate", json=request, headers=headers(PROTOCOL))
+    return request, client.post("/ai/v1/quiz/generate", json=request, headers=headers(PROTOCOL, **(extra or {})))
 
 
 def ce_accepts(db, request, reply):
@@ -196,14 +200,54 @@ def test_capabilities_pass_ce_probe(monkeypatch):
     assert caps.max_questions == 10 and caps.max_topics == 5
 
 
-def test_usage_headers_are_opt_in(monkeypatch):
+def test_usage_headers_are_opt_in_and_only_when_asked(monkeypatch):
     client, _, _ = setup(monkeypatch, writer())
-    _, reply = generate(client, count=1, topics=TOPICS[:1])
-    assert "X-StudyGraph-Usage-Profile" not in reply.headers
+    _, reply = generate(client, count=1, topics=TOPICS[:1], extra=USAGE)
+    assert "X-StudyGraph-Usage-Profile" not in reply.headers  # AI1_USAGE_HEADERS off
     client, _, _ = setup(monkeypatch, writer(), env={"AI1_USAGE_HEADERS": "1"})
     _, reply = generate(client, count=1, topics=TOPICS[:1])
-    assert reply.headers["X-StudyGraph-Usage-Profile"] == "studygraph.usage/1"
-    assert reply.headers["X-StudyGraph-Input-Tokens"] == "1000" and reply.headers["X-StudyGraph-Model"] == "test-llm"
+    assert "X-StudyGraph-Usage-Profile" not in reply.headers  # on, but core-api did not ask (issue #68, point 4)
+    request, reply = generate(client, count=1, topics=TOPICS[:1], extra=USAGE)
+    assert reply.headers["X-StudyGraph-Execution-Id"] == request["request_id"]
+    reported = ce_usage.reported_usage(reply.headers)  # what CE stores
+    assert (reported.model, reported.input_tokens, reported.output_tokens) == ("test-llm", 1000, 200)
+    assert reported.prompt_version.startswith("sg-questions-")
+
+
+def test_a_failed_generation_reports_the_tokens_it_used(monkeypatch, caplog):
+    # Issue #68, point 1: every slot is rejected twice, so the quiz fails after two billed LLM calls.
+    def leak(slot, q, call):
+        q["stem"] = f"{q['correct_answer_text']} Is this right?"
+
+    client, _, llm = setup(monkeypatch, writer(leak), env={"AI1_USAGE_HEADERS": "1"})
+    with caplog.at_level("INFO", logger="ai1"):
+        _, reply = generate(client, count=1, types=("mcq",), topics=TOPICS[:1], extra=USAGE)
+    assert reply.status_code == 500 and reply.json()["error"]["code"] == "generation_failed"
+    assert len(llm.calls) == 2
+    reported = ce_usage.reported_usage(reply.headers)
+    assert (reported.input_tokens, reported.output_tokens) == (2000, 400)
+    assert any("failed=generation_failed" in r.message and "input_tokens=2000" in r.message for r in caplog.records)
+
+
+def test_an_llm_error_part_way_reports_the_calls_before_it(monkeypatch):
+    llm_error = importlib.import_module("app.ai1.llm").LLMError  # resolved at call time (conftest re-imports app)
+    write = writer()
+
+    def script(system, user, schema):
+        return llm_error(429, "llm_rate_limited", True) if "cellular respiration glycolysis" in user else write(system, user, schema)
+
+    client, _, llm = setup(monkeypatch, script, env={"AI1_USAGE_HEADERS": "1"})
+    _, reply = generate(client, count=2, types=("mcq",), extra=USAGE)
+    assert reply.status_code == 429 and len(llm.calls) == 2
+    reported = ce_usage.reported_usage(reply.headers)  # the photosynthesis call, billed before the failure
+    assert (reported.input_tokens, reported.output_tokens) == (1000, 200)
+
+
+def test_a_failure_before_any_llm_call_reports_nothing(monkeypatch):
+    llm_error = importlib.import_module("app.ai1.llm").LLMError
+    client, _, _ = setup(monkeypatch, lambda *a: llm_error(503, "llm_unavailable", True), env={"AI1_USAGE_HEADERS": "1"})
+    _, reply = generate(client, count=1, topics=TOPICS[:1], extra=USAGE)
+    assert reply.status_code == 503 and "X-StudyGraph-Usage-Profile" not in reply.headers
 
 
 @pytest.mark.parametrize("n_topics", [1, 2, 3])

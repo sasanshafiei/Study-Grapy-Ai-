@@ -23,7 +23,7 @@ logged as `llm_usage_not_recorded` (class and SQLSTATE only) and never changes t
 | Variable | Default | Effect |
 | --- | --- | --- |
 | `LLM_USAGE_ENABLED` | `true` | Record calls. Needs `scripts/db_privileges.sql` re-run after the 0015 upgrade (runtime role: row access to `llm_usage`). |
-| `LLM_USAGE_ACCEPT_PROPOSED_HEADERS` | `false` | Ask for and store usage/1 values: the request carries `X-StudyGraph-Usage-Profile: studygraph.usage/1`. AI-1 sends the headers when `AI1_USAGE_HEADERS=true`. |
+| `LLM_USAGE_ACCEPT_PROPOSED_HEADERS` | `false` | Ask for and store usage/1 values: the request carries `X-StudyGraph-Usage-Profile: studygraph.usage/1`. AI-1 answers when `AI1_USAGE_HEADERS=true`; AI-2's ranker and topic extractor always answer. |
 
 usage/1 is a proposal ([ai-provider-handoff.md, "Proposed usage metadata"](ai-provider-handoff.md#proposed-usage-metadata)),
 not agreed: keep `LLM_USAGE_ACCEPT_PROPOSED_HEADERS` off on shared stacks until CE-1, AI-1 and AI-2 sign off.
@@ -32,8 +32,13 @@ CE takes the six headers `X-StudyGraph-Usage-Profile`, `-Model`, `-Prompt-Versio
 model and prompt match `[A-Za-z0-9][A-Za-z0-9._:/+-]{0,99}` and the numbers are plain unsigned integers below
 10^9; otherwise none of them is stored. `unknown` in any of them means "not reported": none of the six is
 stored for that call. `X-StudyGraph-Execution-Id` is not stored, so CE does not deduplicate by it (CE never retries
-a generative call). Headers CE did not ask for are ignored. AI-2's ranker and topic extractor make no LLM call; once
-they answer usage/1 they report their model, the model version as prompt version, and `0` tokens.
+a generative call). Headers CE did not ask for are ignored. AI-2's ranker and topic extractor make no LLM call: when
+asked they report their model (`studygraph-rank`, `studygraph-topics`), the model version as prompt version, `0` tokens
+(a measured zero) and their own latency, so the admin view shows them as reported, not unreported. AI-1 reports on
+failures too: a quiz, exam or chat that fails after LLM calls (`generation_failed`, an LLM error part-way, a refused,
+truncated or unusable answer) carries the tokens those calls used on its error response, and the ai-service log line
+`ai1 <profile> request_id=... failed=<code> ... input_tokens=... output_tokens=...` records them whether or not the
+headers are on.
 
 ## Admin summary
 
