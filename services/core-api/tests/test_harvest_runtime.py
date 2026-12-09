@@ -60,6 +60,18 @@ def test_harvest_worker_refuses_to_start_enabled_without_a_compliant_user_agent(
         runtime.harvest_worker_preflight(settings, {"DATABASE_URL": environ["DATABASE_URL"]})
 
 
+
+def test_a_blank_user_agent_means_unset_so_workers_start_while_harvesting_is_off():
+    # The demo overlay passes `${HARVEST_USER_AGENT:-}`: an empty string when .env has none (first live ai2-on.sh trial).
+    settings = Settings(_env_file=None, harvest_user_agent="")
+    assert settings.harvest_user_agent is None and not settings.harvest_enabled
+    with pytest.raises(ValueError, match="HARVEST_USER_AGENT"):
+        Settings(_env_file=None, harvest_user_agent="curl/8")  # a value that is set is still validated
+    environ = {"DATABASE_URL": "postgresql+psycopg://u:p@db:5432/x", "REDIS_URL": "redis://redis:6379/0",
+               "HARVEST_USER_AGENT": ""}  # fmt: skip
+    with pytest.raises(runtime.PreflightError, match="HARVEST_USER_AGENT must be set"):
+        runtime.harvest_worker_preflight(Settings(_env_file=None, harvest_enabled=True), environ)
+
 @pytest.mark.parametrize(
     "args, kwargs, valid",
     [((), {"run_id": str(uuid.UUID(int=1))}, True), ((), {"run_id": str(uuid.UUID(int=0xABCDEF)).upper()}, False),
