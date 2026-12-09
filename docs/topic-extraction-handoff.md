@@ -178,6 +178,38 @@ Limits:
 Typical misses are broad words used as subjects ("Oxygen") and descriptive phrases ("Human muscle cells").
 Approval stays human (item 5 above).
 
+### Live trial (local stack, 2026-12-09)
+
+End to end through core-api on main `6b07663`, run as in
+[backend-handoff §4 step 7](backend-handoff.md#4-activation-order):
+
+- **Setup:**
+  - the `AI1_REAL=1` image (1.63 GB; the first start downloaded 558 MB of embedding and reranker weights,
+    and `index/capabilities` answered 503 `warming_up` until they were in);
+  - local `ai1_indexer` / `ai1_retriever` logins as in §2;
+  - `AI1_PROVIDER=real`, `TOPICS_PROVIDER=real` and `DEMO_TOPIC_EXTRACTION=true`, with no LLM key.
+- **Material:** the four CC0 class lectures of the AI-1 evaluation corpus, written to PDF one corpus page per
+  PDF page, with the lecture title on page 1. A professor uploaded them to a new course.
+- **Result:**
+  - the uploads went from `pending` to `indexed` (22 chunks) in under 30 seconds;
+  - the next dispatch tick (6 seconds later) gave `outcome = extracted`, `topics_created = 20`,
+    `studygraph-topics` 0.2.0;
+  - `GET /courses/{id}/topics` lists the 20 topics, and `propose-queries` lists each name with its 3–5
+    candidates;
+  - `approve-query` accepted listed texts and refused a text that is not listed;
+  - later sweeps published nothing more, since the material did not change.
+- **Against the offline run:**
+  - 18 of the 20 names are the same;
+  - "ATP" and "Gene" were replaced by "Competitive inhibitor" and "Eukaryotic cells", all four reference
+    topics;
+  - precision is 17/20 (0.85) in both runs, with the same three misses (Oxygen, Carbon dioxide, Human muscle
+    cells);
+  - 13 of the 18 shared topics have identical queries.
+  - the extractor is deterministic, so the swaps come from the different input: the title lines and the
+    parser's chunk boundaries and ids.
+- **Not covered:** a re-index after an edit (`content_changed`), material too thin for a topic
+  (`insufficient_material`), and real course material from a teacher.
+
 ## CE adapter (revision 0016, off by default)
 
 Code: `services/core-api/app/topics/protocol.py` (request, capabilities and reply verification),
