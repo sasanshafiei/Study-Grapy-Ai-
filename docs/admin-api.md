@@ -9,7 +9,7 @@ nothing, and three audited mutations (see [Mutations](#mutations-wp-9)). Shapes 
 | `GET /api/v1/admin/overview` | none | feature switches, source totals, document counts by status (incl. `withdrawn`, WP-10), parse/index job and harvest run counts by status |
 | `GET /api/v1/admin/sources` | `enabled=true\|false`, `limit`, `cursor` | `{items, next_cursor}`: each source's kind, name (allowed sites), provider, language, domain, licence, enabled, number of courses with a harvest target, document counts by status, and its latest harvest run |
 | `GET /api/v1/admin/jobs` | `kind=parse\|index\|harvest`, `status=queued\|running\|succeeded\|failed\|cancelled`, `limit`, `cursor` | `{items, next_cursor}`: document parse/index jobs and harvest runs with status, timestamps, attempts, subject ids and a safe error summary |
-| `GET /api/v1/admin/usage` | `days=1..90` (default 7) | AI calls per feature (chat, quiz, exam, recommendations, topics): calls, ok/error/timeout, latency avg/p95/max, reported calls and token sums; and per reported model and prompt version (top 50). See [llm-usage.md](llm-usage.md) |
+| `GET /api/v1/admin/usage` | `days=1..90` (default 7) | AI calls per feature (chat, quiz, exam, recommendations, topics): calls, ok/error/timeout, latency avg/p95/max, reported calls and token sums; and per reported model and prompt version (top 50); cost in USD at `LLM_PRICES`. See [llm-usage.md](llm-usage.md) |
 
 ## Access
 
@@ -104,8 +104,9 @@ tokens or exception text; the server log gets one `admin_mutation` line with ids
 
 ## Limitations
 
-- Usage is calls, latency and (with the PROPOSED usage/1 headers) tokens; there is no cost figure, because no
-  price per token has been agreed and the local Ollama model costs nothing ([llm-usage.md](llm-usage.md)).
+- Usage is calls, latency and (with the PROPOSED usage/1 headers) tokens and their cost at `LLM_PRICES`
+  (default: the Claude Haiku 5.5 list price); a model without a price, such as the local Ollama model, is listed
+  as unpriced, not as free ([llm-usage.md](llm-usage.md#cost-issue-68-point-6)).
   Service health beyond the feature switches is not shown.
 - There is no account provisioning here: creating professor accounts is CE-3's (see the handoff).
 - Mastery delivery batches are not listed (they are learner-linked).

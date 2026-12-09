@@ -1,3 +1,5 @@
+import re
+from decimal import Decimal, InvalidOperation
 from pathlib import Path
 
 from pydantic import Field, SecretStr, field_validator, model_validator
@@ -6,6 +8,32 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 MIB = 1024 * 1024
 
 QUEUE_NAME_PATTERN = r"^[A-Za-z0-9._-]{1,100}$"
+
+_PRICE_MODEL = re.compile(r"[A-Za-z0-9][A-Za-z0-9._:/+-]{0,99}")  # the usage/1 model alphabet
+_PRICE = re.compile(r"(0|[1-9][0-9]{0,3})(\.[0-9]{1,6})?")  # USD per million tokens, 0 .. 9999.999999
+
+
+def llm_price_table(value: str) -> dict[str, tuple[Decimal, Decimal]]:
+    """LLM_PRICES "model=input/output,..." (USD per million tokens) as {model: (input, output)}.
+
+    Raises ValueError on a malformed or repeated entry; an empty value means no prices.
+    """
+    table: dict[str, tuple[Decimal, Decimal]] = {}
+    for entry in (part.strip() for part in value.split(",")):
+        if not entry:
+            continue
+        model, _, prices = entry.partition("=")
+        price_in, _, price_out = prices.partition("/")
+        model, price_in, price_out = model.strip(), price_in.strip(), price_out.strip()
+        if not (_PRICE_MODEL.fullmatch(model) and _PRICE.fullmatch(price_in) and _PRICE.fullmatch(price_out)):
+            raise ValueError("LLM_PRICES entries must look like model=input/output (USD per million tokens)")
+        if model in table:
+            raise ValueError("LLM_PRICES names a model twice")
+        try:
+            table[model] = (Decimal(price_in), Decimal(price_out))
+        except InvalidOperation as exc:  # pragma: no cover - the pattern admits only decimals
+            raise ValueError("LLM_PRICES has a price that is not a number") from exc
+    return table
 
 
 class Settings(BaseSettings):
@@ -188,6 +216,11 @@ class Settings(BaseSettings):
     # service's latency from the X-StudyGraph-* response headers (AI-1 sends them with AI1_USAGE_HEADERS=true).
     # Off until CE + AI sign-off; without it those columns stay NULL.
     llm_usage_accept_proposed_headers: bool = False
+    # Cost split (issue #68 point 6): USD per million input/output tokens per reported model, "model=in/out,...".
+    # The admin usage view multiplies the stored token sums by these. Default: the Claude Haiku 5.5 list price
+    # (AI-1's default hosted model) on 2026-12-09, for prompts of at most 100K tokens. A model that is not listed,
+    # such as a local Ollama model, has no price: its tokens are shown and its cost is null, never 0.
+    llm_prices: str = "claude-haiku-5-5=0.10/0.50"
 
     # --- external harvesting (M6, see docs/external-harvesting.md) -----------------------
     # Off by default. While off nothing is scheduled, dispatched or claimed and no
@@ -422,6 +455,7 @@ class Settings(BaseSettings):
         from .cors import validate_allowed_origins  # local: dependency-free
 
         validate_allowed_origins(self.cors_allowed_origins, self.environment)  # raises ValueError
+        llm_price_table(self.llm_prices)  # raises ValueError
         # An empty value is treated as unset (fail closed); a short one is a
         # configuration error, not a weak-but-working secret.
         secret = None if self.jwt_secret is None else self.jwt_secret.get_secret_value()

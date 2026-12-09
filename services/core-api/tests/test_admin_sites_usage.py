@@ -8,11 +8,13 @@ raw-socket fake AI service (tests/fake_chat_service.py); nothing contacts a real
 from __future__ import annotations
 
 import uuid
+from decimal import Decimal
 
 import httpx
 import pytest
 
 from app import usage
+from app.config import Settings, llm_price_table
 from app.chat.protocol import ANSWER_PATH
 from app.exams.generation import GENERATE_PATH as EXAM_PATH
 from app.quiz.protocol import GENERATE_PATH as QUIZ_PATH
@@ -28,6 +30,19 @@ USAGE_HEADERS = ("X-StudyGraph-Usage-Profile: studygraph.usage/1\r\nX-StudyGraph
 
 
 # --- no database ----------------------------------------------------------------------------------------------
+
+
+def test_llm_prices_are_parsed_strictly_and_default_to_the_hosted_model():
+    assert llm_price_table(" claude-haiku-5-5 = 0.10/0.50 , qwen3:4b=0/0,") == {
+        "claude-haiku-5-5": (Decimal("0.10"), Decimal("0.50")), "qwen3:4b": (Decimal("0"), Decimal("0"))}
+    assert llm_price_table("") == {}
+    for bad in ("x", "a=1", "a=1/2,a=3/4", "a=-1/2", "a=1/2.1234567", "=1/2", "a=1e3/2", "a b=1/2"):
+        with pytest.raises(ValueError):
+            llm_price_table(bad)
+    default = llm_price_table(Settings(_env_file=None).llm_prices)
+    assert default == {"claude-haiku-5-5": (Decimal("0.10"), Decimal("0.50"))}
+    with pytest.raises(ValueError):
+        Settings(_env_file=None, llm_prices="claude-haiku-5-5=cheap")
 
 
 def test_usage_features_are_the_clients_own_generative_paths():
@@ -222,6 +237,25 @@ def test_admins_read_the_usage_summary_per_feature_and_model(chat, fake, scene, 
     assert model["prompt_version"] == "chat/2" and model["calls"] >= 2 and model["avg_latency_ms"] == 640
     month = reader.get("/api/v1/admin/usage", params={"days": 30}).json()
     assert any(f["feature"] == "quiz" and f["timeouts"] >= 1 for f in month["features"])
+
+    # Cost (issue #68 point 6): the default prices only the hosted Claude model, so the local model is unpriced.
+    chat_reported = chat_row["reported_calls"]
+    assert chat_row["cost_usd"] == "0.000000" and chat_row["unpriced_calls"] == chat_reported
+    assert model["cost_usd"] is None
+    assert body["cost"]["currency"] == "USD" and body["cost"]["total_usd"] == "0.000000"
+    assert body["cost"]["prices"] == [
+        {"model": "claude-haiku-5-5", "input_per_mtok": "0.10", "output_per_mtok": "0.50"}]
+    assert "llama3.2:3b" in body["cost"]["unpriced_models"] and body["cost"]["unpriced_calls"] >= chat_reported
+
+    priced = make_api(settings_overrides={"llm_usage_accept_proposed_headers": True,
+                                          "llm_prices": "llama3.2:3b=1.00/2.00"}).as_user(admin).client
+    cost = priced.get("/api/v1/admin/usage").json()
+    chat_cost = next(f for f in cost["features"] if f["feature"] == "chat")
+    expected = (Decimal(chat_cost["input_tokens"]) + 2 * Decimal(chat_cost["output_tokens"])) / 1_000_000
+    assert Decimal(chat_cost["cost_usd"]) == expected and chat_cost["unpriced_calls"] == 0  # 1200 in + 85 out a call
+    row = next(m for m in cost["models"] if m["model"] == "llama3.2:3b" and m["feature"] == "chat")
+    assert Decimal(row["cost_usd"]) == (Decimal(row["input_tokens"]) + 2 * Decimal(row["output_tokens"])) / 1_000_000
+    assert Decimal(cost["cost"]["total_usd"]) >= expected and "llama3.2:3b" not in cost["cost"]["unpriced_models"]
 
     for params in ({"days": 0}, {"days": 91}, {"days": "x"}, {"limit": 5}):
         assert reader.get("/api/v1/admin/usage", params=params).status_code == 422
