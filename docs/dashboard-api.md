@@ -195,7 +195,9 @@ validation, every served item is written to `recommendations` with its public `i
 type, topic, the rendered `target` and `reason`, and its position. `(student, course, id)` is unique and the id is
 derived from type, topic, target and evidence, so reloading the dashboard with the same evidence stores nothing new;
 a new graded attempt gives new ids and new rows. Professors (403) and other courses store nothing. A storage error
-is logged as `recommendations_not_stored` and never fails the dashboard.
+is logged as `recommendations_not_stored` and never fails the dashboard. Rows issued more than
+`RECOMMENDATION_RETENTION_DAYS` (30; decision 0005, R5) ago are deleted by the analytics maintenance tick
+(`app/retention_expiry.py`); an item served again after that is stored again as a new row.
 
 Status comes from the student's own study events (`POST /courses/{id}/study-events`, `STUDY_EVENTS_ENABLED`), with
 the item's `id` as `recommendation_id` and its `type` as `recommendation_type`:

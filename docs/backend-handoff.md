@@ -25,7 +25,7 @@ and `.env`, never by editing the tracked defaults.
 | Admin: jobs + retry, sources, enable/disable, manual harvest run, **add an allowed domain**, **LLM usage** | done (0015) | [admin-api.md](admin-api.md), [llm-usage.md](llm-usage.md) |
 | Topic extraction (REQ-036): topic map + 3–5 query candidates per topic, auto-run after indexing, human approval | adapter done (0016) against AI-2's provider; topics/1 signed off (decision 0004) and in the shared contract, off in tracked compose | [topic-extraction-handoff.md](topic-extraction-handoff.md#ce-adapter-revision-0016-off-by-default) |
 | Manual web search, Lane B (`class_plus_web`) | **needs a team decision**: no approved free provider or contract | §7 |
-| Learner-state retention / epoch reconciliation (D9, M10) | D9 done: AI learner state is deleted when a learner leaves a course (revision 0017); M10 replay done (revision 0018, `admin replay`); expiry periods **need a team decision** | §7 |
+| Learner-state retention / epoch reconciliation (D9, M10) | D9 done: AI learner state is deleted when a learner leaves a course (revision 0017); M10 replay done (revision 0018, `admin replay`); R5 expiry jobs done (`app/retention_expiry.py`); the LLM usage period waits for the cost split | §7 |
 | Account provisioning (professor/admin), push reminders, staging host | **CE-3** | §6 |
 
 ## 2. Run it from a fresh clone
@@ -202,7 +202,7 @@ a staging host with HTTPS that a phone can reach (mobile `EXPO_PUBLIC_API_URL` d
 | Lane B manual web search | not built; `used_web` is always `false` | build it (a `POST /internal/web/search` style contract, an approved free provider, cache, per-user caps, logging) or apply cut item 1 |
 | topics/1 extraction (`TOPIC_EXTRACTION_ENABLED`, AI-2 `TOPICS_PROVIDER`) | accepted (decision 0004); in the shared contract with a fixture; AI-2 provider and CE adapter built, off in tracked compose | switching both on together on a stack with real class material |
 | LLM | Ollama in the demo | stay local (documented deviation) or budget a hosted model |
-| Retention (D9/M10) | AI learner state is deleted when the learner leaves the course (D9, revision 0017); nothing else expires: chat history, stored recommendations, LLM usage are deleted only with their user/course | retention periods (the reconciliation replay exists: revision 0018, decision 0005 R2) |
+| Retention (D9/M10) | AI learner state is deleted when the learner leaves the course (D9, revision 0017); chat history (180 days idle), stored recommendations (30 days) and study events (180 days) expire by the analytics tick (decision 0005, R5); LLM usage is kept until `LLM_USAGE_RETENTION_DAYS` is set | the LLM usage period after the semester's cost split |
 | Class analytics | off | privacy review |
 | Wikimedia User-Agent contact, egress restriction for worker-harvest | rehearsal used the repository URL; no egress rule on a laptop | an owner for the contact; CE-3 adds the egress rule on staging |
 | External-link recommendation in the demo | the ranker did not surface one in the rehearsal | product decision, not ranker tuning |
@@ -263,5 +263,6 @@ students who answered practice quizzes in the **previous** week (analytics shows
   ratings of harvest precision for Table 6 (harvest run with core-api's one candidate per query, sheets and a rating
   page ready in [eval/harvest](../eval/harvest/README.md); the recommendation
   evaluation is in eval/recommendations).
-- **CE-1**: nothing open in this phase (topics/1 was signed off in decision 0004). When the team decides retention or
+- **CE-1**: nothing open in this phase (topics/1 was signed off in decision 0004; the R5 retention jobs are built).
+  When the team sets the LLM usage period (`LLM_USAGE_RETENTION_DAYS`) or decides
   Lane B, CE implements the agreed contract.

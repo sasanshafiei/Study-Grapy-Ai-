@@ -306,6 +306,13 @@ class Settings(BaseSettings):
     # 24-hour acceptance window, so an acceptable replay always finds its original.
     study_events_retention_days: int = Field(default=180, ge=2, le=3650)
     study_events_cleanup_batch: int = Field(default=1000, ge=1, le=100_000)
+    # R5 retention (decision 0005; app/retention_expiry.py), run by the same tick, one batch per table per tick.
+    # Chat conversations idle this long are deleted with their messages; stored recommendations this long after
+    # they were issued. LLM usage rows: 0 keeps them (set once the semester's cost split is done, R5 suggests 90).
+    chat_history_retention_days: int = Field(default=180, ge=1, le=3650)
+    recommendation_retention_days: int = Field(default=30, ge=1, le=3650)
+    llm_usage_retention_days: int = Field(default=0, ge=0, le=3650)
+    retention_cleanup_batch: int = Field(default=1000, ge=1, le=100_000)
     # AI recommendation ranking over studygraph.recommendations/1 (decision 0003, D5;
     # docs/ai-recommendations-contract.md). Off by default. While on, the dashboard asks the AI service
     # to rank its own rule_based/1 candidates and renders model_ranked/1; any failure (no token, no

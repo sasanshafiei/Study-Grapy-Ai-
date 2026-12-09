@@ -55,6 +55,7 @@ token sums by an agreed price outside the API.
 
 ## Retention
 
-Rows are kept until their course is deleted. There is no automatic expiry yet; a retention period is part of the
-retention decision listed in [backend-handoff.md](backend-handoff.md). The downgrade of revision 0015 refuses
+Rows are kept until their course is deleted, or until they are `LLM_USAGE_RETENTION_DAYS` old once that is set
+(decision 0005, R5: after the semester's cost split, 90 days; the default 0 keeps them). The analytics maintenance
+tick deletes them in bounded batches (`app/retention_expiry.py`). The downgrade of revision 0015 refuses
 while rows exist.
