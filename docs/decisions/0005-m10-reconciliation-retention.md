@@ -97,10 +97,12 @@ CE's tables, suggestions only, for the team to agree or change (current defaults
 
 ## Consequences
 
-- With R1–R4 accepted, CE can build M10 (the replay migration and job). A persistent environment then
-  stops being blocked after state loss: it is recovered by R2 instead of by discarding the stack.
-- Until the replay exists, 0002's D10 still applies: development and demo stacks are discarded and
-  seeded again.
+- CE's M10 is built (revision 0018, `app/mastery/replay.py`, `python -m app.mastery.admin replay`). R3's
+  "epoch column" is an outbox **generation**: each replay is a numbered row of `mastery_replays` that names
+  its epoch, and its events are a new generation of the outbox, so the old epoch's rows keep their keys and
+  guards. Delivery reads only the latest generation, and only under the epoch it was replayed for. A
+  persistent environment is now recovered by R2 instead of by discarding the stack; development and demo
+  stacks may still be discarded and seeded again (0002, D10).
 - The unenrolment hook (D9) is built (revision 0017); a future course deletion removes the
   enrollments first and the hook deletes each stream. AI-2's side is built
   (`POST /ai/v1/mastery/delete`, `admin purge-epochs`).

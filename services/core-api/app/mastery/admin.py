@@ -23,6 +23,12 @@ Command line, inside a core-api or worker container (docs/ai-mastery-integration
         --expect-reason REASON --reason CODE
     python -m app.mastery.admin retry-stream --database NAME --actor-email EMAIL \
         --user-id UUID --course-id UUID --reason CODE
+    python -m app.mastery.admin replay --database NAME --actor-email EMAIL --epoch UUID \
+        --reason CODE --max-events N [--dry-run]
+
+`replay` is the M10 reconciliation's CE step (decision 0005, R2 step 4; app/mastery/replay.py): it rebuilds the
+outbox for a NEW state epoch as a new generation, for every learner still enrolled. Run it only with dispatch
+stopped (it refuses while a stream is delivering); then pin the same epoch in every CE service (R2 step 5).
 
 The database target passes the same checks as the other operator commands (DATABASE_URL,
 migration safety rules, --database must repeat its name, the schema revision this code
@@ -55,7 +61,8 @@ from ..database_compatibility import IncompatibleDatabase, check_database_compat
 from ..ingestion.admin import AdminError, guarded_session_factory
 from ..migration_safety import UnsafeMigrationTarget
 from .client import AiMasteryClient
-from .pins import Pins, pins_of
+from .delivery import current_generation
+from .pins import CANONICAL_UUID, Pins, pins_of
 
 log = logging.getLogger(__name__)
 
@@ -73,11 +80,16 @@ NOT_RECOVERABLE = {
 }
 
 # CE state built under another epoch or pseudonym key than the given pins: delivered scores, an open batch,
-# or the identity the last compatible probe recorded. NULLs (no model output yet) never conflict.
+# or the identity the last compatible probe recorded. NULLs (no model output yet) never conflict. Scores received
+# before the last M10 replay are superseded, not a conflict, when that replay was made for the pinned epoch; a
+# replay made for another epoch than the pins is itself a conflict.
+_LAST_REPLAY = "(SELECT epoch, created_at FROM mastery_replays ORDER BY generation DESC LIMIT 1)"
 _STORED_UNDER_OTHER_PINS = text(
     "SELECT EXISTS (SELECT 1 FROM mastery_model_state WHERE id = 1 AND (state_epoch <> :e OR pseudonym_key_id <> :k)) "
-    "OR EXISTS (SELECT 1 FROM mastery_scores WHERE model_epoch <> :e OR pseudonym_key_id <> :k) "
-    "OR EXISTS (SELECT 1 FROM mastery_streams WHERE batch_epoch <> :e)"
+    "OR EXISTS (SELECT 1 FROM mastery_scores m WHERE (m.model_epoch <> :e OR m.pseudonym_key_id <> :k) "
+    f"AND NOT EXISTS (SELECT 1 FROM {_LAST_REPLAY} r WHERE r.epoch = :e AND m.received_at <= r.created_at)) "
+    "OR EXISTS (SELECT 1 FROM mastery_streams WHERE batch_epoch <> :e) "
+    f"OR EXISTS (SELECT 1 FROM {_LAST_REPLAY} r WHERE r.epoch <> :e)"
 )
 
 
@@ -238,7 +250,14 @@ def cmd_status(args, environ: Mapping[str, str]) -> int:
                     "GROUP BY 1, 2 ORDER BY 1, 2"
                 )
             ).all()
-            outbox = session.execute(text("SELECT status, count(*) AS n FROM mastery_outbox GROUP BY 1 ORDER BY 1")).all()
+            generation, replayed_epoch = current_generation(session)
+            outbox = session.execute(
+                text("SELECT status, count(*) AS n FROM mastery_outbox WHERE generation = :g GROUP BY 1 ORDER BY 1"),
+                {"g": generation},
+            ).all()
+            older = session.execute(
+                text("SELECT count(*) FROM mastery_outbox WHERE generation <> :g"), {"g": generation}
+            ).scalar_one()
             session.rollback()
     finally:
         engine.dispose()
@@ -258,7 +277,13 @@ def cmd_status(args, environ: Mapping[str, str]) -> int:
     print(f"delivery in this process: {'enabled' if settings.mastery_delivery_enabled else 'disabled'}")
     print("streams: " + (", ".join(f"{r.state} {r.n}" + ("" if r.code == "-" else f" ({r.code})") for r in streams)
                          or "none"))  # fmt: skip
-    print("outbox: " + (", ".join(f"{r.status} {r.n}" for r in outbox) or "empty"))
+    if replayed_epoch is None:
+        print("outbox generation 0 (no M10 replay)")
+    else:
+        print(f"outbox generation {generation}: replayed for epoch {replayed_epoch}"
+              + ("" if pins is None or pins.state_epoch == replayed_epoch else "; NOT the pinned epoch"))  # fmt: skip
+    print("outbox: " + (", ".join(f"{r.status} {r.n}" for r in outbox) or "empty")
+          + (f"; earlier generations {older} rows (kept, never delivered again)" if older else ""))  # fmt: skip
     return 0
 
 
@@ -331,6 +356,42 @@ def cmd_retry_stream(args, environ: Mapping[str, str]) -> int:
     return 0 if outcome in ("retried", "not_blocked") else 1
 
 
+def cmd_replay(args, environ: Mapping[str, str]) -> int:
+    from .replay import replay
+
+    reason = _code("--reason", args.reason)
+    if not CANONICAL_UUID.match(args.epoch):
+        raise AdminError("--epoch must be a lower-case canonical UUID, as MASTERY_STATE_EPOCH will be")
+    if args.max_events < 1:
+        raise AdminError("--max-events must be at least 1")
+    factory, engine, target = _guarded(args.database, environ)
+    try:
+        actor = _actor_id(factory, args.actor_email)
+        result = replay(factory, uuid.UUID(args.epoch), actor, reason, max_events=args.max_events,
+                        dry_run=args.dry_run) if actor is not None else None  # fmt: skip
+    finally:
+        engine.dispose()
+    outcome = "not_allowed" if result is None else result.outcome
+    counts = "" if result is None else (
+        f"generation {result.generation}: {result.events} events for {result.streams} enrolled learner streams, "
+        f"{result.skipped_streams} streams skipped (learner left the course)"
+    )  # fmt: skip
+    messages = {
+        "replayed": f"replayed, {counts}. Next (decision 0005, R2 step 5): pin MASTERY_STATE_EPOCH to this epoch in "
+        "every CE service, recreate them, probe, then enable dispatch",
+        "dry_run": f"dry run, nothing changed: would replay {counts}",
+        "not_allowed": "refused: --actor-email must name an active admin; nothing was changed",
+        "epoch_used": "refused: this epoch was used before (a replay, a prediction, a batch or a probe); generate a "
+        "new one; nothing was changed",
+        "delivering": "refused: a stream is delivering; stop dispatch first (MASTERY_DELIVERY_ENABLED=false on "
+        "worker-maintenance and worker-mastery) and wait; nothing was changed",
+        "too_many_events": f"refused: more events than --max-events ({counts}); nothing was changed",
+    }
+    ok = outcome in ("replayed", "dry_run")
+    print(f"{target}: {messages[outcome]}", file=sys.stdout if ok else sys.stderr)
+    return 0 if ok else 1
+
+
 def main(argv: list[str] | None = None, environ: Mapping[str, str] = os.environ) -> int:
     parser = argparse.ArgumentParser(prog="python -m app.mastery.admin")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -352,9 +413,14 @@ def main(argv: list[str] | None = None, environ: Mapping[str, str] = os.environ)
     retry.add_argument("--user-id", required=True, type=uuid.UUID)
     retry.add_argument("--course-id", required=True, type=uuid.UUID)
     retry.add_argument("--reason", required=True, help="short lower-case code for this action, e.g. upstream_fixed")
+    rebuild = command("replay", "M10: rebuild the outbox for a NEW state epoch (dispatch must be stopped)", actor=True)
+    rebuild.add_argument("--epoch", required=True, help="the new MASTERY_STATE_EPOCH (lower-case UUID)")
+    rebuild.add_argument("--reason", required=True, help="short lower-case code for this action, e.g. ai_state_lost")
+    rebuild.add_argument("--max-events", required=True, type=int, help="refuse if more events would be replayed")
+    rebuild.add_argument("--dry-run", action="store_true", help="check and count only; change nothing")
     args = parser.parse_args(argv)
     handlers = {"status": cmd_status, "probe": cmd_probe, "clear-model-block": cmd_clear_model_block,
-                "retry-stream": cmd_retry_stream}  # fmt: skip
+                "retry-stream": cmd_retry_stream, "replay": cmd_replay}  # fmt: skip
     try:
         return handlers[args.command](args, environ)
     except (AdminError, UnsafeMigrationTarget) as exc:

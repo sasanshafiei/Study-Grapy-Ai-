@@ -39,7 +39,7 @@ from sqlalchemy.dialects.postgresql import ARRAY, JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
 from .db import Base
-from .schema_checks import (  # shared verbatim with migrations 0007, 0008, 0012, 0013, 0014, 0015, 0016 and 0017
+from .schema_checks import (  # shared verbatim with migrations 0007, 0008, 0012 to 0018
     ADMIN_AUDIT_SHAPE_CHECK,
     AUDIT_SHAPE_CHECK,
     BLUEPRINT_VALUES_CHECK,
@@ -59,9 +59,12 @@ from .schema_checks import (  # shared verbatim with migrations 0007, 0008, 0012
     IDEMPOTENCY_CHECK,
     LLM_USAGE_FEATURE_CHECK,
     LLM_USAGE_SHAPE_CHECK,
+    MASTERY_REPLAY_CHECK,
     MASTERY_STREAM_STATE_CHECK,
     MODEL_STATE_CHECK,
+    OUTBOX_GENERATION_CHECK,
     OUTBOX_LIFECYCLE_CHECK,
+    OUTBOX_ORIGIN_CHECK,
     OUTBOX_STATUS_CHECK,
     QUESTION_BANK_CHECK,
     QUESTION_BLOOM_CHECK,
@@ -1266,12 +1269,14 @@ class MasteryStream(Base):
 
 
 class MasteryOutbox(Base):
-    """One mastery event per graded M7 attempt, created by a trigger in the attempt's own transaction."""
+    """One mastery event per graded M7 attempt and outbox generation, created by a trigger in the attempt's own
+    transaction (generation: revision 0018, M10 replay; app/mastery/replay.py)."""
 
     __tablename__ = "mastery_outbox"
     __table_args__ = (
         CheckConstraint("topic_seq >= 1", name="topic_seq"),
-        CheckConstraint("origin IN ('trigger', 'backfill')", name="origin"),
+        CheckConstraint(OUTBOX_ORIGIN_CHECK, name="origin"),  # revision 0018 adds 'replay'
+        CheckConstraint(OUTBOX_GENERATION_CHECK, name="generation"),
         CheckConstraint(OUTBOX_STATUS_CHECK, name="status"),
         CheckConstraint(OUTBOX_LIFECYCLE_CHECK, name="lifecycle"),
         ForeignKeyConstraint(
@@ -1285,8 +1290,8 @@ class MasteryOutbox(Base):
             name="mastery_outbox_stream_fkey",
         ),
         ForeignKeyConstraint(["topic_id", "course_id"], ["topics.id", "topics.course_id"], name="mastery_outbox_topic_fkey"),
-        UniqueConstraint("user_id", "topic_id", "topic_seq"),
-        Index("mastery_outbox_pending_idx", "user_id", "course_id", "topic_seq", "topic_id",
+        UniqueConstraint("user_id", "topic_id", "topic_seq", "generation"),
+        Index("mastery_outbox_pending_idx", "user_id", "course_id", "generation", "topic_seq", "topic_id",
               postgresql_where=text("status = 'pending'")),  # fmt: skip
         Index("mastery_outbox_batch_idx", "batch_id", postgresql_where=text("batch_id IS NOT NULL")),
     )
@@ -1296,13 +1301,35 @@ class MasteryOutbox(Base):
     course_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False)
     topic_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False)
     topic_seq: Mapped[int] = mapped_column(Integer, nullable=False)  # attempts.stats_attempts
-    origin: Mapped[str] = mapped_column(String(10), nullable=False)  # trigger | backfill
+    origin: Mapped[str] = mapped_column(String(10), nullable=False)  # trigger | backfill | replay
     status: Mapped[str] = mapped_column(String(20), nullable=False, server_default=text("'pending'::character varying"))
     batch_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), nullable=True)
     outcome: Mapped[str | None] = mapped_column(String(20), nullable=True)  # applied | duplicate
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now())
     batched_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     delivered_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    # The outbox generation (revision 0018): 0 before any replay, else mastery_replays.generation.
+    generation: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=False, server_default=text("0"))
+
+
+class MasteryReplay(Base):
+    """One M10 replay (decision 0005, R2 step 4): the outbox rebuilt for a new state epoch (revision 0018).
+
+    Append-only (a trigger refuses UPDATE and DELETE). The highest generation is the outbox delivery reads; its
+    epoch must be the pinned MASTERY_STATE_EPOCH. Counts only: no learner is named.
+    """
+
+    __tablename__ = "mastery_replays"
+    __table_args__ = (CheckConstraint(MASTERY_REPLAY_CHECK, name="values"),)
+
+    generation: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=False)
+    epoch: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False, unique=True)
+    actor_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"), nullable=False)
+    reason: Mapped[str] = mapped_column(String(40), nullable=False)
+    streams: Mapped[int] = mapped_column(Integer, nullable=False)  # learner streams rebuilt
+    events: Mapped[int] = mapped_column(Integer, nullable=False)  # outbox rows of this generation at the replay
+    skipped_streams: Mapped[int] = mapped_column(Integer, nullable=False)  # learners who left the course
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=func.now())
 
 
 class MasteryModelState(Base):

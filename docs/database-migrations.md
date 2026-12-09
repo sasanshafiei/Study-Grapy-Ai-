@@ -215,6 +215,24 @@ is additive and rewrites no row:
   putting it back to `ready` would send events to an AI service that has forgotten them.
 - Test 0017 only on disposable infrastructure: `tests/test_migration_0017.py`, `tests/test_mastery_retention.py`.
 
+## Revision 0018 rollout
+
+Revision 0018 (M10, the reconciliation replay of decision 0005,
+[ai-mastery-integration.md](ai-mastery-integration.md)) is additive and rewrites no row:
+
+- `mastery_replays`: one append-only row per replay (generation, epoch, admin, reason code, counts; a trigger
+  refuses UPDATE and DELETE).
+- `mastery_outbox.generation` (default 0): every existing row is generation 0. The key becomes
+  `(event_id, generation)` and the sequence key `(user_id, topic_id, topic_seq, generation)`; `origin` gains
+  `replay`; the outbox guard also keeps the generation immutable; the pending index includes it.
+- The enqueue trigger writes new graded attempts into the current generation (the last replay, 0 before any).
+
+- **Deploy order.** `alembic upgrade head` before the new core-api and workers; `REQUIRED_SCHEMA_REVISION` is
+  `0018`. Re-run `scripts/db_privileges.sql`: the runtime group gets row DML on `mastery_replays` (the enqueue
+  trigger, running as the inserting role, reads it).
+- **Downgrade** to 0017 is refused once a replay exists: 0017 has a single generation.
+- Test 0018 only on disposable infrastructure: `tests/test_migration_0018.py`, `tests/test_mastery_replay.py`.
+
 ## Everyday commands
 
 ```bash
