@@ -89,6 +89,40 @@ def test_a_run_sends_only_the_approved_query_and_page_ids(scene):
     assert scene.world.scalar("SELECT next_refresh_at > now() + interval '6 days' FROM harvest_targets WHERE course_id = :c", c=scene.course)
 
 
+def _co_term(scene, topic="Enzyme", query="enzyme carbon dioxide"):
+    """An approved extractor candidate that is not the topic name (revision 0016)."""
+    world = scene.world
+    topic_id = world.topic(scene.course, topic)
+    world.execute(
+        "INSERT INTO topic_query_candidates (course_id, topic_id, position, query_text, topic_name, model_name, "
+        "model_version) VALUES (:c, :t, 1, :q, :n, 'studygraph-topics', '0.2.0')", c=scene.course, t=topic_id, q=query,
+        n=topic)  # fmt: skip
+    world.execute("INSERT INTO harvest_queries (course_id, topic_id, query_text) VALUES (:c, :t, :q)",
+                  c=scene.course, t=topic_id, q=query)  # fmt: skip
+    co2 = "Carbon dioxide is a gas that plants take in for photosynthesis and animals breathe out. " * 4
+    scene.connector.search_results[query] = [SearchHit(11, "Carbon dioxide"), SearchHit(12, "Enzyme kinetics")]
+    scene.connector.pages[11] = (info(11, 110, "Carbon dioxide"), fetched(11, 110, "Carbon dioxide", body=co2))
+    scene.connector.pages[12] = (info(12, 120, "Enzyme kinetics"), fetched(12, 120, "Enzyme kinetics", body=co2))
+
+
+def test_a_co_term_query_keeps_only_pages_that_name_the_topic(scene):
+    # eval/harvest: "enzyme carbon dioxide" fetches "Carbon dioxide", a good page but not one about enzymes.
+    _co_term(scene)
+    run_id = scene.new_run()
+    assert run_harvest(run_id, scene.ctx()) == "succeeded"
+    assert versions_of(scene.world, 11, scene.course) == []  # refused: topic_name_missing
+    assert len(versions_of(scene.world, 12, scene.course)) == 1  # "Enzyme kinetics" names the topic
+    assert len(versions_of(scene.world, 7, scene.course)) == 1  # the topic-name query is not gated
+    assert run_row(scene.world, run_id)["progress"]["refused"] == 2  # page 9 (lexical) and page 11 (topic name)
+
+
+def test_the_topic_name_gate_can_be_turned_off(scene):
+    _co_term(scene)
+    run_id = scene.new_run()
+    assert run_harvest(run_id, scene.ctx(harvest_settings(harvest_require_topic_name=False))) == "succeeded"
+    assert len(versions_of(scene.world, 11, scene.course)) == 1
+
+
 def test_gates_are_rechecked_before_every_request(scene):
     run_id = scene.new_run()
     original = scene.connector.search

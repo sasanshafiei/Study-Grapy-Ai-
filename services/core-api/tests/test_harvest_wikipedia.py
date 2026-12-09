@@ -18,6 +18,7 @@ from app.harvest.wikipedia import (
     content_sha256,
     extract_sections,
     lexically_relevant,
+    names_topic,
 )
 from tests.harvest_support import harvest_settings, info, json_response
 
@@ -215,6 +216,23 @@ def test_lexical_gate_is_lexical():
     fetched = connector.fetch_revision(info(7, 42))
     assert lexically_relevant("Chemical equilibrium", fetched)
     assert not lexically_relevant("photosynthesis", fetched)
+
+
+def test_topic_name_gate_needs_the_whole_name_in_title_or_lead_start():
+    from tests.harvest_support import fetched as page
+
+    bond = page(1, 1, "Chemical bond", body="Atoms share electrons. " * 10)
+    assert names_topic("Chemical bonding", bond)  # -ing and plural endings fold: bonding/bonds name "Chemical bond"
+    assert names_topic("chemical BONDS", bond)
+    assert not names_topic("Bond chemical", bond)  # same words, other order
+    assert not names_topic("Covalent bond", bond)  # part of the name only
+    assert not names_topic("", bond)
+    dioxide = page(2, 2, "Carbon dioxide", body="Plants take it in. " * 10)
+    assert not names_topic("Enzyme", dioxide)  # the co-term's own article (eval/harvest, "enzyme carbon dioxide")
+    early = page(3, 3, "Lock and key", body="An enzyme binds its substrate. " * 10)
+    assert names_topic("Enzymes", early)  # in the first 200 characters of the lead
+    late = page(4, 4, "Lock and key", body="x" * 200 + " An enzyme binds its substrate.")
+    assert not names_topic("Enzyme", late)  # only later in the lead
 
 
 # --- M3: declared licence verification -------------------------------------------------------------------------

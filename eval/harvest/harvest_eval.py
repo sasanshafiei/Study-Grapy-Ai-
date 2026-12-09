@@ -75,7 +75,7 @@ def _lead(revision) -> str:
 
 def harvest(connector, queries: Iterable[Query], *, per_query: int, relevant: Callable, url: Callable[[str], str],
             refused: type[Exception], provider_error: type[Exception], pause: float = 1.0,
-            sleep: Callable[[float], None] = time.sleep) -> list[Candidate]:  # fmt: skip
+            sleep: Callable[[float], None] = time.sleep, names: Callable | None = None) -> list[Candidate]:  # fmt: skip
     """Every candidate of every query, in the executor's order. One request at a time, `pause` seconds apart."""
     fetched: set[int] = set()
     out: list[Candidate] = []
@@ -104,6 +104,9 @@ def harvest(connector, queries: Iterable[Query], *, per_query: int, relevant: Ca
                 revision = call(connector.fetch_revision, info)
                 if not relevant(query.text, revision):
                     raise refused("not_lexically_relevant")
+                # core-api's topic-name gate (HARVEST_REQUIRE_TOPIC_NAME): only for a query that is not the topic name
+                if names is not None and query.text.casefold() != query.topic.casefold() and not names(query.topic, revision):
+                    raise refused("topic_name_missing")
             except refused as exc:
                 candidate.outcome = f"refused:{getattr(exc, 'code', 'refused')}"
             except provider_error as exc:
