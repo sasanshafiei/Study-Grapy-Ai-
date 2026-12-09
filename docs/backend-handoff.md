@@ -152,12 +152,17 @@ work on Podman).
 7. **Topic extraction** (REQ-036, topics/1 signed off in decision 0004;
    [topic-extraction-handoff.md, "CE adapter"](topic-extraction-handoff.md#ce-adapter-revision-0016-off-by-default)):
    1. ai-service `TOPICS_PROVIDER=real` on the `AI1_REAL=1` image with `AI1_RETRIEVER_DATABASE_URL`; recreate it.
-      Its `GET /ai/v1/topics/capabilities` (bearer token) must answer 200 with `"mock": false`.
+      Its `GET /ai/v1/topics/capabilities` (bearer token and `X-StudyGraph-Protocol: studygraph.topics/1`;
+      without the header it answers 400 `protocol_mismatch`) must answer 200 with `"mock": false`.
    2. `DEMO_TOPIC_EXTRACTION=true`, then recreate worker-maintenance **and** worker-index, which both need it.
    3. Indexed class lectures trigger one extraction per course on the next dispatch tick; upload is never
       blocked. Check `SELECT outcome, error_code, topics_created FROM topic_extractions` and the course's topics.
    4. Then continue as in step 4: `propose-queries --course C` lists each topic's name and its 3–5 extracted
       candidates, and `approve-query` accepts up to 5 exact texts per topic. Nothing is approved automatically.
+      `approve-query` refuses until the course has opted in to a source (`course-opt-in`).
+   5. Live trial on the local stack (2026-12-09): four lectures extracted within seconds of indexing, 20 topics,
+      same precision as the offline evaluation
+      ([topic-extraction-handoff.md, "Live trial"](topic-extraction-handoff.md#live-trial-local-stack-2026-12-09)).
 
 ## 5. API reference (compact)
 
