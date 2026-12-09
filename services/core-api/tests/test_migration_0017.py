@@ -32,7 +32,7 @@ def test_the_migration_and_the_models_share_their_checks_verbatim():
     for name in ("MASTERY_STREAM_STATE_CHECK", "STREAM_DELETION_CHECK", "LLM_USAGE_SHAPE_CHECK"):
         assert getattr(module, name) == getattr(schema_checks, name), name
     assert module.PREVIOUS_STREAM_STATE_CHECK == schema_checks.STREAM_STATE_CHECK
-    assert REQUIRED_SCHEMA_REVISION == head_revision() == "0017"
+    assert REQUIRED_SCHEMA_REVISION == head_revision() == "0018"
 
 
 def _column(world) -> int:

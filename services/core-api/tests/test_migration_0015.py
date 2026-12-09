@@ -40,7 +40,7 @@ def test_the_migration_and_the_models_share_their_checks_verbatim():
     later = _migration(MIGRATION.parent / "0016_topic_extraction.py")
     assert module.LLM_USAGE_FEATURE_CHECK == later.PREVIOUS_LLM_USAGE_FEATURE_CHECK
     assert later.LLM_USAGE_FEATURE_CHECK == schema_checks.LLM_USAGE_FEATURE_CHECK
-    assert REQUIRED_SCHEMA_REVISION == head_revision() == "0017"
+    assert REQUIRED_SCHEMA_REVISION == head_revision() == "0018"
 
 
 def _state(world) -> tuple:

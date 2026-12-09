@@ -179,6 +179,7 @@ def remove_admin_audit_state(connection, users: list) -> None:
     Like remove_m9_state, the deliberate removal procedure: as the table owner, disable the append-only guard
     (ALTER TABLE is transactional), delete, enable it again.
     """
+    remove_mastery_replays(connection, users)
     if connection.execute(text("SELECT to_regclass('public.admin_audit_events') IS NULL")).scalar_one():
         return
     ids = {"u": list(users)}
@@ -189,6 +190,20 @@ def remove_admin_audit_state(connection, users: list) -> None:
     connection.execute(text("ALTER TABLE admin_audit_events DISABLE TRIGGER admin_audit_events_guard"))
     connection.execute(text("DELETE FROM admin_audit_events WHERE actor_id = ANY(:u)"), ids)
     connection.execute(text("ALTER TABLE admin_audit_events ENABLE TRIGGER admin_audit_events_guard"))
+
+
+def remove_mastery_replays(connection, users: list) -> None:
+    """Delete the M10 replay records (revision 0018) these test users made, the same way (append-only guard)."""
+    if connection.execute(text("SELECT to_regclass('public.mastery_replays') IS NULL")).scalar_one():
+        return
+    ids = {"u": list(users)}
+    if not connection.execute(
+        text("SELECT EXISTS (SELECT 1 FROM mastery_replays WHERE actor_id = ANY(:u))"), ids
+    ).scalar_one():
+        return
+    connection.execute(text("ALTER TABLE mastery_replays DISABLE TRIGGER mastery_replays_guard"))
+    connection.execute(text("DELETE FROM mastery_replays WHERE actor_id = ANY(:u)"), ids)
+    connection.execute(text("ALTER TABLE mastery_replays ENABLE TRIGGER mastery_replays_guard"))
 
 
 def remove_quiz_state(connection, users: list, courses: list) -> None:

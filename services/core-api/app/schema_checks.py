@@ -300,3 +300,11 @@ TOPIC_EXTRACTION_CHECK = (
 # claimed again; only a 'deleted' stream carries the time of the confirmed deletion (docs/ai-mastery-integration.md).
 MASTERY_STREAM_STATE_CHECK = "state IN ('ready', 'delivering', 'paused', 'blocked', 'deleting', 'deleted')"
 STREAM_DELETION_CHECK = "((state = 'deleted') = (ai_state_deleted_at IS NOT NULL)) IS TRUE"
+
+# Revision 0018 (decision 0005, M10): a replay rebuilds the outbox for a new state epoch as a new generation.
+# Generation 0 is the outbox before any replay; generation n >= 1 is the n-th row of mastery_replays.
+OUTBOX_ORIGIN_CHECK = "origin IN ('trigger', 'backfill', 'replay')"
+OUTBOX_GENERATION_CHECK = "generation >= 0"
+MASTERY_REPLAY_CHECK = (
+    f"generation >= 1 AND reason ~ '{ERROR_CODE}' AND streams >= 0 AND events >= 0 AND skipped_streams >= 0"
+)

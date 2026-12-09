@@ -292,23 +292,34 @@ preserved and never shown as model output. A changed pin (e.g. a reviewed versio
 predictions made under the old pin until new ones arrive; a batch built for another epoch is blocked
 (`epoch_changed`); a delayed response of an old epoch is rejected (echo and pin checks).
 
-**Reconciliation and epoch transitions (M10 requirement, not implemented):**
+**Reconciliation and epoch transitions (M10, decision 0005, revision 0018):**
 
-1. Stop dispatch (`MASTERY_DELIVERY_ENABLED=false` on worker-maintenance) and wait until no stream is
-   `delivering` (or let the leases expire and recovery run), so no in-flight work survives.
-2. Agree the new epoch with AI-2; the AI service starts an empty state for it.
-3. Replay from the immutable attempts with an audited, bounded job that rebuilds outbox membership
-   for the new epoch in per-topic order from `topic_seq = 1`. It skips `deleted` streams whose learner is
-   not enrolled (D9), and gives a re-enrolled learner's `deleted` stream a fresh start in the new epoch. The M8 outbox guard forbids rewriting
-   delivered rows, so this needs its own reviewed procedure (likely an epoch column on the outbox).
-4. Update `MASTERY_STATE_EPOCH`, call `clear_model_block`, re-enable dispatch. A probe started
-   before the switch cannot overwrite the new state (database-time fence); responses carry the
-   epoch and are checked against the pin.
+1. Stop dispatch (`MASTERY_DELIVERY_ENABLED=false` on worker-maintenance and worker-mastery) and wait until no
+   stream is `delivering` (or let the leases expire and recovery run), so no in-flight work survives.
+2. Generate the new epoch (a lower-case UUID), plus a new key or namespace if those were the cause.
+3. AI-2 sets `MASTERY_STATE_EPOCH` on ai-service; the AI service starts an empty state for it.
+4. CE replays (`python -m app.mastery.admin replay --database NAME --actor-email EMAIL --epoch UUID
+   --reason CODE --max-events N`, `--dry-run` first; `app/mastery/replay.py`). In one transaction it copies
+   every graded attempt of every learner who still has a student enrollment into a **new outbox generation**
+   (origin `replay`, numbered from `topic_seq = 1` in the original order) and records the replay in
+   `mastery_replays` (epoch, admin, reason, counts). It skips learners who left the course, so D9's deletions
+   stay deleted, and gives a re-enrolled learner's `deleted` stream a fresh start. Earlier generations are kept
+   as they are: no delivered row is rewritten. It clears every stream's old batch, puts the enrolled learners'
+   streams back to `ready` and the model state to `unknown`. It refuses, changing nothing, while a stream is
+   `delivering`, for an epoch used before, above `--max-events`, or without an active admin. From then on new
+   attempts join the new generation, and delivery reads only that generation and only under the replayed
+   epoch: a process still pinned to another epoch claims nothing.
+5. Update `MASTERY_STATE_EPOCH` in every CE service, recreate them, `probe` until `compatible`, then enable
+   dispatch. (`clear-model-block` is only needed if a probe blocked the model meanwhile; it accepts the old
+   epoch's stored predictions once the last replay was made for the pinned epoch.) A probe started before the
+   switch cannot overwrite the new state (database-time fence); responses carry the epoch and are checked
+   against the pin.
+6. Verify: `status` shows the generation, its epoch and its delivered count; the AI `status` event count for
+   the new epoch must equal it. Predictions reappear as batches complete.
+7. AI-2 runs `python -m app.mastery.admin purge-epochs --keep <new epoch> --yes` on ai-service, which deletes the
+   old epochs' state (D9).
 
-5. Once CE's probe is `compatible` under the new epoch, AI-2 runs `python -m app.mastery.admin
-   purge-epochs --keep <new epoch> --yes` on ai-service, which deletes the old epochs' state (D9).
-
-No automatic reset or full-corpus replay exists in M8.
+Nothing replays automatically.
 
 ## Configuration
 
@@ -391,7 +402,7 @@ python -m app.mastery.admin retry-stream --database studygraph --actor-email ADM
 | --- | --- | --- |
 | Model incompatible after a configuration mistake | `model_mismatch`, `protocol_mismatch`, `mock_service`, `response_*` other than `response_state_epoch_mismatch` | Fix the pins or the AI configuration; recreate the affected services (this also empties their probe caches); `probe` until `compatible`; `clear-model-block --expect-reason <reason>`. Events wait as they are; the next tick delivers the backlog in order. Workers cache probe results for `MASTERY_CAPABILITIES_CACHE_SECONDS` (30 s): if a worker was not recreated and the old reason returns, wait that long and clear again. |
 | One stream blocked | `upstream_*`, `protocol_*`, `claim_limit_exhausted` | Fix the cause; `retry-stream` for that student and course. The same batch is resent. |
-| AI learner state lost, or a state epoch changed | `ai_state_mismatch`, `epoch_mismatch`, `response_state_epoch_mismatch`, `epoch_changed` | Not an operator command. Development/demo: discard the disposable stack (database and `ai_mastery_state` volume), choose a new epoch, seed again. Elsewhere the model stays blocked (predictions hidden; the baseline and `rule_based/1` keep working) until the reconciliation procedure above exists (M10). |
+| AI learner state lost, or a state epoch changed | `ai_state_mismatch`, `epoch_mismatch`, `response_state_epoch_mismatch`, `epoch_changed` | Not `retry-stream` or `clear-model-block` alone: follow the reconciliation procedure above (a new epoch and `replay`). Development/demo may instead discard the disposable stack (database and `ai_mastery_state` volume), choose a new epoch and seed again. Until then the model stays blocked (predictions hidden; the baseline and `rule_based/1` keep working). |
 
 ## Activation prerequisites
 

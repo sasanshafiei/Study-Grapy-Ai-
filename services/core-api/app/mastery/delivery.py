@@ -39,6 +39,11 @@ stream and of the current batch, bounded by MASTERY_MAX_BATCH_CLAIMS) and failur
 separate; pauses and unconfirmed-model releases are claims, not failures. An unavailable AI
 service is detected by the capability probe BEFORE any claim, so it consumes nothing.
 
+Generations (revision 0018, M10). An M10 replay (app/mastery/replay.py) rebuilds the outbox for a new state epoch as
+a new generation; earlier generations are kept untouched and never read here. Delivery batches only the current
+generation (the last replay, 0 before any) and, once a replay exists, only under the epoch it was made for: a
+process pinned to another epoch claims nothing (model_blocked).
+
 Lock order: users -> courses -> enrollments -> mastery_model_state -> mastery_streams
 -> mastery_outbox -> mastery_scores (app/models.py).
 """
@@ -139,19 +144,31 @@ def _block_locked(session: Session, user_id: uuid.UUID, course_id: uuid.UUID, co
 # --- batch creation and claim -------------------------------------------------------------------------
 
 
-def _next_events(session: Session, user_id: uuid.UUID, course_id: uuid.UUID, limit: int) -> list:
+# The current outbox generation: revision 0018's enqueue trigger uses the same expression.
+CURRENT_GENERATION = "(SELECT coalesce(max(generation), 0) FROM mastery_replays)"
+
+
+def current_generation(session: Session) -> tuple[int, uuid.UUID | None]:
+    """(generation, epoch it was replayed for); (0, None) before any M10 replay."""
+    row = session.execute(
+        text("SELECT generation, epoch FROM mastery_replays ORDER BY generation DESC LIMIT 1")
+    ).one_or_none()
+    return (0, None) if row is None else (row.generation, row.epoch)
+
+
+def _next_events(session: Session, user_id: uuid.UUID, course_id: uuid.UUID, limit: int, generation: int) -> list:
     """Per-topic prefixes of the pending events (ordering by (topic_seq, topic_id) keeps every prefix whole)."""
     return session.execute(
         text(
             "SELECT event_id, topic_id, topic_seq FROM mastery_outbox "
-            "WHERE user_id = :u AND course_id = :c AND status = 'pending' "
+            "WHERE user_id = :u AND course_id = :c AND generation = :g AND status = 'pending' "
             "ORDER BY topic_seq, topic_id LIMIT :limit FOR UPDATE"
         ),
-        {**_stream_params(user_id, course_id), "limit": limit},
+        {**_stream_params(user_id, course_id), "limit": limit, "g": generation},
     ).all()
 
 
-def _contiguous(session: Session, user_id: uuid.UUID, rows: list) -> bool:
+def _contiguous(session: Session, user_id: uuid.UUID, rows: list, generation: int) -> bool:
     """Every topic's selected events start right after its last non-pending event and have no gap."""
     by_topic: dict[uuid.UUID, list[int]] = {}
     for row in rows:
@@ -161,9 +178,10 @@ def _contiguous(session: Session, user_id: uuid.UUID, rows: list) -> bool:
         for r in session.execute(
             text(
                 "SELECT topic_id, max(topic_seq) AS last FROM mastery_outbox "
-                "WHERE user_id = :u AND topic_id = ANY(:t) AND status <> 'pending' GROUP BY topic_id"
+                "WHERE user_id = :u AND topic_id = ANY(:t) AND generation = :g AND status <> 'pending' "
+                "GROUP BY topic_id"
             ),
-            {"u": user_id, "t": list(by_topic)},
+            {"u": user_id, "t": list(by_topic), "g": generation},
         ).all()
     }
     for topic, seqs in by_topic.items():
@@ -217,6 +235,11 @@ def claim(
         if stream is None:
             session.rollback()
             return NoClaim("busy")
+        # Read after the stream lock was granted: an M10 replay holds every stream (EXCLUSIVE) until it commits.
+        generation, replayed_epoch = current_generation(session)
+        if replayed_epoch is not None and replayed_epoch != pins.state_epoch:  # M10: pin the replayed epoch first
+            session.rollback()
+            return NoClaim("model_blocked")
         now: datetime = session.execute(text("SELECT clock_timestamp()")).scalar_one()  # after the lock was granted
         if stream.state != "ready" or stream.next_attempt_at > now:
             session.rollback()
@@ -234,7 +257,7 @@ def claim(
             return NoClaim("paused")
         batch_id = stream.batch_id
         if batch_id is None:
-            rows = _next_events(session, user_id, course_id, max_events)
+            rows = _next_events(session, user_id, course_id, max_events, generation)
             if not rows:
                 session.execute(
                     text("UPDATE mastery_streams SET last_dispatched_at = NULL WHERE user_id = :u AND course_id = :c"),
@@ -242,7 +265,7 @@ def claim(
                 )
                 session.commit()
                 return NoClaim("nothing_pending")
-            if not _contiguous(session, user_id, rows):
+            if not _contiguous(session, user_id, rows, generation):
                 _block_locked(session, user_id, course_id, "sequence_gap")
                 session.commit()
                 return NoClaim("blocked")
@@ -250,9 +273,9 @@ def claim(
             marked = session.execute(
                 text(
                     "UPDATE mastery_outbox SET status = 'batched', batch_id = :b, batched_at = :now "
-                    "WHERE event_id = ANY(:ids) AND status = 'pending'"
-                ),
-                {"b": batch_id, "now": now, "ids": [r.event_id for r in rows]},
+                    "WHERE event_id = ANY(:ids) AND generation = :g AND status = 'pending'"
+                ),  # an attempt has one row per generation (M10): batch only the current one
+                {"b": batch_id, "now": now, "ids": [r.event_id for r in rows], "g": generation},
             ).rowcount
             if marked != len(rows):  # impossible under the row locks; refuse rather than send a partial batch
                 session.rollback()
@@ -661,7 +684,7 @@ _DUE = """
       AND (s.last_dispatched_at IS NULL OR s.last_dispatched_at <= now() - :redispatch * interval '1 second')
       AND (s.state = 'deleting' OR s.batch_id IS NOT NULL OR EXISTS (
             SELECT 1 FROM mastery_outbox o WHERE o.user_id = s.user_id AND o.course_id = s.course_id
-            AND o.status = 'pending'))
+            AND o.generation = """ + CURRENT_GENERATION + """ AND o.status = 'pending'))
     ORDER BY s.next_attempt_at, s.user_id, s.course_id LIMIT :limit
     FOR NO KEY UPDATE OF s SKIP LOCKED
 """
