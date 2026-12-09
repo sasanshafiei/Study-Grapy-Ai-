@@ -34,7 +34,7 @@ def _json(status: int, body) -> httpx.Response:
 class FakeTopics:
     chunks: dict = field(default_factory=dict)  # document id (str) -> [chunk id (str), ...]
     topics: tuple = CHEMISTRY
-    model: dict = field(default_factory=lambda: {"name": "studygraph-topics", "version": "0.2.0"})
+    model: dict = field(default_factory=lambda: {"name": "studygraph-topics", "version": "0.2.1"})
     mock: object = False
     # "ok" | "timeout" | "insufficient" | "content_changed" | "http_503" | "not_json"
     mode: str = "ok"

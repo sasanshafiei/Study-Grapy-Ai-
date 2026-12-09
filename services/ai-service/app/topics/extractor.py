@@ -1,4 +1,4 @@
-"""Deterministic topic extraction over a course's indexed class chunks (studygraph-topics 0.2.0).
+"""Deterministic topic extraction over a course's indexed class chunks (studygraph-topics 0.2.1).
 
 No LLM, no embeddings, no state: the same chunks give the same topics, names, queries and evidence.
 
@@ -34,11 +34,12 @@ from functools import lru_cache
 from . import lexicon, protocol
 
 MODEL_NAME = "studygraph-topics"
-MODEL_VERSION = "0.2.0"
+MODEL_VERSION = "0.2.1"
 MAX_WORDS = 4
 EVIDENCE_PER_TOPIC = 3
 
 _TOKEN = re.compile(r"[^\W\d_][\w'’-]*", re.UNICODE)
+_LABEL_NUMBER = re.compile(r"[ \t]+\d")
 _DETERMINERS = frozenset("the a an this these those each every all most some many its their our your".split())
 
 
@@ -294,6 +295,17 @@ def _credit_subject(candidates, runs, subject, after) -> None:
         cand.subject += 1  # "The electron transport chain is located ..."; not "Water is split"
 
 
+def _label(sentence: str, subject, after) -> bool:
+    """A subject whose word run stops at a number labels a heading ("Week 1 notes", "Chapter 2"), it opens no sentence.
+
+    PDF headings rarely end with a full stop, so the splitter joins them to the next sentence.
+    """
+    if after is not None or not subject:
+        return False
+    word, start = subject[-1]
+    return _LABEL_NUMBER.match(sentence, start + len(word)) is not None
+
+
 def _collect(chunks: list[Chunk]) -> dict[tuple[str, ...], _Candidate]:
     candidates: dict[tuple[str, ...], _Candidate] = {}
     sentence_id = 0
@@ -308,7 +320,8 @@ def _collect(chunks: list[Chunk]) -> dict[tuple[str, ...], _Candidate]:
                     for _, words in _slices(segment):
                         _record(candidates, words, order, sentence_id)
                 terms |= _named_terms(run)
-            _credit_subject(candidates, runs, subject, after)
+            if not _label(sentence, subject, after):
+                _credit_subject(candidates, runs, subject, after)
             for key in terms:
                 if key in candidates:
                     candidates[key].defined += 1

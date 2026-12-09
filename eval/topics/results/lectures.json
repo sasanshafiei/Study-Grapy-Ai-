@@ -1,7 +1,7 @@
 {
   "model": {
     "name": "studygraph-topics",
-    "version": "0.2.0"
+    "version": "0.2.1"
   },
   "gold": "gold_biology.json",
   "corpus": "eval/retrieval/data/corpus.json",

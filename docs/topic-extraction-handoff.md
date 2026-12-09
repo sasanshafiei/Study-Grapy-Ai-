@@ -106,7 +106,7 @@ chunks per topic, and 422 `insufficient_material` when the material yields no to
 response rules are in `app/topics/protocol.py` (a stricter subset of the shared schemas). `check_response` runs
 on every response before it is sent.
 
-### Method: `studygraph-topics` 0.2.0, deterministic
+### Method: `studygraph-topics` 0.2.1, deterministic
 
 The extractor (`app/topics/extractor.py`, word lists in `lexicon.py`) uses phrases of 1 to 4 words,
 compared by stem. It does not use an LLM or embeddings. A phrase ranks higher when:
@@ -132,6 +132,11 @@ Queries are:
 phrasings: on Wikipedia they fetched mostly unrelated pages (draft precision 0.15 and 0.04 in
 [eval/harvest](../eval/harvest/README.md)), so 0.2.0 dropped them. The topics, names and evidence are the
 same as 0.1.0; only the queries changed.
+
+0.2.1 (from the live trial below): a subject whose word run stops at a number ("Week 1 notes", "Lecture 3") is a
+heading label, not the subject of a sentence. PDF headings rarely end with a full stop, so the splitter joins them
+to the next sentence; in 0.2.0 a near-empty note gave the topic "Week" instead of `insufficient_material`. Both
+evaluation sets and the trial's four lectures give the same topics as 0.2.0.
 
 Each query is screened with core-api's own patterns (`app/harvest/queries.py`: length, 8 words, e-mail,
 URL, 5+ digits, UUID; a test keeps them identical). Anything shaped like a course or join code (CHEM101,
@@ -207,8 +212,19 @@ End to end through core-api on main `6b07663`, run as in
   - 13 of the 18 shared topics have identical queries.
   - the extractor is deterministic, so the swaps come from the different input: the title lines and the
     parser's chunk boundaries and ids.
-- **Not covered:** a re-index after an edit (`content_changed`), material too thin for a topic
-  (`insufficient_material`), and real course material from a teacher.
+- **Failure cases** (same day, same stack):
+  - *Too little material.* A new course with one note ("Week 1 notes / See you on Monday. Bring a pen and some
+    paper.") gave the topic "Week" under 0.2.0, which led to the 0.2.1 fix above. Under 0.2.1 the same note gives
+    `insufficient_material` with no topics, and later ticks do not retry it.
+  - *Material changed while queued.* A fifth lecture was indexed, worker-index was paused once the extraction
+    was claimed and queued, and the lecture was withdrawn. When the worker resumed, it re-read the material,
+    found it equal to what was already extracted, and logged `outcome=unchanged`: no AI call, nothing stored.
+  - *The AI side of `content_changed`.* Called directly, `POST /ai/v1/topics/extract` answers 409
+    `content_changed` for a request that lists the withdrawn lecture or an unknown document, and 200 for the
+    indexed lectures alone. A change inside the milliseconds between core-api's read and the AI's read cannot be
+    staged by hand. core-api's handling of that 409 (`failed`, `content_changed`, retried) is covered by
+    `tests/test_topics_extraction_db.py`.
+- **Not covered:** real course material from a teacher.
 
 ## CE adapter (revision 0016, off by default)
 
@@ -240,7 +256,7 @@ value is ignored.
    differs from the last attempt. Harvested (external) documents are never part of the material, so harvesting
    never triggers extraction. A due course is claimed and one message goes to the index queue. Several uploads
    indexed together cause one extraction, and unchanged material is never sent again.
-3. worker-index probes `GET /ai/v1/topics/capabilities`. It needs: the pinned model `studygraph-topics` 0.2.0,
+3. worker-index probes `GET /ai/v1/topics/capabilities`. It needs: the pinned model `studygraph-topics` 0.2.1,
    `mock: false` and origins `["class"]`. It then sends ids and digests only.
 4. Verification. Any violation rejects the whole reply, and nothing is stored:
    - protocol, `mock`, the request and course echo (`foreign_course`), and the pinned model;
