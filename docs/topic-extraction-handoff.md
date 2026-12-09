@@ -170,9 +170,10 @@ Limits:
 - there was no chemistry material to test on (the demo course's map is General Chemistry);
 - the plan's Table 6 metric, harvest precision (≥ 80% of fetched pages relevant), is measured in
   [eval/harvest](../eval/harvest/README.md), not here. Human ratings are still to come. On the provisional
-  draft rating there, these topics' queries went from 0.31 (0.1.0) to 0.37 (0.2.0). Most of the remaining loss
-  comes from core-api's settings (5 candidates per query, a one-word lexical gate) and from ambiguous names
-  ("ATP"); the README shows what fewer candidates and a stricter gate would give.
+  draft rating there, these topics' queries went from 0.31 (0.1.0) to 0.37 (0.2.0) with 5 candidates per
+  query, and to 0.67 with core-api's current single candidate (chemistry topics: 1.00). The rest of the loss
+  is name-with-concept queries that fetch the other concept's article, and ambiguous names ("ATP"); the
+  README shows what a stricter gate would give.
 
 Typical misses are broad words used as subjects ("Oxygen") and descriptive phrases ("Human muscle cells").
 Approval stays human (item 5 above).

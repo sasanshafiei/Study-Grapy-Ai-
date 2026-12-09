@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Harvest precision: rate pages</title>
+<style>
+  :root { --ink: #1d2433; --muted: #5b6475; --line: #d9dee7; --bg: #f6f7f9; --ok: #1f7a4d; --no: #b4352b; --accent: #2a5bd7; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--ink); background: var(--bg); }
+  main { max-width: 880px; margin: 0 auto; padding: 24px 20px 64px; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  .sub { color: var(--muted); margin: 0 0 20px; }
+  .card { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 18px 20px; margin-bottom: 16px; }
+  .row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+  label { font-weight: 600; }
+  select, input[type=text], button { font: inherit; }
+  select, input[type=text] { padding: 6px 10px; border: 1px solid var(--line); border-radius: 6px; background: #fff; }
+  button { padding: 8px 14px; border: 1px solid var(--line); border-radius: 6px; background: #fff; cursor: pointer; }
+  button:hover { border-color: var(--accent); }
+  button:disabled { opacity: .45; cursor: default; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .verdict { flex: 1; padding: 14px; font-size: 17px; font-weight: 600; }
+  .verdict.yes { color: var(--ok); border-color: var(--ok); }
+  .verdict.no { color: var(--no); border-color: var(--no); }
+  .verdict.yes.on { background: var(--ok); color: #fff; }
+  .verdict.no.on { background: var(--no); color: #fff; }
+  .meta { display: grid; grid-template-columns: 90px 1fr; gap: 4px 12px; margin: 0 0 12px; }
+  .meta dt { color: var(--muted); }
+  .meta dd { margin: 0; font-weight: 600; }
+  .title { font-size: 20px; margin: 4px 0 8px; }
+  .title a { color: var(--accent); }
+  .lead { color: #2c3445; background: var(--bg); border-radius: 6px; padding: 12px 14px; margin: 0 0 14px; }
+  .bar { height: 6px; background: var(--line); border-radius: 3px; overflow: hidden; margin: 8px 0 0; }
+  .bar span { display: block; height: 100%; background: var(--accent); width: 0; }
+  .muted { color: var(--muted); font-size: 14px; }
+  .hidden { display: none; }
+  details summary { cursor: pointer; font-weight: 600; }
+  ul { margin: 8px 0 0; padding-left: 20px; }
+  kbd { border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px; padding: 0 5px; font-size: 13px; background: #fff; }
+  .note { width: 100%; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Harvest precision: rate pages</h1>
+  <p class="sub">Plan Table 6. Rate each fetched page on your own, without looking at the other rater's answers.</p>
+
+  <section class="card">
+    <div class="row">
+      <label for="rater">I am</label>
+      <select id="rater"><option value="">choose…</option><option>R1</option><option>R2</option></select>
+      <label for="set">Sheet</label>
+      <select id="set"><option value="">choose…</option><option value="chemistry">chemistry</option><option value="extracted">extracted</option></select>
+      <button id="load" class="primary">Load</button>
+      <span class="muted">or open a CSV:</span>
+      <input id="file" type="file" accept=".csv,text/csv">
+    </div>
+    <p id="status" class="muted" role="status"></p>
+    <details>
+      <summary>Rubric</summary>
+      <ul>
+        <li><b>Relevant (1)</b>: the article is about the topic or a part of it, and a student of this course could study the topic from it.</li>
+        <li><b>Not relevant (0)</b>: anything else, such as another meaning of the words (tennis "ATP"), a person, place, organisation or work, a list, or a different field that only shares a word.</li>
+        <li>Open the article when the lead is not enough. Use the note for anything borderline.</li>
+      </ul>
+    </details>
+  </section>
+
+  <section id="rating" class="card hidden">
+    <div class="row muted"><span id="position"></span><span id="done"></span></div>
+    <div class="bar"><span id="progress"></span></div>
+    <dl class="meta" style="margin-top:14px">
+      <dt>Topic</dt><dd id="topic"></dd>
+      <dt>Query</dt><dd id="query"></dd>
+    </dl>
+    <p class="title"><a id="title" target="_blank" rel="noopener noreferrer"></a></p>
+    <p id="lead" class="lead"></p>
+    <div class="row">
+      <button id="yes" class="verdict yes">Relevant <kbd>1</kbd></button>
+      <button id="no" class="verdict no">Not relevant <kbd>0</kbd></button>
+    </div>
+    <p><input id="note" class="note" type="text" placeholder="Note (optional)" maxlength="300"></p>
+    <div class="row">
+      <button id="prev">← Previous</button>
+      <button id="next">Next →</button>
+      <button id="unrated">First unrated</button>
+      <span style="flex:1"></span>
+      <button id="save" class="primary">Download my ratings</button>
+    </div>
+    <p class="muted">Keys: <kbd>1</kbd> relevant, <kbd>0</kbd> not relevant, <kbd>←</kbd> <kbd>→</kbd> move. Answers are kept in this browser until you download them.</p>
+  </section>
+</main>
+<script>
+"use strict";
+const FIELDS = ["page_key", "set", "topic", "query", "title", "url", "lead", "rater", "relevant", "note"];
+const $ = (id) => document.getElementById(id);
+let rows = [], index = 0, setName = "", rater = "";
+
+function parseCsv(text) {  // RFC 4180: quoted fields may hold commas, quotes ("") and newlines
+  const out = []; let row = [], field = "", quoted = false;
+  text = text.replace(/^﻿/, "");
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (quoted) {
+      if (c === '"' && text[i + 1] === '"') { field += '"'; i++; }
+      else if (c === '"') quoted = false;
+      else field += c;
+    } else if (c === '"') quoted = true;
+    else if (c === ",") { row.push(field); field = ""; }
+    else if (c === "\n" || c === "\r") {
+      if (c === "\r" && text[i + 1] === "\n") i++;
+      row.push(field); field = "";
+      if (row.length > 1 || row[0] !== "") out.push(row);
+      row = [];
+    } else field += c;
+  }
+  if (field !== "" || row.length) { row.push(field); out.push(row); }
+  const [head, ...body] = out;
+  if (!head || FIELDS.some((f) => !head.includes(f))) throw new Error("not a rating sheet: the columns are " + FIELDS.join(", "));
+  return body.map((r) => Object.fromEntries(head.map((h, i) => [h, r[i] ?? ""])));
+}
+
+function toCsv(list) {
+  const cell = (v) => /[",\r\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v;
+  return [FIELDS.join(","), ...list.map((r) => FIELDS.map((f) => cell(String(r[f] ?? ""))).join(","))].join("\r\n") + "\r\n";
+}
+
+const storeKey = () => `harvest-rate:${setName}:${rater}`;
+function saved() { try { return JSON.parse(localStorage.getItem(storeKey())) || {}; } catch { return {}; } }
+function remember() {
+  const answers = {};
+  for (const r of rows) if (r.relevant !== "" || r.note) answers[r.page_key] = { relevant: r.relevant, note: r.note };
+  localStorage.setItem(storeKey(), JSON.stringify(answers));
+}
+
+function status(text) { $("status").textContent = text; }
+
+function start(allRows, label) {
+  rater = $("rater").value;
+  if (!rater) { status("Choose R1 or R2 first."); return; }
+  const mine = allRows.filter((r) => r.rater === rater);
+  if (!mine.length) { status(`${label} has no rows for ${rater}.`); return; }
+  setName = mine[0].set;
+  const answers = saved();
+  rows = mine.map((r) => ({ ...r, ...(answers[r.page_key] || {}) }));
+  index = Math.max(0, rows.findIndex((r) => r.relevant === ""));
+  if (rows.every((r) => r.relevant !== "")) index = 0;
+  status(`${label}: ${rows.length} pages for ${rater}.`);
+  $("rating").classList.remove("hidden");
+  show();
+}
+
+function show() {
+  const r = rows[index];
+  const rated = rows.filter((x) => x.relevant !== "").length;
+  $("position").textContent = `Page ${index + 1} of ${rows.length}`;
+  $("done").textContent = ` · ${rated} rated, ${rows.length - rated} left`;
+  $("progress").style.width = `${(100 * rated) / rows.length}%`;
+  $("topic").textContent = r.topic;
+  $("query").textContent = r.query;
+  $("title").textContent = r.title;
+  $("title").href = /^https:\/\/[a-z]+\.wikipedia\.org\//.test(r.url) ? r.url : "#";
+  $("lead").textContent = r.lead;
+  $("note").value = r.note || "";
+  $("yes").classList.toggle("on", r.relevant === "1");
+  $("no").classList.toggle("on", r.relevant === "0");
+  $("prev").disabled = index === 0;
+  $("next").disabled = index === rows.length - 1;
+}
+
+function rate(value) {
+  rows[index].relevant = value;
+  rows[index].note = $("note").value.trim();
+  remember();
+  if (index < rows.length - 1) index++;
+  show();
+}
+
+function move(step) {
+  rows[index].note = $("note").value.trim();
+  remember();
+  index = Math.min(rows.length - 1, Math.max(0, index + step));
+  show();
+}
+
+function download() {
+  rows[index].note = $("note").value.trim();
+  remember();
+  const left = rows.filter((r) => r.relevant === "").length;
+  if (left && !confirm(`${left} pages are not rated yet. The scorer refuses blank cells. Download anyway?`)) return;
+  const blob = new Blob([toCsv(rows)], { type: "text/csv;charset=utf-8" });
+  const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(blob), download: `${setName}_ratings_${rater}.csv` });
+  document.body.append(a); a.click(); a.remove();
+  status(`Saved ${setName}_ratings_${rater}.csv: put it in eval/harvest/results/ and run score_harvest.py.`);
+}
+
+$("load").addEventListener("click", async () => {
+  const set = $("set").value;
+  if (!set) { status("Choose a sheet, or open a CSV file."); return; }
+  try {
+    const response = await fetch(`results/${set}_ratings_template.csv`, { cache: "no-store" });
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    start(parseCsv(await response.text()), `${set}_ratings_template.csv`);
+  } catch (error) {
+    status(`Could not load the sheet (${error.message}). Serve this folder (python -m http.server) or open the CSV with the file button.`);
+  }
+});
+$("file").addEventListener("change", async (event) => {
+  const file = event.target.files[0];
+  if (!file) return;
+  try { start(parseCsv(await file.text()), file.name); } catch (error) { status(error.message); }
+});
+$("yes").addEventListener("click", () => rate("1"));
+$("no").addEventListener("click", () => rate("0"));
+$("prev").addEventListener("click", () => move(-1));
+$("next").addEventListener("click", () => move(1));
+$("unrated").addEventListener("click", () => {
+  const i = rows.findIndex((r) => r.relevant === "");
+  if (i >= 0) { index = i; show(); } else status("Every page is rated. Download your ratings.");
+});
+$("save").addEventListener("click", download);
+document.addEventListener("keydown", (event) => {
+  if (!rows.length || ["INPUT", "SELECT", "TEXTAREA"].includes(event.target.tagName) || event.ctrlKey || event.metaKey || event.altKey) return;
+  if (event.key === "1") rate("1");
+  else if (event.key === "0") rate("0");
+  else if (event.key === "ArrowLeft") move(-1);
+  else if (event.key === "ArrowRight") move(1);
+});
+</script>
+</body>
+</html>
