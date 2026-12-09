@@ -17,8 +17,8 @@
 # Exit status: 0 every check passed (SKIP and NOTE lines do not fail), 1 a check failed, 2 the stack
 # could not be checked (Docker unreachable, invalid compose configuration, no containers).
 #
-# A pass does not mean the product works end to end: there is no login system yet (protected routes
-# answer 401) and the packaged ai-service is a fixture mock that core-api refuses. The NOTE lines say so.
+# A pass does not mean the product works end to end: it checks the 401 auth seam and the ai-service's
+# health, not a signed-in flow or an AI feature. The NOTE lines say so. Works with Docker and with Podman.
 
 set -uo pipefail
 
@@ -94,7 +94,7 @@ echo
 # service | oneoff | status | exit code | health | host bindings. `index` because a container without a
 # healthcheck may have no Health key at all, which a plain field lookup refuses.
 # shellcheck disable=SC2086 # one argument per container id
-docker inspect --format '{{index .Config.Labels "com.docker.compose.service"}}|{{index .Config.Labels "com.docker.compose.oneoff"}}|{{.State.Status}}|{{.State.ExitCode}}|{{with index .State "Health"}}{{index . "Status"}}{{end}}|{{range $p, $b := .HostConfig.PortBindings}}{{range $b}}{{.HostIp}}:{{.HostPort}}->{{$p}} {{end}}{{end}}' \
+docker inspect --format '{{index .Config.Labels "com.docker.compose.service"}}|{{index .Config.Labels "com.docker.compose.oneoff"}}|{{.State.Status}}|{{.State.ExitCode}}|{{with .State.Health}}{{.Status}}{{end}}|{{range $p, $b := .HostConfig.PortBindings}}{{range $b}}{{.HostIp}}:{{.HostPort}}->{{$p}} {{end}}{{end}}' \
   $ids >"$TMP/containers" 2>"$TMP/inspect.err" || stop "docker inspect failed for project $project: $(tail -n 1 "$TMP/inspect.err")"
 
 # --- 1. services ----------------------------------------------------------------------------------
@@ -190,7 +190,7 @@ done
 code="$(curl -sS -D "$TMP/auth.headers" -o /dev/null -w '%{http_code}' --max-time 5 "$API_URL/api/v1/courses" 2>/dev/null)"
 if [ "$code" = "401" ] && grep -qi '^www-authenticate: *bearer' "$TMP/auth.headers"; then
   report PASS auth-seam "GET /api/v1/courses without a token: 401, WWW-Authenticate: Bearer"
-  report NOTE auth-seam "this is the fail-closed seam, not a login system: no user can sign in yet (CE-3, P0-A)"
+  report NOTE auth-seam "fail-closed seam only; sign-in (POST /api/v1/auth/login) is not exercised here"
 else
   report FAIL auth-seam "GET /api/v1/courses without a token: expected 401 with WWW-Authenticate: Bearer, got ${code:-no answer}"
 fi
