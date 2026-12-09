@@ -161,7 +161,7 @@ work on Podman).
       candidates, and `approve-query` accepts up to 5 exact texts per topic. Nothing is approved automatically.
       `approve-query` refuses until the course has opted in to a source (`course-opt-in`).
    5. Live trial on the local stack (2026-12-09): four lectures extracted within seconds of indexing, 20 topics,
-      same precision as the offline evaluation
+      same precision as the offline evaluation; too little material and a change while queued behave as designed
       ([topic-extraction-handoff.md, "Live trial"](topic-extraction-handoff.md#live-trial-local-stack-2026-12-09)).
 
 ## 5. API reference (compact)
