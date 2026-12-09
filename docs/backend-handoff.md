@@ -125,8 +125,8 @@ Live trial, 2026-12-09 (Windows 10, Podman 6.2 with Docker Compose v5, fixture A
 before any switch). A student answered the seeded practice round 1 through the attempts route; all 10 events were
 delivered, the AI `status` counted the same 10, and the dashboard showed `kind: model` predictions from
 `studygraph-bkt` 1.0.1-assist09 with `model_ranked/1` recommendations. On Windows, check the scripts out with LF
-(`.gitattributes` does it); `infra/dev/smoke.sh` needs Docker itself (its `docker inspect` health template does not
-work on Podman).
+(`.gitattributes` does it). `infra/dev/smoke.sh` passes on the same Podman stack (16 checks, 2026-12-09; its
+`docker inspect` template reads the health status in a form both Docker and Podman accept).
 
 1. **Indexing, chat, quiz, exams**: real AI-1 provider and logins (§2, §3), `AI_SERVICE_TOKEN` on both sides; the
    overlay's `INDEXING_ENABLED`, `CHAT_ENABLED`, `QUIZ_*`, `EXAMS_*`. Check `GET /api/v1/admin/overview` (switches)
