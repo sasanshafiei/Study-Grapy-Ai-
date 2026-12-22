@@ -74,11 +74,12 @@ class _Candidate:
         return sum(1 for s in self.key if s != "of")
 
 
-@lru_cache(maxsize=1)
 def _stemmer():
-    import snowballstemmer  # lazy, like app/ai1/text.py
+    # Per thread, like app/ai1/text.py: a snowballstemmer object is not thread-safe and extractions run in
+    # worker threads (two courses can be extracted at the same time).
+    from ..ai1.text import _stemmer as stemmer
 
-    return snowballstemmer.stemmer("english")
+    return stemmer("english")
 
 
 @lru_cache(maxsize=1)

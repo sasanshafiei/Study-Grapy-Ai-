@@ -139,13 +139,16 @@ export default function AskPage() {
 
   function inspect(citation: Citation) {
     setInspected(citation);
-    setDetailOpen(true); // only visible below xl
+    // The dialog is for narrow screens only: from xl (80rem) up the inspector pane already shows the passage,
+    // and a modal there would cover the conversation.
+    if (!window.matchMedia("(min-width: 80rem)").matches) setDetailOpen(true);
   }
 
   async function ask(text: string) {
     const trimmed = text.trim();
     if (!trimmed || asking) return;
-    if (selected.size === 0 && !useWeb) {
+    // picked === null means "everything ready", which also covers documents still loading.
+    if (picked !== null && selected.size === 0 && !useWeb) {
       setError(new Error("Pick at least one source, or turn on web search."));
       return;
     }
@@ -172,7 +175,13 @@ export default function AskPage() {
     endRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
 
     try {
-      const answer = await api.ask(course.id, trimmed, scope, setStreaming, [...selected]);
+      const answer = await api.ask(
+        course.id,
+        trimmed,
+        scope,
+        setStreaming,
+        picked === null ? undefined : [...selected],
+      );
       setMessages((list) => [...list, answer]);
       if (answer.citations.length > 0) setInspected(answer.citations[0]);
     } catch (reason) {
@@ -260,7 +269,7 @@ export default function AskPage() {
                 key={message.id}
                 message={message}
                 onInspect={inspect}
-                activeMarker={inspected?.marker ?? null}
+                activeMarker={inspected && message.citations.includes(inspected) ? inspected.marker : null}
                 topicName={topicName(message)}
               />
             ),

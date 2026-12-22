@@ -7,8 +7,8 @@ spans are verbatim excerpts of the source text (the database proof and CE's quot
 from __future__ import annotations
 
 import re
+import threading
 import unicodedata
-from functools import lru_cache
 
 # A sentence ends at . ! ? (optionally followed by closing quotes/brackets) before whitespace, at a blank
 # line, or before a bullet that starts a new line. Single line breaks inside a paragraph (PDF hard wraps,
@@ -74,14 +74,22 @@ def section_label(heading: str | None) -> str:
     return value.strip(" ")[:40]
 
 
-@lru_cache(maxsize=8)
+_STEMMERS = threading.local()
+
+
 def _stemmer(language: str):
+    """One stemmer per thread and language: a snowballstemmer object keeps the word being stemmed in its own
+    attributes, so sharing one between threads (retrieval for several topics runs in parallel worker threads)
+    raises IndexError or returns wrong stems."""
     import snowballstemmer  # lazy: chunking and offsets need no stemmer (CE's DB test loads this module)
 
-    try:
-        return snowballstemmer.stemmer(language)
-    except KeyError:
-        return snowballstemmer.stemmer("english")
+    stemmers = _STEMMERS.__dict__
+    if language not in stemmers:
+        try:
+            stemmers[language] = snowballstemmer.stemmer(language)
+        except KeyError:
+            stemmers[language] = snowballstemmer.stemmer("english")
+    return stemmers[language]
 
 
 def terms(text: str, language: str = "english", keep_stopwords: bool = False) -> list[str]:

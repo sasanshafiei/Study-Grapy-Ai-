@@ -35,17 +35,24 @@ services:
       CHAT_ENABLED: "true"
       CHAT_ENABLED_SCOPES: "class_only,class_plus_external"
       CHAT_HISTORY_EXCHANGES: "2"            # PROPOSED chat/1 history
+      # ai-service replies only after the whole LLM call (no token streaming), so the read timeout bounds the
+      # total. Keep both above ai-service's AI1_LLM_TIMEOUT_SECONDS plus retrieval (defaults: 30 s / 60 s).
+      CHAT_READ_TIMEOUT_SECONDS: ${CHAT_READ_TIMEOUT_SECONDS:-180}
+      CHAT_ANSWER_DEADLINE_SECONDS: ${CHAT_ANSWER_DEADLINE_SECONDS:-180}
       QUIZ_ENABLED: "true"
       QUIZ_GENERATION_ENABLED: "true"
       QUIZ_ATTEMPTS_ENABLED: "true"
-      QUIZ_READ_TIMEOUT_SECONDS: "150"       # local models are slow
-      QUIZ_GENERATE_DEADLINE_SECONDS: "170"
-      QUIZ_PIPELINE_DEADLINE_SECONDS: "180"
+      # A quiz of 2+ questions is 2+ sequential LLM calls per topic (one per question type) plus an optional
+      # second round: keep these above 2 * AI1_LLM_TIMEOUT_SECONDS + AI1_QUIZ_REGENERATE_WITHIN_SECONDS.
+      QUIZ_READ_TIMEOUT_SECONDS: ${QUIZ_READ_TIMEOUT_SECONDS:-300}    # the setting's maximum
+      QUIZ_GENERATE_DEADLINE_SECONDS: ${QUIZ_GENERATE_DEADLINE_SECONDS:-300}
+      QUIZ_PIPELINE_DEADLINE_SECONDS: ${QUIZ_PIPELINE_DEADLINE_SECONDS:-320}
+      QUIZ_MAX_QUESTIONS: ${QUIZ_MAX_QUESTIONS:-5}
       EXAMS_ENABLED: "true"
       EXAM_EXPORT_ENABLED: "true"
       EXAM_GENERATION_ENABLED: "true"
       EXAM_GENERATION_ACCEPT_PROPOSED_PROTOCOL: "true"   # PROPOSED exam/1, disposable stacks only
-      EXAM_GENERATE_DEADLINE_SECONDS: "300"
+      EXAM_GENERATE_DEADLINE_SECONDS: ${EXAM_GENERATE_DEADLINE_SECONDS:-600}
       STUDY_EVENTS_ENABLED: "true"           # recommendation shown/opened/dismissed status
       AI_RECOMMENDATIONS_ENABLED: ${DEMO_AI_RECOMMENDATIONS:-false}   # true once RECOMMENDATIONS_PROVIDER=real
       LLM_USAGE_ENABLED: "true"
@@ -71,5 +78,6 @@ services:
     environment: *harvest
   ai-service:
     environment:
-      AI1_LLM_TIMEOUT_SECONDS: "90"
-      AI1_QUIZ_REGENERATE_WITHIN_SECONDS: "60"
+      # Interpolated so .env can tune them (a literal here silently overrides the base file's ${...}).
+      AI1_LLM_TIMEOUT_SECONDS: ${AI1_LLM_TIMEOUT_SECONDS:-120}
+      AI1_QUIZ_REGENERATE_WITHIN_SECONDS: ${AI1_QUIZ_REGENERATE_WITHIN_SECONDS:-45}

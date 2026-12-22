@@ -294,7 +294,8 @@ function Practice() {
     setError(null);
     try {
       const set = await api.generateQuiz(course.id, {
-        topicIds: [...chosen],
+        // Ignore ids that are not in this course (a stale ?topic= link).
+        topicIds: [...chosen].filter((id) => topics.data?.some((t) => t.id === id)),
         count,
         difficulty,
       });

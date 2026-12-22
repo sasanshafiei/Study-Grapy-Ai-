@@ -38,13 +38,15 @@ esac
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$HERE/../.." || exit 2
-AI_URL="${AI_URL:-http://127.0.0.1:8001}"
 DB_NAME="${DB_NAME:-studygraph}"
 ENV_FILE=".env"
 if [ -n "${COMPOSE_FILE:-}" ]; then
   DC=(docker compose)
 else
   DC=(docker compose -f docker-compose.yml -f infra/demo/compose.demo.example.yml)
+  # Compose reads docker-compose.override.yml by itself only when no -f is given: keep the local override
+  # (e.g. remapped loopback ports) when the services are recreated below.
+  [ -f docker-compose.override.yml ] && DC+=(-f docker-compose.override.yml)
 fi
 
 say() { printf '%s\n' "$*"; }
@@ -124,6 +126,10 @@ command -v curl > /dev/null || { echo "curl is not on PATH" >&2; exit 2; }
 [ -f "$ENV_FILE" ] || { echo "no .env in $(pwd): create it first (docs/backend-handoff.md §2)" >&2; exit 2; }
 "${DC[@]}" ps --services --status running 2> /dev/null | grep -qx core-api \
   || { echo "the stack is not running (core-api is not up): start it first (§2)" >&2; exit 2; }
+if [ -z "${AI_URL:-}" ]; then # the address ai-service is actually published on (an override may remap it)
+  AI_PORT="$("${DC[@]}" port ai-service 8000 2> /dev/null | tr -d '\r' | head -n 1)"
+  AI_URL="http://${AI_PORT:-127.0.0.1:8001}"
+fi
 
 TOPICS=0
 if [ "$(env_get AI1_REAL)" = "1" ] && [ -n "$(env_get AI1_RETRIEVER_DATABASE_URL)" ]; then
