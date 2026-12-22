@@ -2,7 +2,7 @@
 .lp { --hl-class: var(--hero-class); --hl-external: var(--hero-external); --hl-web: var(--hero-web); position: relative; isolation: isolate; overflow: hidden; min-height: 100dvh; background: var(--hero-bg); color: var(--hero-ink); }
 .lp :focus-visible { outline: 3px solid var(--hero-class); outline-offset: 3px; }
 
-.lp-glow { position: absolute; z-index: -1; border-radius: 50%; filter: blur(110px); pointer-events: none; animation: lp-drift 16s ease-in-out infinite alternate; }
+.lp-glow { position: absolute; z-index: -1; border-radius: 50%; filter: blur(110px); pointer-events: none; }
 .lp-glow-a { width: 560px; height: 440px; left: -160px; top: 80px; background: color-mix(in srgb, var(--hero-external) 40%, transparent); }
 .lp-glow-b { width: 480px; height: 400px; right: -140px; top: 240px; background: color-mix(in srgb, var(--hero-web) 28%, transparent); animation-delay: -7s; }
 

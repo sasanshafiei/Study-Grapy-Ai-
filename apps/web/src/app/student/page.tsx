@@ -215,6 +215,11 @@ export default function StudentHome() {
           title="Topic mastery"
           description="How well you know each topic, from your practice answers."
         >
+          {mastery.length === 0 ? (
+            <EmptyState title="No topics yet">
+              Answer a few practice questions and your mastery per topic appears here.
+            </EmptyState>
+          ) : (
           <MeterList
             valueName="mastery"
             rows={mastery.map((row) => ({
@@ -227,6 +232,7 @@ export default function StudentHome() {
               flag: trendFlag(row),
             }))}
           />
+          )}
         </Panel>
       </div>
     </div>

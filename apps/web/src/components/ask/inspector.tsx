@@ -12,6 +12,13 @@ import { ORIGIN } from "@/components/ui/status";
  * payoff of the whole product: every claim can be traced in one click.
  */
 
+/** Written out in full so Tailwind generates them. */
+const QUOTE_RULE = {
+  class: "border-mark-class",
+  external: "border-mark-external",
+  web: "border-mark-web",
+} as const;
+
 export function CitationDetail({ citation }: { citation: Citation }) {
   const origin = ORIGIN[citation.origin];
   return (
@@ -31,7 +38,7 @@ export function CitationDetail({ citation }: { citation: Citation }) {
 
       <figure className="rise mt-4 rounded-2xl bg-sunken p-4">
         <Quote className="size-4 text-ink-3" aria-hidden />
-        <blockquote className={`reading mt-1 border-l-2 pl-3 text-ink ${origin.mark.replace("bg-", "border-")}`}>
+        <blockquote className={`reading mt-1 border-l-2 pl-3 text-ink ${QUOTE_RULE[citation.origin]}`}>
           {citation.snippet}
         </blockquote>
       </figure>

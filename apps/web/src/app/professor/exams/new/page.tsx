@@ -117,14 +117,21 @@ export default function NewExamPage() {
           title="Blueprint"
           description="One line per group of questions."
           actions={
-            <Button size="sm" icon={<Plus className="size-4" aria-hidden />} onClick={addRow}>
+            <Button
+              size="sm"
+              icon={<Plus className="size-4" aria-hidden />}
+              onClick={addRow}
+              disabled={topics.data.length === 0}
+            >
               Add a line
             </Button>
           }
         >
           {rows.length === 0 ? (
             <p className="rounded-2xl border-2 border-dashed border-rule-strong px-5 py-10 text-center text-ink-2">
-              No lines yet. Add one to say which topic to cover and how many questions to write.
+              {topics.data.length === 0
+                ? "This course has no topics yet. Upload materials first; topics are found from them."
+                : "No lines yet. Add one to say which topic to cover and how many questions to write."}
             </p>
           ) : (
             <ul className="space-y-3">

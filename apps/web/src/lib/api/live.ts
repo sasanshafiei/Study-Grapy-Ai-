@@ -23,6 +23,8 @@ import {
   type Citation,
   type Exam,
   type ExamItem,
+  type Job,
+  type ServiceHealth,
   type ExamSummary,
   type Question,
   type Recommendation,
@@ -142,7 +144,7 @@ interface ServerAttempt {
   correct: boolean;
   correctAnswer: ServerChoice;
   explanation: string;
-  citations: Citation[];
+  citations: Omit<Citation, "marker">[];
   mastery: {
     topicId: string; topicName: string; before: number | null; after: number;
     attempts: number; trend: "first" | "up" | "down" | "steady";
@@ -182,6 +184,16 @@ interface SrvExamSummary {
 
 const examCourse = new Map<string, string>(); // exam id -> course id (the web routes carry no course)
 const examGenerating = new Set<string>();      // exams whose AI drafts are still being written
+const examDraftError = new Map<string, string>(); // exam id -> why drafting failed (shown once)
+/** crypto.randomUUID exists only in secure contexts (https, localhost); a LAN-IP demo URL has none. */
+function newKey(): string {
+  if (typeof crypto.randomUUID === "function") return crypto.randomUUID();
+  const b = crypto.getRandomValues(new Uint8Array(16));
+  b[6] = (b[6] & 0x0f) | 0x40;
+  b[8] = (b[8] & 0x3f) | 0x80;
+  const h = Array.from(b, (x) => x.toString(16).padStart(2, "0")).join("");
+  return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
+}
 const quoted = (version: number) => `"${version}"`;
 
 function examStatus(exam: { id: string; status: SrvExam["status"] }): Exam["status"] {
@@ -285,6 +297,8 @@ async function draftExamQuestions(courseId: string, exam: SrvExam): Promise<void
         { "If-Match": quoted(current.version) },
       );
     }
+  } catch (reason) {
+    examDraftError.set(exam.id, reason instanceof Error ? reason.message : "Drafting the questions failed.");
   } finally {
     examGenerating.delete(exam.id);
   }
@@ -310,6 +324,18 @@ interface ServerDashboard {
   };
 }
 
+interface SrvCell { status: "released" | "withheld"; accuracy: number | null; contributors: string | null; attempts: string | null }
+interface SrvAnalytics {
+  policy: { minGroupSize: number };
+  weeks: {
+    status: "released" | "pending_release";
+    overall: SrvCell | null;
+    topics: { topicId: string; name: string | null; cell: SrvCell }[] | null;
+  }[];
+}
+/** "5-9" -> 5, "100+" -> 100: the lower bound of a privacy band. */
+const bandFloor = (band: string | null | undefined) => (band ? Number.parseInt(band, 10) || 0 : 0);
+
 const quizOf = new Map<string, { quizId: string; choices: ServerChoice[] }>();
 
 const NO_CITATION_BASE: Citation = {
@@ -319,6 +345,60 @@ const NO_CITATION_BASE: Citation = {
 const NO_CITATION: Citation = {
   marker: 1, chunkId: "", origin: "class", title: "Course material", locator: "", url: null, snippet: "",
 };
+
+// --- Admin --------------------------------------------------------------------
+
+type SrvRunStatus = "queued" | "running" | "succeeded" | "failed" | "cancelled";
+interface SrvOverview {
+  features: { indexingEnabled: boolean; chatEnabled: boolean; quizEnabled: boolean; examsEnabled: boolean };
+  documents: { indexed: number };
+  jobs: { parse: { failed: number }; index: { failed: number }; harvest: { failed: number } };
+}
+interface SrvAdminSource {
+  id: string; kind: string | null; name: string | null; provider: string | null; domain: string | null;
+  licence: string | null; enabled: boolean;
+  documents: { indexed: number };
+  lastRun: { status: SrvRunStatus; createdAt: string; finishedAt: string | null; errorCode: string | null } | null;
+}
+interface SrvAdminJob {
+  id: string; kind: Job["kind"]; status: SrvRunStatus; createdAt: string; startedAt: string | null;
+  finishedAt: string | null;
+  subject: { courseId: string | null; documentId: string | null; sourceId: string | null };
+  error: { code: string; message: string | null } | null;
+}
+
+function toSource(s: SrvAdminSource): Source {
+  const run = s.lastRun;
+  return {
+    id: s.id,
+    kind: (s.kind ?? "website") as Source["kind"],
+    name: s.name ?? s.provider ?? s.kind ?? "Source",
+    domain: s.domain ?? "",
+    licence: s.licence ?? "",
+    enabled: s.enabled,
+    schedule: "Scheduled harvest",
+    lastRunAt: run ? (run.finishedAt ?? run.createdAt) : null,
+    lastRun: !run ? "never" : run.status === "succeeded" ? "ok"
+      : run.status === "failed" || run.status === "cancelled" ? "failed" : "running",
+    documents: s.documents.indexed,
+    error: run?.errorCode ?? null,
+  };
+}
+
+function toJob(j: SrvAdminJob): Job {
+  return {
+    id: j.id,
+    kind: j.kind,
+    subject: j.subject.documentId ?? j.subject.sourceId ?? j.subject.courseId ?? "",
+    state: j.status === "cancelled" ? "failed" : j.status,
+    startedAt: j.startedAt ?? j.createdAt,
+    finishedAt: j.finishedAt,
+    fetched: 0,
+    indexed: 0,
+    skipped: 0,
+    error: j.error ? (j.error.message ?? j.error.code) : null,
+  };
+}
 
 // --- The API ----------------------------------------------------------------
 
@@ -338,7 +418,8 @@ export const liveApi: Api = {
   listTopics: (courseId) => get(`/courses/${courseId}/topics`),
 
   async getStudentDashboard(courseId) {
-    const d = await get<ServerDashboard>(`/courses/${courseId}/dashboard`);
+    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    const d = await get<ServerDashboard>(`/courses/${courseId}/dashboard${tz ? `?tz=${encodeURIComponent(tz)}` : ""}`);
     const mastery: TopicMastery[] = d.topics
       .filter((t) => t.practiced)
       .map((t) => ({
@@ -447,7 +528,7 @@ export const liveApi: Api = {
       `/courses/${courseId}/quizzes`,
       // core-api serves at most 10 questions per quiz.
       { ...request, count: Math.min(request.count, 10), scope: "class_only" },
-      { "Idempotency-Key": crypto.randomUUID() },
+      { "Idempotency-Key": newKey() },
     );
     if (quiz.failure || quiz.questions.length === 0) {
       throw new ApiError(quiz.failure?.detail ?? "No questions could be made for these topics. Try again.");
@@ -474,7 +555,7 @@ export const liveApi: Api = {
       correct: result.correct,
       correctAnswer: result.correctAnswer.text,
       explanation: result.explanation,
-      citation: result.citations[0] ?? NO_CITATION,
+      citation: result.citations[0] ? { ...result.citations[0], marker: 1 } : NO_CITATION,
       masteryBefore: m.before ?? m.after,
       mastery: {
         topicId: m.topicId,
@@ -500,7 +581,37 @@ export const liveApi: Api = {
 
   deleteDocument: (documentId) => write("DELETE", `/documents/${documentId}`),
 
-  getClassAnalytics: (courseId) => get(`/courses/${courseId}/analytics`),
+  async getClassAnalytics(courseId) {
+    // core-api sends privacy-banded weekly releases (AnalyticsResponse), not the web's ClassAnalytics shape.
+    const [a, courses] = await Promise.all([
+      get<SrvAnalytics>(`/courses/${courseId}/analytics`).catch((e: unknown) => {
+        if (e instanceof ApiError && e.status === 503) return null; // ANALYTICS_ENABLED=false
+        throw e;
+      }),
+      get<{ id: string; studentCount: number }[]>("/courses"),
+    ]);
+    const week = a?.weeks.find((w) => w.status === "released");
+    const overall = week?.overall?.status === "released" ? week.overall : null;
+    const topics = (week?.topics ?? [])
+      .filter((t) => t.cell.status === "released" && typeof t.cell.accuracy === "number")
+      .map((t) => ({
+        topicId: t.topicId,
+        topicName: t.name ?? "Topic",
+        averageMastery: t.cell.accuracy as number,
+        attempts: bandFloor(t.cell.attempts),
+        studentsWithData: bandFloor(t.cell.contributors),
+      }));
+    return {
+      studentCount: courses.find((c) => c.id === courseId)?.studentCount ?? 0,
+      activeThisWeek: bandFloor(overall?.contributors),
+      questionsAnswered: bandFloor(overall?.attempts),
+      classAccuracy: overall?.accuracy ?? 0,
+      hiddenForPrivacy: topics.length === 0,
+      minimumGroupSize: a?.policy.minGroupSize ?? 5,
+      topics,
+      hardestItems: [], // item_analysis.available is always false on core-api
+    };
+  },
   async listExams(courseId) {
     const list = await get<{ items: SrvExamSummary[] }>(`/courses/${courseId}/exams?limit=100`);
     return Promise.all(
@@ -522,14 +633,22 @@ export const liveApi: Api = {
     );
   },
 
-  getExam: async (examId) => toExam(await readExam(examId)),
+  async getExam(examId) {
+    const exam = toExam(await readExam(examId));
+    const failed = examDraftError.get(examId);
+    if (failed) {
+      examDraftError.delete(examId);
+      throw new ApiError(`The questions could not be drafted: ${failed} Try again shows the exam as it is.`);
+    }
+    return exam;
+  },
 
   async createExam(courseId, title, blueprint) {
     let exam = await write<SrvExam>(
       "POST",
       `/courses/${courseId}/exams`,
       { title, instructions: null, durationMinutes: null },
-      { "Idempotency-Key": crypto.randomUUID() },
+      { "Idempotency-Key": newKey() },
     );
     examCourse.set(exam.id, courseId);
     const set = await write<{ exam: SrvExam }>(
@@ -587,25 +706,49 @@ export const liveApi: Api = {
     const exam = await readExam(examId);
     // The professor reviewed every question on this page; the preview binds that review to the
     // exact content, so a change made elsewhere in the meantime makes the finalize fail safely.
-    const preview = await get<{ previewFingerprint: string }>(
-      `/courses/${exam.courseId}/exams/${examId}/preview?variant=answer_key`,
-    );
+    const preview = await get<{
+      previewFingerprint: string | null;
+      readiness: { ready: boolean; issues: { overridable: boolean }[] } | null;
+    }>(`/courses/${exam.courseId}/exams/${examId}/preview?variant=answer_key`);
+    // A rejected (removed) question leaves its blueprint row short: an overridable issue that
+    // core-api accepts only with an explicit reason (10-500 chars).
+    const issues = preview.readiness?.issues ?? [];
+    const deviates = issues.length > 0 && issues.every((i) => i.overridable);
     await write("POST", `/courses/${exam.courseId}/exams/${examId}/finalize`, {
       previewFingerprint: preview.previewFingerprint,
-      blueprintDeviationReason: null,
+      blueprintDeviationReason: deviates ? "Reviewed and approved by the professor with the questions shown." : null,
     }, { "If-Match": quoted(exam.version) });
     return toExam(await readExam(examId));
   },
 
-  getSystemOverview: () => get("/admin/overview"),
+  async getSystemOverview() {
+    const o = await get<SrvOverview>("/admin/overview");
+    const service = (name: string, on: boolean, failed = 0): ServiceHealth => ({
+      name,
+      state: !on ? "degraded" : failed > 0 ? "degraded" : "ok",
+      detail: !on ? "Turned off" : failed > 0 ? `${failed} failed jobs` : "Running",
+    });
+    const failedJobs = o.jobs.parse.failed + o.jobs.index.failed + o.jobs.harvest.failed;
+    return {
+      services: [
+        service("Indexing", o.features.indexingEnabled, o.jobs.parse.failed + o.jobs.index.failed),
+        service("Chat", o.features.chatEnabled),
+        service("Practice", o.features.quizEnabled),
+        service("Exams", o.features.examsEnabled),
+      ],
+      // core-api has no user or course counts for admins yet.
+      counts: { users: 0, courses: 0, documentsReady: o.documents.indexed, failedJobs },
+      usageByDay: [],
+    };
+  },
   listUsers: () => get("/admin/users"),
   createUser: (input) => write("POST", "/admin/users", input),
   updateUser: (userId, patch) => write("PATCH", `/admin/users/${userId}`, patch),
-  listSources: () => get("/admin/sources"),
-  createSource: (input) => write("POST", "/admin/sources", input),
+  listSources: async () => (await get<{ items: SrvAdminSource[] }>("/admin/sources?limit=100")).items.map(toSource),
+  createSource: async (input) => toSource(await write<SrvAdminSource>("POST", "/admin/sources", input)),
   async updateSource(sourceId, patch) {
     await write("PUT", `/admin/sources/${sourceId}/enabled`, { enabled: patch.enabled });
-    const sources = await get<Source[]>("/admin/sources");
+    const sources = (await get<{ items: SrvAdminSource[] }>("/admin/sources?limit=100")).items.map(toSource);
     const updated = sources.find((s) => s.id === sourceId);
     if (!updated) throw new ApiError("The source changed. Reload the page.");
     return updated;
@@ -615,6 +758,6 @@ export const liveApi: Api = {
   runSource: async () => {
     throw new ApiError("Running a source from this page is not available yet. Harvests run on their schedule.");
   },
-  listJobs: () => get("/admin/jobs"),
+  listJobs: async () => (await get<{ items: SrvAdminJob[] }>("/admin/jobs?limit=100")).items.map(toJob),
   retryJob: (jobId) => write("POST", `/admin/jobs/${jobId}/retry`),
 };

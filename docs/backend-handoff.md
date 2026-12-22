@@ -2,7 +2,7 @@
 
 This is the final CE-1 handoff for the capstone backend: what is built, how to run it from a fresh clone, how to
 switch features on in the right order, what the clients still have to change, and what each team still has to do.
-Schema head: **revision 0016**. Authoritative API: [`contracts/core-api.v1.openapi.json`](../contracts/core-api.v1.openapi.json)
+Schema head: **revision 0018**. Authoritative API: [`contracts/core-api.v1.openapi.json`](../contracts/core-api.v1.openapi.json)
 (CI fails when it drifts from the code). AI boundary: [`contracts/ai-service.openapi.yaml`](../contracts/ai-service.openapi.yaml).
 
 Everything risky is **off by default** in `docker-compose.yml`. A demo turns features on with an untracked overlay
@@ -62,7 +62,7 @@ docker compose $O build                       # AI1_REAL=1 in .env builds the re
 docker compose $O up -d db redis
 docker compose run --rm migrate               # alembic upgrade head as the schema owner
 docker compose run --rm db-init               # roles, studygraph_app login, grants; re-run after EVERY upgrade
-docker compose run --rm migrate alembic current   # expect: 0016 (head)
+docker compose run --rm migrate alembic current   # expect: 0018 (head)
 docker compose $O up -d
 docker compose exec core-api python -m app.ingestion.admin init-storage --database studygraph   # once
 bash infra/dev/smoke.sh                       # read-only: identity, grants, workers, ports
@@ -248,8 +248,8 @@ students who answered practice quizzes in the **previous** week (analytics shows
 | Symptom | Cause and fix |
 | --- | --- |
 | core-api restarts / unhealthy after a flag change | settings validation refused the combination (e.g. `EXAM_GENERATION_ENABLED` without the exam/1 acknowledgement): `docker compose logs core-api` |
-| `/health/ready` 503 `not_ready`, workers exit with status 78 | schema not at 0016: `migrate`, `db-init`, `up -d` |
-| `permission denied` for a table after an upgrade | `db-init` was not re-run |
+| `/health/ready` 503 `not_ready`, workers exit with status 78 | schema not at 0018: `migrate`, `db-init`, `up -d` |
+| `permission denied` for a table after an upgrade (from 0017: `mastery_replays`, which every graded quiz attempt reads through the outbox trigger) | `db-init` was not re-run |
 | `chat_unavailable`, `quiz_generation_unavailable`, `ai_unavailable` | AI-1 still fixture (mock refused), token mismatch, or an incomplete real profile: `docker compose logs ai-service` |
 | slow or timed-out answers on Ollama | Ollama running on the host? `AI1_LLM_TIMEOUT_SECONDS=90` and the overlay's longer quiz/exam deadlines |
 | mastery not changing | probe not `compatible`, delivery flag off on one of the two workers, or a model block: [ai-mastery-integration.md "Operations"](ai-mastery-integration.md) |
