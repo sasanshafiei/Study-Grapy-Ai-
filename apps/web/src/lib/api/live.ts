@@ -274,6 +274,10 @@ async function readExam(examId: string): Promise<SrvExam> {
 /** Draft questions for every blueprint row, then put each into the exam on its matching row. */
 async function draftExamQuestions(courseId: string, exam: SrvExam): Promise<void> {
   const base = `/courses/${courseId}/exams/${exam.id}`;
+  // The drafts are put into the exam by this page once core-api returns them (minutes with a local model).
+  // A reload or a closed tab in the meantime leaves them unattached in the bank, so ask before leaving.
+  const keep = (event: BeforeUnloadEvent) => event.preventDefault();
+  window.addEventListener("beforeunload", keep);
   try {
     const drafts = await write<{ questionIds: string[] }>("POST", `${base}/generate-drafts`, { rowIds: null });
     let current = exam;
@@ -300,6 +304,7 @@ async function draftExamQuestions(courseId: string, exam: SrvExam): Promise<void
   } catch (reason) {
     examDraftError.set(exam.id, reason instanceof Error ? reason.message : "Drafting the questions failed.");
   } finally {
+    window.removeEventListener("beforeunload", keep);
     examGenerating.delete(exam.id);
   }
 }
@@ -337,6 +342,7 @@ interface SrvAnalytics {
 const bandFloor = (band: string | null | undefined) => (band ? Number.parseInt(band, 10) || 0 : 0);
 
 const quizOf = new Map<string, { quizId: string; choices: ServerChoice[] }>();
+const QUIZ_MAX_TOPICS = 5; // core-api QUIZ_MAX_TOPICS (default and maximum)
 
 const NO_CITATION_BASE: Citation = {
   marker: 1, chunkId: "", origin: "class", title: "Course material", locator: "", url: null, snippet: "",
@@ -523,13 +529,31 @@ export const liveApi: Api = {
   createCourse: (name, code) => write("POST", "/courses", { name, code }),
 
   async generateQuiz(courseId, request) {
-    const quiz = await write<ServerQuiz>(
-      "POST",
-      `/courses/${courseId}/quizzes`,
+    let topicIds = request.topicIds;
+    if (topicIds.length === 0) {
+      // "Leave every topic unticked to practise all of them": core-api takes 1 to 5 topics per quiz
+      // (QUIZ_MAX_TOPICS), so practise a random 5 of the course's topics.
+      const all = await get<{ id: string }[]>(`/courses/${courseId}/topics`);
+      topicIds = all.map((t) => t.id).sort(() => Math.random() - 0.5).slice(0, QUIZ_MAX_TOPICS);
+    }
+    const create = (count: number) =>
+      write<ServerQuiz>(
+        "POST",
+        `/courses/${courseId}/quizzes`,
+        { ...request, topicIds, count, scope: "class_only" },
+        { "Idempotency-Key": newKey() },
+      );
+    let quiz: ServerQuiz;
+    try {
       // core-api serves at most 10 questions per quiz.
-      { ...request, count: Math.min(request.count, 10), scope: "class_only" },
-      { "Idempotency-Key": newKey() },
-    );
+      quiz = await create(Math.min(request.count, 10));
+    } catch (reason) {
+      // A deployment may allow fewer (the demo overlay sets QUIZ_MAX_QUESTIONS=5): ask again with its maximum.
+      const max = reason instanceof ApiError && reason.status === 422
+        ? /between 1 and (\d+) questions/.exec(reason.message) : null;
+      if (!max) throw reason;
+      quiz = await create(Number(max[1]));
+    }
     if (quiz.failure || quiz.questions.length === 0) {
       throw new ApiError(quiz.failure?.detail ?? "No questions could be made for these topics. Try again.");
     }
@@ -741,7 +765,14 @@ export const liveApi: Api = {
       usageByDay: [],
     };
   },
-  listUsers: () => get("/admin/users"),
+  listUsers: () =>
+    get<never>("/admin/users").catch((reason: unknown) => {
+      // core-api has no account management yet (CE-3): say so instead of a bare "Not Found".
+      if (reason instanceof ApiError && reason.status === 404) {
+        throw new ApiError("Account management is not available on this server yet. Accounts are created by signing up.", 404);
+      }
+      throw reason;
+    }),
   createUser: (input) => write("POST", "/admin/users", input),
   updateUser: (userId, patch) => write("PATCH", `/admin/users/${userId}`, patch),
   listSources: async () => (await get<{ items: SrvAdminSource[] }>("/admin/sources?limit=100")).items.map(toSource),

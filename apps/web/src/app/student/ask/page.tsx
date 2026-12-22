@@ -139,7 +139,9 @@ export default function AskPage() {
 
   function inspect(citation: Citation) {
     setInspected(citation);
-    setDetailOpen(true); // only visible below xl
+    // The dialog is for narrow screens only: from xl (80rem) up the inspector pane already shows the passage,
+    // and a modal there would cover the conversation.
+    if (!window.matchMedia("(min-width: 80rem)").matches) setDetailOpen(true);
   }
 
   async function ask(text: string) {

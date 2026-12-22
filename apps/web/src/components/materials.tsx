@@ -60,10 +60,12 @@ export function Materials({ canManage }: { canManage: boolean }) {
 
   async function upload(files: FileList | null) {
     if (!files || files.length === 0) return;
+    // Copy first: the input is cleared right after this call starts, which empties its live FileList.
+    const list = Array.from(files);
     setUploading(true);
     setUploadError(null);
     const failures: string[] = [];
-    for (const file of Array.from(files)) {
+    for (const file of list) {
       try {
         await api.uploadDocument(course.id, file);
       } catch (reason) {
@@ -72,7 +74,7 @@ export function Materials({ canManage }: { canManage: boolean }) {
     }
     setUploading(false);
     if (failures.length > 0) setUploadError(failures.join(" "));
-    else toast(`${plural(files.length, "file")} uploaded. Reading ${files.length === 1 ? "it" : "them"} now.`);
+    else toast(`${plural(list.length, "file")} uploaded. Reading ${list.length === 1 ? "it" : "them"} now.`);
     reload();
   }
 
@@ -179,7 +181,7 @@ export function Materials({ canManage }: { canManage: boolean }) {
               <Upload className="size-5" aria-hidden />
             </span>
             <p className="text-ink">
-              Drop PDF, PPTX, DOCX, TXT or MD files here, or{" "}
+              Drop PDF or PowerPoint (.pptx) files here, or{" "}
               <button
                 type="button"
                 onClick={() => fileInput.current?.click()}

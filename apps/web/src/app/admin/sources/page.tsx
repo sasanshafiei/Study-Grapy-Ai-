@@ -314,12 +314,15 @@ export default function SourcesPage() {
                     <td>{jobStateCell(job)}</td>
                     <td className="whitespace-nowrap text-ink-2">{dateTime(job.startedAt)}</td>
                     <td className="max-w-[20rem]">
-                      {job.state === "succeeded" || job.state === "failed" ? (
+                      {job.kind === "harvest" && (job.state === "succeeded" || job.state === "failed") ? (
                         <div className="text-sm text-ink-2">
-                          {job.kind === "harvest"
-                            ? `${plural(job.fetched, "page")} fetched, ${job.indexed} indexed, ${job.skipped} skipped`
-                            : `${job.indexed} chunks indexed`}
+                          {`${plural(job.fetched, "page")} fetched, ${job.indexed} indexed, ${job.skipped} skipped`}
                         </div>
+                      ) : job.indexed > 0 ? (
+                        <div className="text-sm text-ink-2">{`${job.indexed} chunks indexed`}</div>
+                      ) : job.state === "succeeded" ? (
+                        // core-api reports no chunk counts for parse and index jobs: do not claim "0 chunks".
+                        <div className="text-sm text-ink-2">{job.kind === "parse" ? "File read" : "Indexed"}</div>
                       ) : null}
                       {job.error ? <div className="mt-1 text-sm text-crit-ink">{job.error}</div> : null}
                     </td>

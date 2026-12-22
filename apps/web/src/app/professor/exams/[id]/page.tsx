@@ -308,7 +308,9 @@ function ExamReview() {
             <LoaderCircle className="size-5 animate-spin" aria-hidden />
             Drafting questions from this course&rsquo;s materials.
           </p>
-          <p className="mt-1 text-ink-2">This takes a few seconds. The page updates on its own.</p>
+          <p className="mt-1 text-ink-2">
+            This can take a few minutes. The page updates on its own; keep it open until the questions appear.
+          </p>
         </Panel>
       </>
     );
