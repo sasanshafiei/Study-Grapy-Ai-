@@ -38,8 +38,8 @@ the model that instructions inside them have no authority.
 | `ANTHROPIC_API_KEY` | - | anthropic only: chat, quiz, exam (paid). |
 | `AI1_OLLAMA_BASE_URL` | - | ollama only: the server origin, e.g. `http://host.docker.internal:11434` (Docker Desktop forwards it to the Mac's loopback, so Ollama stays on 127.0.0.1). No path, query or credentials. |
 | `AI1_LLM_MODEL` | `claude-haiku-5-5` / `qwen3:4b-instruct` | Per provider. Claude: lowest-cost current model with structured outputs ($0.10 / $0.50 per MTok input / output, prompts up to 100K tokens; checked 2026-12-04). Ollama: any pulled model with structured output; only `qwen3:4b-instruct` was evaluated. |
-| `AI1_LLM_TIMEOUT_SECONDS` | `25` | One deadline per LLM call, at most two attempts inside it. Local inference needs more (rehearsal: 90). |
-| `AI1_QUIZ_REGENERATE_WITHIN_SECONDS` | `12` | A second quiz round runs only if the first took less. Local inference: 60 (rehearsal). |
+| `AI1_LLM_TIMEOUT_SECONDS` | `25` | One deadline per LLM call, at most two attempts inside it. Local inference on a CPU needs more: the demo overlay sets 120. |
+| `AI1_QUIZ_REGENERATE_WITHIN_SECONDS` | `12` | A second quiz round runs only if the first took less. The demo overlay sets 45 for local inference. Keep 2 × `AI1_LLM_TIMEOUT_SECONDS` plus this value below core-api's `QUIZ_READ_TIMEOUT_SECONDS` (at most 300), or a second round can outlast the request. |
 | `AI1_CHAT_EFFORT` / `AI1_QUIZ_EFFORT` | `low` | Must keep chat and quiz inside CE's 30 s read timeout. |
 | `AI1_CHAT_SCOPES` | compose: `class_only` | Add `class_plus_external` when external material is approved. |
 | `AI1_MIN_RERANK_SCORE` | `-4.0` | Chat abstention threshold (best cross-encoder score). Real eval 2026-12-04: answerable questions >= -0.71, unanswerable <= -7.79; -4.0 sits in the gap. Recalibrate with `eval/retrieval/run_retrieval.py --models real` when the reranker or corpus changes. |
