@@ -46,7 +46,7 @@ Secrets and per-deployment values in `.env` (generate each with `openssl rand -h
 | `AI_SERVICE_TOKEN` (>= 32 chars) | any call between core-api and ai-service |
 | `STUDYGRAPH_APP_DB_PASSWORD` | the runtime DB login `db-init` creates (change from the dev default outside a laptop) |
 | `AI1_REAL=1`, `AI1_PROVIDER=real`, `AI1_INDEXER_DATABASE_URL`, `AI1_RETRIEVER_DATABASE_URL` | real indexing, chat, quiz, exam drafts (§3) |
-| `AI1_LLM_PROVIDER=ollama`, `AI1_OLLAMA_BASE_URL=http://host.docker.internal:11434`, `AI1_LLM_TIMEOUT_SECONDS=90`, `AI1_QUIZ_REGENERATE_WITHIN_SECONDS=60`, `AI1_CHAT_SCOPES=class_only,class_plus_external` | local LLM (free) |
+| `AI1_LLM_PROVIDER=ollama`, `AI1_OLLAMA_BASE_URL=http://host.docker.internal:11434`, `AI1_LLM_TIMEOUT_SECONDS=120`, `AI1_QUIZ_REGENERATE_WITHIN_SECONDS=45` (the demo overlay's defaults), `AI1_CHAT_SCOPES=class_only,class_plus_external` | local LLM (free) |
 | `MASTERY_PROVIDER=real`, `MASTERY_STATE_EPOCH`, the pins `MASTERY_MODEL_NAME`, `MASTERY_MODEL_VERSION`, `MASTERY_PSEUDONYM_NAMESPACE`, `MASTERY_PSEUDONYM_KEY` | mastery (§4) |
 | `RECOMMENDATIONS_PROVIDER=real` | AI-2 ranker |
 | `TOPICS_PROVIDER=real` (with `AI1_REAL=1` and `AI1_RETRIEVER_DATABASE_URL`) | AI-2 topic extractor (§4 step 7) |
@@ -251,7 +251,7 @@ students who answered practice quizzes in the **previous** week (analytics shows
 | `/health/ready` 503 `not_ready`, workers exit with status 78 | schema not at 0018: `migrate`, `db-init`, `up -d` |
 | `permission denied` for a table after an upgrade (from 0017: `mastery_replays`, which every graded quiz attempt reads through the outbox trigger) | `db-init` was not re-run |
 | `chat_unavailable`, `quiz_generation_unavailable`, `ai_unavailable` | AI-1 still fixture (mock refused), token mismatch, or an incomplete real profile: `docker compose logs ai-service` |
-| slow or timed-out answers on Ollama | Ollama running on the host? `AI1_LLM_TIMEOUT_SECONDS=90` and the overlay's longer quiz/exam deadlines |
+| slow or timed-out answers on Ollama | Ollama running on the host? Use the demo overlay from current main (`AI1_LLM_TIMEOUT_SECONDS` 120, quiz deadlines 300 s) and recreate ai-service and core-api. Ollama on a CPU answers one request at a time: run one quiz or exam generation at a time, and wait a minute after a timeout before retrying |
 | mastery not changing | probe not `compatible`, delivery flag off on one of the two workers, or a model block: [ai-mastery-integration.md "Operations"](ai-mastery-integration.md) |
 | no harvest runs (`skipped=harvest_disabled` in maintenance logs) | flag off on a worker, missing `HARVEST_USER_AGENT`, source disabled, course not opted in, or no approved query |
 | upload 415 / 422 `invalid_pptx` | only PDF and .pptx; re-save the deck as .pptx |
